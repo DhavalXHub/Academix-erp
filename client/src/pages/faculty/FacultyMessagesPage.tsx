@@ -156,7 +156,7 @@ const styles: Record<string, React.CSSProperties> = {
     socketBadge: {
         display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600,
         color: 'var(--text-main)', background: 'var(--border-color)', padding: '6px 14px',
-        borderRadius: 20, border: '1px solid #e5e7eb',
+        borderRadius: 20, border: '1px solid var(--border-color)',
     },
     dot: { width: 8, height: 8, borderRadius: '50%', display: 'inline-block', flexShrink: 0 },
 
@@ -164,9 +164,9 @@ const styles: Record<string, React.CSSProperties> = {
 
     sidebar: {
         width: 300, flexShrink: 0, display: 'flex', flexDirection: 'column',
-        background: 'var(--card-bg)', border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'hidden',
+        background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 12, overflow: 'hidden',
     },
-    sidebarTop: { padding: '14px 14px 0', borderBottom: '1px solid #f3f4f6' },
+    sidebarTop: { padding: '14px 14px 0', borderBottom: '1px solid var(--border-color)' },
     searchInput: {
         width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #d1d5db',
         fontSize: 14, background: 'var(--page-bg)', outline: 'none', boxSizing: 'border-box', marginBottom: 10,
@@ -201,10 +201,10 @@ const styles: Record<string, React.CSSProperties> = {
     contactEmail: { fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
 
     stateMsg: { padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 },
-    spinner: { width: 28, height: 28, border: '3px solid #e5e7eb', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' },
+    spinner: { width: 28, height: 28, border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 0.8s linear infinite' },
 
     chatPanel: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' },
-    noChatState: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', padding: '3rem', textAlign: 'center' },
+    noChatState: { flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', padding: '3rem', textAlign: 'center' },
     noChatIcon: { fontSize: 64, marginBottom: 16 },
     noChatTitle: { fontSize: 20, fontWeight: 700, color: 'var(--text-main)', margin: '0 0 8px' },
     noChatSub: { fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.6, maxWidth: 320 },

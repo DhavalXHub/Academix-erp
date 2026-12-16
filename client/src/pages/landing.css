@@ -10,7 +10,7 @@
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --lp-text-strong: #0f0f1a;
   --lp-text-muted-strong: #6b7280;
-  --lp-text-soft: #9ca3af;
+  --lp-text-soft: #6b7280; /* was #9ca3af: 2.5:1 on #fafafa fails WCAG AA */
   --lp-text-dim: #4b5563;
   --lp-text-deep: #374151;
   color: var(--lp-text-strong);
@@ -722,7 +722,7 @@
 }
 .lp-footer-tagline {
   font-size: 0.875rem;
-  color: var(--lp-text-dim);
+  color: #9ca3af; /* footer is #050914: lp-text-dim was 2.6:1 */
   line-height: 1.7;
   font-weight: 500;
   max-width: 300px;
@@ -738,12 +738,12 @@
 .lp-footer-col li { margin-bottom: 0.75rem; }
 .lp-footer-col a {
   font-size: 0.875rem;
-  color: var(--lp-text-dim);
+  color: #9ca3af;
   text-decoration: none;
   font-weight: 500;
   transition: color 0.2s;
 }
-.lp-footer-col a:hover { color: var(--lp-text-soft); }
+.lp-footer-col a:hover { color: #e5e7eb; }
 .lp-footer-bottom {
   max-width: 1200px;
   margin: 0 auto;
@@ -753,11 +753,11 @@
   justify-content: space-between;
   align-items: center;
   font-size: 0.8rem;
-  color: var(--lp-text-deep);
+  color: #9ca3af;
   font-weight: 600;
 }
 .lp-footer-bottom-badge {
-  color: var(--primary);
+  color: #60a5fa; /* brand blue, lighter shade for the dark footer (AA) */
   font-weight: 700;
 }
 

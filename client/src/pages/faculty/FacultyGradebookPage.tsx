@@ -203,7 +203,7 @@ const FacultyGradebookPage: React.FC = () => {
         if (pct >= 80) return { label: 'A (Excellent)', color: '#10b981' };
         if (pct >= 70) return { label: 'B (Very Good)', color: '#2563eb' };
         if (pct >= 60) return { label: 'C (Good)', color: '#d97706' };
-        if (pct >= 50) return { label: 'D (Pass)', color: '#6b7280' };
+        if (pct >= 50) return { label: 'D (Pass)', color: 'var(--text-muted)' };
         return { label: 'F (Backlog/Fail)', color: '#dc2626' };
     };
 
@@ -372,7 +372,7 @@ const FacultyGradebookPage: React.FC = () => {
 
                                     return (
                                         <tr key={st._id} style={styles.tr}>
-                                            <td style={{ ...styles.td, position: 'sticky', left: 0, background: '#fff', zIndex: 5, borderRight: '1px solid #e5e7eb' }}>
+                                            <td style={{ ...styles.td, position: 'sticky', left: 0, background: 'var(--card-bg)', zIndex: 5, borderRight: '1px solid var(--border-color)' }}>
                                                 <div style={styles.stName}>{st?.name || 'Unknown'}</div>
                                                 <small style={styles.stRoll}>{st.rollNumber}</small>
                                             </td>
@@ -500,11 +500,11 @@ const styles: Record<string, React.CSSProperties> = {
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     
     // Buttons
-    actionBtn: { display: 'flex', alignItems: 'center', gap: 8, padding: '9px 16px', background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s' },
+    actionBtn: { display: 'flex', alignItems: 'center', gap: 8, padding: '9px 16px', background: 'var(--page-bg)', color: 'var(--text-muted)', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s' },
     exportBtn: { display: 'flex', alignItems: 'center', gap: 8, padding: '9px 16px', background: '#059669', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s' },
     
     // Sliders Panel
-    slidersCard: { background: '#f8fafc', padding: 20, borderRadius: 14, border: '1px solid #cbd5e1', marginBottom: 24, boxShadow: '0 4px 6px rgba(0,0,0,0.02)' },
+    slidersCard: { background: 'var(--page-bg)', padding: 20, borderRadius: 14, border: '1px solid #cbd5e1', marginBottom: 24, boxShadow: '0 4px 6px rgba(0,0,0,0.02)' },
     slidersTitle: { margin: '0 0 16px', fontSize: 14, fontWeight: 700, color: 'var(--text-main)' },
     slidersGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 },
     sliderGroup: { display: 'flex', flexDirection: 'column', gap: 8 },
@@ -514,13 +514,13 @@ const styles: Record<string, React.CSSProperties> = {
     
     tipBox: { display: 'flex', alignItems: 'center', gap: 8, background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', padding: '10px 14px', borderRadius: 10, fontSize: 12, fontWeight: 600, marginBottom: 16 },
 
-    gradebookBox: { background: 'var(--card-bg)', border: '1px solid #e5e7eb', borderRadius: 16, overflow: 'hidden', boxShadow: '0 4px 10px rgba(0,0,0,0.03)' },
+    gradebookBox: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, overflow: 'hidden', boxShadow: '0 4px 10px rgba(0,0,0,0.03)' },
     tableWrap: { overflowX: 'auto' },
     table: { width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' },
-    th: { padding: '14px 20px', background: '#fafbfc', borderBottom: '2px solid #e5e7eb', color: 'var(--text-main)', fontWeight: 700, verticalAlign: 'bottom' },
+    th: { padding: '14px 20px', background: '#fafbfc', borderBottom: '2px solid var(--border-color)', color: 'var(--text-main)', fontWeight: 700, verticalAlign: 'bottom' },
     thTitle: { fontSize: 13, whiteSpace: 'nowrap' },
     thMax: { fontSize: 10, color: 'var(--text-muted)', display: 'block', marginTop: 2 },
-    tr: { borderBottom: '1px solid #f1f5f9' },
+    tr: { borderBottom: '1px solid var(--border-color)' },
     td: { padding: '12px 20px', color: 'var(--text-main)', verticalAlign: 'middle' },
     tdCenter: { padding: '12px 20px', color: 'var(--text-main)', verticalAlign: 'middle', textAlign: 'center' },
     

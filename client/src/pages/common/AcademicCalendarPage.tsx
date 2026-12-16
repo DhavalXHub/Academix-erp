@@ -12,6 +12,7 @@ import {
     type ExamEventStatus,
     type ExamEventType,
 } from '@/services/examService';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 const eventTypes: ExamEventType[] = ['internal', 'midterm', 'final', 'practical', 'viva', 'assignment', 'event'];
 const audiences: ExamEventAudience[] = ['all', 'student', 'faculty'];
@@ -143,7 +144,7 @@ const AcademicCalendarPage: React.FC = () => {
     };
 
     const remove = async (event: ExamEvent) => {
-        if (!accessToken || !window.confirm(`Delete "${event.title}"?`)) return;
+        if (!accessToken || !(await confirmDialog({ title: `Delete "${event.title}"?`, confirmLabel: 'Delete' }))) return;
         try {
             await deleteExamEvent(accessToken, event._id);
             showNotice('Academic event deleted.');
@@ -188,7 +189,7 @@ const AcademicCalendarPage: React.FC = () => {
     };
 
     const handleDeletePDF = async (id: string) => {
-        if (!accessToken || !window.confirm('Are you sure you want to delete this yearly calendar schedule?')) return;
+        if (!accessToken || !(await confirmDialog({ title: 'Delete this yearly calendar schedule?', message: 'The uploaded schedule PDF will be removed.', confirmLabel: 'Delete' }))) return;
         try {
             await api.delete(`/academic-calendars/${id}`, accessToken);
             showNotice('Calendar schedule deleted.');
@@ -481,7 +482,7 @@ const AcademicCalendarPage: React.FC = () => {
                         {iframeLoading && (
                             <div style={styles.iframeLoader}>
                                 <Loader2 size={32} style={{ animation: 'spin 1s linear infinite', color: '#6366f1' }} />
-                                <p style={{ marginTop: 12, color: '#64748b', fontSize: 13 }}>Loading PDF preview…</p>
+                                <p style={{ marginTop: 12, color: 'var(--text-muted)', fontSize: 13 }}>Loading PDF preview…</p>
                             </div>
                         )}
                         <iframe 
@@ -528,11 +529,11 @@ const styles: Record<string, React.CSSProperties> = {
     title: { margin: 0, fontSize: 26, fontWeight: 900, color: 'var(--text-main)' },
     subtitle: { margin: '6px 0 0', color: 'var(--text-muted)', fontSize: 14 },
     
-    tabStrip: { display: 'flex', background: '#f1f5f9', padding: 4, borderRadius: 8, gap: 4 },
+    tabStrip: { display: 'flex', background: 'var(--page-bg)', padding: 4, borderRadius: 8, gap: 4 },
     tabBtn: { border: 'none', background: 'none', padding: '8px 16px', fontSize: 13, fontWeight: 700, cursor: 'pointer', borderRadius: 6, transition: 'all 0.15s', color: 'var(--text-muted)' },
-    activeTab: { background: '#fff', color: '#111827', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
+    activeTab: { background: 'var(--card-bg)', color: 'var(--text-main)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
 
-    form: { background: 'var(--card-bg, #fff)', border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 12, padding: 18, marginBottom: 18 },
+    form: { background: 'var(--card-bg, #fff)', border: '1px solid var(--border-color, var(--border-color))', borderRadius: 12, padding: 18, marginBottom: 18 },
     formHeader: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, color: 'var(--text-main)' },
     formTitle: { margin: 0, fontSize: 15, fontWeight: 800 },
     formGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 },
@@ -540,18 +541,18 @@ const styles: Record<string, React.CSSProperties> = {
     uploadInputGroup: { display: 'flex', flexDirection: 'column', gap: 6 },
     uploadLabel: { fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' },
 
-    input: { width: '100%', border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 8, padding: '10px 12px', background: 'var(--card-bg, #fff)', color: 'var(--text-main)', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 13 },
+    input: { width: '100%', border: '1px solid var(--border-color, var(--border-color))', borderRadius: 8, padding: '10px 12px', background: 'var(--card-bg, #fff)', color: 'var(--text-main)', boxSizing: 'border-box', fontFamily: 'inherit', fontSize: 13 },
     fileInput: { fontSize: 13, padding: '6px 0' },
     textarea: { gridColumn: '1 / -1', minHeight: 82, resize: 'vertical' },
     primaryBtn: { border: 'none', borderRadius: 8, padding: '10px 18px', background: 'var(--primary)', color: 'white', fontWeight: 800, cursor: 'pointer', fontSize: 13, transition: 'background 0.2s' },
     
     toolbar: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 },
     filterLabel: { fontSize: 13, color: 'var(--text-muted)', fontWeight: 800 },
-    filter: { border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 8, padding: '9px 12px', background: 'var(--card-bg, #fff)', color: 'var(--text-main)' },
+    filter: { border: '1px solid var(--border-color, var(--border-color))', borderRadius: 8, padding: '9px 12px', background: 'var(--card-bg, #fff)', color: 'var(--text-main)' },
     
     list: { display: 'grid', gap: 12 },
-    card: { display: 'grid', gridTemplateColumns: '76px 1fr auto', gap: 14, alignItems: 'start', background: 'var(--card-bg, #fff)', border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 8, padding: 14 },
-    dateBadge: { border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 8, minHeight: 70, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--page-bg, #f8fafc)' },
+    card: { display: 'grid', gridTemplateColumns: '76px 1fr auto', gap: 14, alignItems: 'start', background: 'var(--card-bg, #fff)', border: '1px solid var(--border-color, var(--border-color))', borderRadius: 8, padding: 14 },
+    dateBadge: { border: '1px solid var(--border-color, var(--border-color))', borderRadius: 8, minHeight: 70, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--page-bg, #f8fafc)' },
     cardBody: { minWidth: 0 },
     cardTop: { display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 },
     typePill: { border: '1px solid #bfdbfe', background: '#dbeafe', color: '#1d4ed8', borderRadius: 999, padding: '3px 8px', fontSize: 11, fontWeight: 900 },
@@ -564,36 +565,36 @@ const styles: Record<string, React.CSSProperties> = {
     
     // PDF planners list
     pdfList: { display: 'flex', flexDirection: 'column', gap: 14 },
-    pdfCard: { display: 'flex', alignItems: 'center', gap: 14, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 16, transition: 'transform 0.15s, box-shadow 0.15s' },
+    pdfCard: { display: 'flex', alignItems: 'center', gap: 14, background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 12, padding: 16, transition: 'transform 0.15s, box-shadow 0.15s' },
     pdfIconWrap: { width: 44, height: 44, borderRadius: 8, background: '#e0e7ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
     pdfDetails: { flex: 1 },
     pdfTopRow: { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 },
-    pdfYearTag: { fontSize: 10, fontWeight: 800, color: '#4b5563', background: '#f3f4f6', padding: '2px 6px', borderRadius: 4 },
+    pdfYearTag: { fontSize: 10, fontWeight: 800, color: '#4b5563', background: 'var(--page-bg)', padding: '2px 6px', borderRadius: 4 },
     pdfTypeTag: { fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 4 },
     pdfTitle: { margin: 0, fontSize: 14, fontWeight: 800, color: 'var(--text-main)' },
     pdfSubtext: { margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' },
     
     pdfActions: { display: 'flex', gap: 8, alignItems: 'center' },
     previewBtn: { display: 'flex', alignItems: 'center', gap: 4, padding: '8px 14px', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' },
-    downloadLink: { display: 'flex', alignItems: 'center', gap: 4, padding: '8px 14px', background: '#f3f4f6', color: '#4b5563', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' },
+    downloadLink: { display: 'flex', alignItems: 'center', gap: 4, padding: '8px 14px', background: 'var(--page-bg)', color: '#4b5563', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' },
     pdfDeleteBtn: { padding: 8, background: 'none', border: '1px solid #fee2e2', color: '#dc2626', borderRadius: 8, cursor: 'pointer' },
 
     // Interactive PDF Previewer modal
     previewOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.3s ease', padding: 20 },
-    previewModal: { background: '#fff', width: '100%', maxWidth: 880, height: '80vh', borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' },
+    previewModal: { background: 'var(--card-bg)', width: '100%', maxWidth: 880, height: '80vh', borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' },
     fullscreenOverlay: { padding: 0 },
     fullscreenModal: { maxWidth: '100vw', height: '100vh', borderRadius: 0 },
-    previewHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid #f1f5f9' },
-    previewTitle: { margin: 0, fontSize: 16, fontWeight: 800, color: '#0f172a' },
-    previewSub: { margin: '2px 0 0', fontSize: 11, color: '#64748b' },
+    previewHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderBottom: '1px solid var(--border-color)' },
+    previewTitle: { margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--text-main)' },
+    previewSub: { margin: '2px 0 0', fontSize: 11, color: 'var(--text-muted)' },
     previewControls: { display: 'flex', gap: 6, alignItems: 'center' },
-    controlBtn: { width: 34, height: 34, borderRadius: 6, border: '1px solid #e2e8f0', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#4b5563' },
+    controlBtn: { width: 34, height: 34, borderRadius: 6, border: '1px solid var(--border-color)', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#4b5563' },
     closeBtn: { width: 34, height: 34, borderRadius: 6, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af' },
-    iframeContainer: { flex: 1, background: '#f8fafc', overflow: 'auto', display: 'flex', justifyContent: 'center', position: 'relative' },
-    iframeLoader: { position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', zIndex: 10 },
+    iframeContainer: { flex: 1, background: 'var(--page-bg)', overflow: 'auto', display: 'flex', justifyContent: 'center', position: 'relative' },
+    iframeLoader: { position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--page-bg)', zIndex: 10 },
     iframe: { border: 'none', transition: 'transform 0.2s ease', width: '100%', height: '100%' },
 
-    empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', border: '1px dashed var(--border-color, #e5e7eb)', borderRadius: 12, background: '#fafbfc' },
+    empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', border: '1px dashed var(--border-color, var(--border-color))', borderRadius: 12, background: '#fafbfc' },
     notice: { position: 'fixed', top: 18, right: 18, zIndex: 999999, border: '1px solid', borderRadius: 8, padding: '12px 14px', fontWeight: 800, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' },
     noticeSuccess: { background: '#dcfce7', color: '#166534', borderColor: '#bbf7d0' },
     noticeError: { background: '#fee2e2', color: '#991b1b', borderColor: '#fecaca' },

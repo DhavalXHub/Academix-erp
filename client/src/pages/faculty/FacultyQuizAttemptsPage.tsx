@@ -116,10 +116,10 @@ const styles: Record<string, React.CSSProperties> = {
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     emptyError: { padding: '4rem', textAlign: 'center', color: '#dc2626', background: '#fef2f2', borderRadius: 12, border: '1px dashed #fecaca' },
     
-    tableWrapper: { overflowX: 'auto', background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb' },
+    tableWrapper: { overflowX: 'auto', background:'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)' },
     table: { width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' },
-    th: { padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600, borderBottom: '2px solid #e5e7eb', background: 'var(--page-bg)' },
-    tr: { borderBottom: '1px solid #f3f4f6' },
+    th: { padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600, borderBottom: '2px solid var(--border-color)', background: 'var(--page-bg)' },
+    tr: { borderBottom: '1px solid var(--border-color)' },
     td: { padding: '12px 16px', color: 'var(--text-main)', verticalAlign: 'middle' },
     
     badgeDone: { padding: '4px 8px', borderRadius: 6, fontWeight: 700, background: '#d1fae5', color: '#047857', fontSize: 12 },

@@ -8,6 +8,7 @@ import {
     listAiDrafts, listAiMaterials, regenerateAiQuestion, saveAiDraftQuestions,
 } from '@/services/aiService';
 import Skeleton from '@/components/Skeleton';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const PROVIDER_LABEL: Record<string, string> = {
@@ -21,7 +22,7 @@ const STATUS_STYLE: Record<string, React.CSSProperties> = {
     ready: { background: '#fef3c7', color: '#92400e' },
     failed: { background: '#fee2e2', color: '#b91c1c' },
     approved: { background: '#d1fae5', color: '#047857' },
-    discarded: { background: '#f1f5f9', color: '#475569' },
+    discarded: { background: 'var(--page-bg)', color: 'var(--text-muted)' },
 };
 const STATUS_TEXT: Record<string, string> = {
     generating: 'Generating', ready: 'Needs review', failed: 'Failed', approved: 'Approved', discarded: 'Discarded',
@@ -380,9 +381,11 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
     };
 
     const remove = (i: number) => {
-        if (!window.confirm(`Remove question ${i + 1}?`)) return;
-        setQuestions((qs) => qs.filter((_, idx) => idx !== i));
-        setDirty(true);
+        confirmDialog({ title: `Remove question ${i + 1}?`, confirmLabel: 'Remove' }).then((ok) => {
+            if (!ok) return;
+            setQuestions((qs) => qs.filter((_, idx) => idx !== i));
+            setDirty(true);
+        });
     };
 
     const addBlank = () => {
@@ -421,7 +424,7 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
     };
 
     const discard = async () => {
-        if (!window.confirm('Discard this question set? It will no longer be listed.')) return;
+        if (!(await confirmDialog({ title: 'Discard this question set?', message: 'It will no longer be listed. Approved quizzes are not affected.', confirmLabel: 'Discard' }))) return;
         setBusy('discard');
         try { await discardAiDraft(token, draftId); onBack(); } catch (e: any) { setError(e.message); setBusy(null); }
     };

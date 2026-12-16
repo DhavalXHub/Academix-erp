@@ -689,3 +689,14 @@ html, body {
 @media (max-width: 900px) {
   .ai-studio-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ── Accessibility: visible keyboard focus everywhere ───────────────────────
+   Many inline styles set outline:none on inputs; keyboard users still need a
+   focus indicator. :focus-visible leaves mouse clicks unaffected. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: 2px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

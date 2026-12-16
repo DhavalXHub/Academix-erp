@@ -70,7 +70,7 @@ const MessageToastNotification: React.FC<{
             <div style={{ flex: 1, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
                     <span style={{ fontWeight: 700, fontSize: 14, color: '#f1f5f9' }}>{toast.senderName}</span>
-                    <span style={{ fontSize: 11, color: '#64748b' }}>{formatTime(toast.timestamp)}</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{formatTime(toast.timestamp)}</span>
                 </div>
                 <p style={{
                     margin: 0, fontSize: 13, color: '#94a3b8',
@@ -82,7 +82,7 @@ const MessageToastNotification: React.FC<{
             <button
                 onClick={e => { e.stopPropagation(); onDismiss(toast.id); }}
                 style={{
-                    background: 'none', border: 'none', color: '#475569',
+                    background: 'none', border: 'none', color: 'var(--text-muted)',
                     cursor: 'pointer', fontSize: 16, lineHeight: 1, padding: 2, flexShrink: 0,
                 }}
             >✕</button>

@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchCourses, type Course } from '@/services/courseService';
 import api from '@/services/api';
 import { timetableService, type TimetableEntry } from '@/services/timetableService';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -67,7 +68,7 @@ const AdminTimetablePage: React.FC = () => {
     };
 
     const deactivate = async (entry: TimetableEntry) => {
-        if (!accessToken || !window.confirm('Deactivate this timetable entry?')) return;
+        if (!accessToken || !(await confirmDialog({ title: 'Deactivate this timetable entry?', confirmLabel: 'Deactivate' }))) return;
         try {
             await timetableService.deleteTimetable(accessToken, entry._id);
             setNotice('Timetable entry deactivated.');

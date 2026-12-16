@@ -40,7 +40,15 @@ No dependencies added (uses Node 22 built-in `fetch`/`FormData`, existing multer
 - Academix client `tsc --noEmit` + `vite build`: pass.
 - Live E2E `tests/e2e/aiWorkflow.e2e.js`: 26/26 pass.
 - GenQuiz `pytest -c pytest_backend.ini`: 87 pass (77 existing + 10 new).
-- Browser (in-app pane): faculty login → AI Studio → consent validation → generate → review → approve → draft appears in Quiz Management; student quiz list (deduped) and AI Tutor with an injection attempt. `confirm()` dialogs cannot be accepted in the pane, so publish/start were verified via the API E2E instead.
+- Browser (in-app pane): faculty login → AI Studio → consent validation → generate → review → approve → draft appears in Quiz Management; student quiz list (deduped) and AI Tutor with an injection attempt.
+- Browser, real clicks after the UI sweep (screenshots in `docs/ai/screenshots/`): faculty **Publish** → in-app confirm → card switches to Published; student **Start Quiz** → in-app confirm (also confirmed with Enter key) → existing QuizRunner → 4 answers → Submit confirm → History shows 4/4. A previously abandoned, time-expired attempt now auto-submits (it used to render a blank page).
+
+### UI/UX sweep (2026-12-17) — re-run results
+- Client `tsc --noEmit` + `vite build`: pass. `npm test`: 17/17. Live E2E: 26/26 (GenQuiz on :8002 because :8001 was held by another local process).
+- Lighthouse 12 (headless Chrome, production build served by Express, simulated mobile throttling), public pages only — app pages need an in-memory session:
+  - Landing: Performance 74 · Accessibility 98 (was 94) · Best Practices 96 · SEO 92 → robots.txt added after this run.
+  - Login: Performance 71 · Accessibility 100 · Best Practices 96 · SEO 92.
+  - Reports: `docs/ai/lighthouse-landing.html`, `docs/ai/lighthouse-login.html`.
 
 ## Resume commands
 
@@ -54,9 +62,19 @@ cd D:\Academix; npm test; npm run client:build
 $env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWorkflow.e2e.js
 ```
 
+## UI/UX sweep — what changed and why
+
+- `components/ConfirmDialog.tsx` (new): promise-based, accessible confirm dialog (alertdialog role, focus trap, Esc, focus restore) styled like the existing Admin Courses confirm modal. Replaces every native `window.confirm` (quiz publish/delete/start/submit/leave, announcements, timetable, users, calendar, assignments, course materials). Mounted once in `App.tsx`.
+- `main.tsx`: the existing alert→toast override now uses an `aria-live` region (errors as `role=alert`), stacks toasts instead of overlapping, and can be dismissed by click.
+- Dark mode: 340 hard-coded light neutrals in inline styles (white cards, slate text, light borders) across 53 files mapped to the existing theme tokens (`--card-bg`, `--page-bg`, `--text-main`, `--text-muted`, `--border-color`). Text on coloured/gradient backgrounds, QR canvases and public landing/login/admissions pages were deliberately left alone. Light mode renders the same as before (token values match the replaced colours).
+- Accessibility: global `:focus-visible` outline (33 files set `outline: none`); `prefers-reduced-motion`; quiz options are now a keyboard-operable `radiogroup` (arrows/Space/Enter); landing page contrast fixes (muted text, footer).
+- Bugs fixed: QuizRunner timer crashed (TDZ) when resuming an expired attempt → blank page, and auto-submit sent stale answers (closure) → now uses a ref; TopBar showed raw Mongo ids as page titles; student quiz page silently swallowed load errors.
+
 ## Remaining / next
 
-1. Application-wide UI/UX audit (forms, tables, modals, mobile) and Lighthouse pass.
-2. Replace native `confirm()`/`alert()` in quiz pages with accessible in-app dialogs.
-3. Semantic duplicate detection; dense retrieval would be a separate, measured upgrade.
-4. Queue (e.g. Agenda/BullMQ) if Academix runs multiple instances.
+1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).
+2. ~50 clickable `<div>`s (cards/rows) across pages are mouse-only; converting them is a per-page change best done with each page's owner.
+3. Keyboard radio behaviour in QuizRunner is typechecked but was not browser-tested (no unattempted quiz was left in the dev DB).
+4. Express CORS list does not include its own origin when it serves the built client (pre-existing; worked around with `CLIENT_ORIGIN`).
+5. Semantic duplicate detection; dense retrieval would be a separate, measured upgrade.
+6. Queue (e.g. Agenda/BullMQ) if Academix runs multiple instances.

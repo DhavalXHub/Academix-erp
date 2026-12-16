@@ -6,6 +6,7 @@ import {
     fetchUsers, createUser, updateUser, deleteUser, deactivateUser,
 } from '@/services/userService';
 import type { UserRecord, CreateUserPayload } from '@/services/userService';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 type FilterRole = '' | 'student' | 'faculty' | 'admin';
 
@@ -75,7 +76,7 @@ const AdminUsersPage: React.FC = () => {
     };
 
     const handleDeactivate = async (user: UserRecord) => {
-        if (!accessToken || !window.confirm(`Deactivate ${user.name}?`)) return;
+        if (!accessToken || !(await confirmDialog({ title: `Deactivate ${user.name}?`, message: 'They will no longer be able to sign in.', confirmLabel: 'Deactivate' }))) return;
         try {
             await deactivateUser(accessToken, user._id);
             showToast(`${user.name} deactivated.`);
@@ -84,7 +85,7 @@ const AdminUsersPage: React.FC = () => {
     };
 
     const handleDelete = async (user: UserRecord) => {
-        if (!accessToken || !window.confirm(`Permanently delete ${user.name}? This cannot be undone.`)) return;
+        if (!accessToken || !(await confirmDialog({ title: `Permanently delete ${user.name}?`, message: 'This cannot be undone.', confirmLabel: 'Delete permanently' }))) return;
         try {
             await deleteUser(accessToken, user._id);
             showToast(`${user.name} deleted.`);

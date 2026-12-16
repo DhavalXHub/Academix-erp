@@ -295,12 +295,12 @@ const styles: Record<string, React.CSSProperties> = {
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     
     grid: { display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 24, height: '70vh', alignItems: 'stretch' },
-    listCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid #e5e7eb', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
+    listCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
     cardTitle: { margin: '0 0 14px', fontSize: 16, fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: 8 },
     pill: { fontSize: 11, fontWeight: 700, padding: '2px 8px', background: '#eff6ff', color: '#1e40af', borderRadius: 999 },
     
     listContainer: { display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', flex: 1, paddingRight: 4 },
-    doubtItem: { border: '1px solid #e5e7eb', padding: 14, borderRadius: 10, cursor: 'pointer', transition: 'all 0.15s', background: '#fcfcfd' },
+    doubtItem: { border: '1px solid var(--border-color)', padding: 14, borderRadius: 10, cursor: 'pointer', transition: 'all 0.15s', background: '#fcfcfd' },
     activeDoubt: { borderColor: '#6366f1', background: '#eef2ff' },
     doubtTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 },
     doubtTitle: { margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 },
@@ -309,9 +309,9 @@ const styles: Record<string, React.CSSProperties> = {
     doubtMeta: { display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 },
     
     // Thread Panel
-    threadCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid #e5e7eb', borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
+    threadCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--border-color)', borderRadius: 16, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
     threadContainer: { display: 'flex', flexDirection: 'column', height: '100%' },
-    threadHeader: { padding: 18, borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fafbfc' },
+    threadHeader: { padding: 18, borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fafbfc' },
     threadMainTitle: { margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--text-main)' },
     studentSub: { margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' },
     resolveBtn: { display: 'flex', alignItems: 'center', gap: 6, border: 'none', borderRadius: 8, padding: '8px 12px', fontWeight: 700, fontSize: 12, cursor: 'pointer', transition: 'all 0.2s' },
@@ -327,7 +327,7 @@ const styles: Record<string, React.CSSProperties> = {
     replyHeader: { display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'center' },
     replyMsg: { margin: 0, fontSize: 13, color: 'var(--text-main)', lineHeight: 1.4 },
     
-    inputArea: { padding: 14, borderTop: '1px solid #f1f5f9', display: 'flex', gap: 8, background: '#fafbfc' },
+    inputArea: { padding: 14, borderTop: '1px solid var(--border-color)', display: 'flex', gap: 8, background: '#fafbfc' },
     chatInput: { flex: 1, padding: '12px 16px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: 13, outline: 'none', background: 'var(--card-bg)', color: 'var(--text-main)' },
     sendBtn: { width: 44, height: 44, background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'background 0.2s' },
     

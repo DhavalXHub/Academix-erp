@@ -38,7 +38,14 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const getPageTitle = (pathname: string): string => {
-    const segment = pathname.split('/').filter(Boolean).pop() || '';
+    const parts = pathname.split('/').filter(Boolean);
+    // Skip record ids (Mongo ObjectIds / numeric ids) and generic action segments: show the section name instead.
+    const isId = (p: string) => /^[a-f0-9]{24}$/i.test(p) || /^\d+$/.test(p);
+    const meaningful = parts.filter((p) => !isId(p) && !['attempt', 'attempts'].includes(p));
+    let segment = meaningful.pop() || '';
+    if (parts.length && isId(parts[parts.length - 1]) && segment.endsWith('s')) segment = segment.slice(0, -1);
+    if (parts[parts.length - 1] === 'attempts') segment = 'Quiz Results';
+    if (parts.includes('attempt')) segment = 'Quiz Attempt';
     if (!segment) return 'Dashboard';
     return segment.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/\bAi\b/g, 'AI').replace(/\bQr\b/g, 'QR');
 };

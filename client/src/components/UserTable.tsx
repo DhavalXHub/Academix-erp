@@ -91,10 +91,10 @@ const UserTable: React.FC<UserTableProps> = ({ users, isLoading, onEdit, onDeact
 };
 
 const styles: Record<string, React.CSSProperties> = {
-    tableWrapper: { overflowX: 'auto', borderRadius: 12, border: '1px solid #e5e7eb' },
+    tableWrapper: { overflowX: 'auto', borderRadius: 12, border: '1px solid var(--border-color)' },
     table: { width: '100%', borderCollapse: 'collapse', fontSize: 14 },
-    th: { padding: '12px 16px', textAlign: 'left', background: 'var(--page-bg)', color: 'var(--text-muted)', fontWeight: 600, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #e5e7eb' },
-    tr: { borderBottom: '1px solid #f3f4f6', transition: 'background 0.15s' },
+    th: { padding: '12px 16px', textAlign: 'left', background: 'var(--page-bg)', color: 'var(--text-muted)', fontWeight: 600, fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-color)' },
+    tr: { borderBottom: '1px solid var(--border-color)', transition: 'background 0.15s' },
     td: { padding: '14px 16px', verticalAlign: 'middle' },
     nameCell: { display: 'flex', alignItems: 'center', gap: 10 },
     avatar: { width: 34, height: 34, borderRadius: '50%', background: 'linear-gradient(135deg, var(--primary-light), var(--primary))', color:'var(--card-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, flexShrink: 0 },

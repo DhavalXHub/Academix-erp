@@ -70,7 +70,7 @@ const styles: Record<string, React.CSSProperties> = {
     title: { fontSize: 26, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     markAllBtn: { padding: '8px 16px', background:'var(--card-bg)', border: '1px solid #d1d5db', color: 'var(--text-main)', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
-    card: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', overflow: 'hidden' }
+    card: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', overflow: 'hidden' }
 };
 
 export default NotificationsPanel;

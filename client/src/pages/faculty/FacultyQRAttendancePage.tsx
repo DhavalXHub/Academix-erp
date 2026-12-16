@@ -338,7 +338,7 @@ const FacultyQRAttendancePage: React.FC = () => {
                             <div style={s.emptyFeed}>
                                 <div style={{ fontSize: 56 }}>📲</div>
                                 <h3 style={{ color: '#94a3b8', margin: '12px 0 4px' }}>No Active Session</h3>
-                                <p style={{ color: '#475569', fontSize: 13 }}>Generate a QR session to start taking attendance</p>
+                                <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Generate a QR session to start taking attendance</p>
                             </div>
                         </div>
                     )}
@@ -382,22 +382,22 @@ const s: Record<string, React.CSSProperties> = {
     roomTag: { fontSize: 12, color: '#94a3b8', marginTop: 4 },
     countdownBox: { textAlign: 'center' },
     countdown: { fontSize: 30, fontWeight: 800, fontVariantNumeric: 'tabular-nums' },
-    countdownLabel: { fontSize: 11, color: '#64748b', textTransform: 'uppercase' },
+    countdownLabel: { fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' },
     timerTrack: { height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 3, marginBottom: '1.5rem', overflow: 'hidden' },
     timerFill: { height: '100%', borderRadius: 3, transition: 'width 1s linear, background .5s' },
     qrWrap: { display: 'flex', justifyContent: 'center', background: '#fff', borderRadius: 16, padding: '20px', marginBottom: '1rem', position: 'relative' },
     qrOverlay: { position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.75)', borderRadius: 16, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
-    qrHint: { textAlign: 'center', fontSize: 12, color: '#64748b', margin: '0 0 1.2rem' },
+    qrHint: { textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', margin: '0 0 1.2rem' },
     controls: { display: 'flex', gap: '0.75rem', flexWrap: 'wrap' },
     statsRow: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '0.75rem' },
     statCard: { background: 'var(--card-bg)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: '1rem', textAlign: 'center' },
-    statLabel: { fontSize: 11, color: '#64748b', textTransform: 'uppercase', fontWeight: 600, marginTop: 4 },
-    emptyFeed: { textAlign: 'center', padding: '2.5rem 1rem', color: '#475569' },
+    statLabel: { fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600, marginTop: 4 },
+    emptyFeed: { textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)' },
     feedList: { display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 420, overflowY: 'auto' },
     feedItem: { display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '10px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: 10, animation: 'slideIn .25s ease' },
     feedAvatar: { width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: '#fff', fontSize: 14, flexShrink: 0 },
     feedName: { fontSize: 14, fontWeight: 600, color: 'var(--text-main)' },
-    feedTime: { fontSize: 11, color: '#64748b', marginTop: 2 },
+    feedTime: { fontSize: 11, color: 'var(--text-muted)', marginTop: 2 },
     badge: { fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 12, whiteSpace: 'nowrap' },
     removeBtn: { background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 14, padding: '4px', borderRadius: 6, opacity: 0.6 },
 };

@@ -121,13 +121,13 @@ const QuizBuilder: React.FC<QuizBuilderProps> = ({ courseId, onSave, onCancel, i
 };
 
 const styles: Record<string, React.CSSProperties> = {
-    container: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', padding: '24px' },
-    header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid #f3f4f6' },
+    container: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', padding: '24px' },
+    header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid var(--border-color)' },
     title: { margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--text-main)' },
     cancelBtn: { padding: '8px 16px', background: 'var(--border-color)', color: 'var(--text-muted)', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     saveBtn: { padding: '8px 16px', background: 'var(--primary)', color:'var(--card-bg)', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     
-    metaSection: { background: 'var(--page-bg)', padding: '16px', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 24 },
+    metaSection: { background: 'var(--page-bg)', padding: '16px', borderRadius: 8, border: '1px solid var(--border-color)', marginBottom: 24 },
     gridRow: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16, marginBottom: 16 },
     fieldGroup: { display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 },
     label: { fontSize: 13, fontWeight: 600, color: 'var(--text-main)' },

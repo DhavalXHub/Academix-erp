@@ -69,9 +69,9 @@ const styles: Record<string, React.CSSProperties> = {
     rightCol: { flex: '2 1 600px', width: '100%' },
     loading: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' },
     error: { padding: '2rem', color: '#b91c1c', background: '#fee2e2', borderRadius: 8, margin: '2rem' },
-    infoCard: { background: 'var(--page-bg)', border: '1px solid #e2e8f0', borderRadius: 12, padding: '1.5rem' },
-    infoTitle: { margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.05em' },
-    infoText: { margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.5 }
+    infoCard: { background: 'var(--page-bg)', border: '1px solid var(--border-color)', borderRadius: 12, padding: '1.5rem' },
+    infoTitle: { margin: '0 0 8px', fontSize: 14, fontWeight: 700, color: 'var(--text-main)', textTransform: 'uppercase', letterSpacing: '0.05em' },
+    infoText: { margin: 0, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }
 };
 
 export default StudentAttendancePage;

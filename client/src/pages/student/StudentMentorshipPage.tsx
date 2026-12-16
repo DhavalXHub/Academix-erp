@@ -333,7 +333,7 @@ const styles: Record<string, React.CSSProperties> = {
     leftCol: { display: 'flex', flexDirection: 'column', gap: 20 },
     rightCol: { display: 'flex', flexDirection: 'column' },
     
-    card: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: 20, boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
+    card: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 20, boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
     cardHeading: { fontSize: 14, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 14 },
     
     advisorRow: { display: 'flex', gap: 14, alignItems: 'center' },
@@ -344,14 +344,14 @@ const styles: Record<string, React.CSSProperties> = {
     advisorPill: { fontSize: 10, fontWeight: 800, background: '#eff6ff', color: '#1d4ed8', padding: '3px 8px', borderRadius: 99 },
     
     statsRoster: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginBottom: 12 },
-    statBox: { padding: 12, background: '#fafbfc', border: '1px solid #e2e8f0', borderRadius: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' },
+    statBox: { padding: 12, background: '#fafbfc', border: '1px solid var(--border-color)', borderRadius: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' },
     statLabel: { fontSize: 10, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', textAlign: 'center' },
     statVal: { fontSize: 18, fontWeight: 800, marginTop: 4 },
     
     warningBox: { display: 'flex', gap: 8, background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: 8, fontSize: 12, fontWeight: 600, lineHeight: 1.4 },
     
     meetingsList: { display: 'flex', flexDirection: 'column', gap: 12 },
-    meetingItem: { border: '1px solid #e2e8f0', borderRadius: 8, padding: 12, background: '#fafbfc' },
+    meetingItem: { border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, background: '#fafbfc' },
     meetingHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 },
     meetingTitle: { margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--text-main)', flex: 1 },
     statusTag: { fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 4 },
@@ -362,11 +362,11 @@ const styles: Record<string, React.CSSProperties> = {
     approveBtn: { display: 'flex', alignItems: 'center', gap: 4, background: '#dcfce7', color: '#15803d', border: 'none', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer' },
     declineBtn: { display: 'flex', alignItems: 'center', gap: 4, background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer' },
     
-    rightCardHeader: { display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid #f1f5f9', paddingBottom: 12, marginBottom: 16 },
+    rightCardHeader: { display: 'flex', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--border-color)', paddingBottom: 12, marginBottom: 16 },
     timeline: { display: 'flex', flexDirection: 'column', gap: 18, flex: 1 },
     timelineItem: { display: 'flex', gap: 12 },
     timelinePoint: { color: '#6366f1', fontSize: 12, marginTop: 2 },
-    timelineContent: { background: '#fafbfc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 14, flex: 1 },
+    timelineContent: { background: '#fafbfc', border: '1px solid var(--border-color)', borderRadius: 8, padding: 14, flex: 1 },
     timelineTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
     timelineTitle: { fontSize: 13, fontWeight: 800, color: 'var(--text-main)' },
     timelineDate: { fontSize: 11, color: '#9ca3af', fontWeight: 500 },
@@ -378,7 +378,7 @@ const styles: Record<string, React.CSSProperties> = {
     
     // Modal
     modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(2px)' },
-    modal: { background: '#fff', width: '100%', maxWidth: 460, borderRadius: 16, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
+    modal: { background: 'var(--card-bg)', width: '100%', maxWidth: 460, borderRadius: 16, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
     modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
     modalTitle: { margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--text-main)' },
     closeBtn: { background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' },
@@ -387,11 +387,11 @@ const styles: Record<string, React.CSSProperties> = {
     label: { fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' },
     input: { padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, outline: 'none', width: '100%', boxSizing: 'border-box' },
     modalActions: { display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 8 },
-    cancelBtn: { padding: '9px 18px', background: '#f3f4f6', color: '#4b5563', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
+    cancelBtn: { padding: '9px 18px', background: 'var(--page-bg)', color: '#4b5563', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
     
     emptyBox: { textAlign: 'center', padding: '5rem 2rem', background: '#fafbfc', border: '1px dashed #cbd5e1', borderRadius: 16 },
     loadingBox: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '6rem 2rem', gap: 12 },
-    spinner: { width: 30, height: 30, border: '3px solid #f3f4f6', borderTop: '3px solid #6366f1', borderRadius: '50%', animation: 'spin 1s linear infinite' },
+    spinner: { width: 30, height: 30, border: '3px solid var(--border-color)', borderTop: '3px solid #6366f1', borderRadius: '50%', animation: 'spin 1s linear infinite' },
     toast: { position: 'fixed', top: 20, right: 20, padding: '12px 20px', borderRadius: 10, border: '1px solid', fontSize: 14, fontWeight: 600, zIndex: 99999, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }
 };
 

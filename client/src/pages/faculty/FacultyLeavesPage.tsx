@@ -225,15 +225,15 @@ const styles: Record<string, React.CSSProperties> = {
     
     // Metrics
     metricsGrid: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: '2rem' },
-    metricCard: { display: 'flex', alignItems: 'center', gap: 16, background: 'var(--card-bg, #ffffff)', padding: 20, borderRadius: 12, border: '1px solid #e5e7eb', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)' },
-    metricIconWrap: { width: 42, height: 42, borderRadius: 8, background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+    metricCard: { display: 'flex', alignItems: 'center', gap: 16, background: 'var(--card-bg, #ffffff)', padding: 20, borderRadius: 12, border: '1px solid var(--border-color)', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)' },
+    metricIconWrap: { width: 42, height: 42, borderRadius: 8, background: 'var(--page-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' },
     metricLabel: { fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' },
     metricVal: { fontSize: 22, fontWeight: 800, color: 'var(--text-main)', marginTop: 4 },
 
     mainGrid: { display: 'grid', gridTemplateColumns: '1fr 1.1fr', gap: 24, alignItems: 'start' },
-    formCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid #e5e7eb', borderRadius: 16, padding: 24, boxShadow: '0 4px 10px rgba(0,0,0,0.03)' },
-    historyCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid #e5e7eb', borderRadius: 16, padding: 24, boxShadow: '0 4px 10px rgba(0,0,0,0.03)', maxHeight: '70vh', display: 'flex', flexDirection: 'column' },
-    cardTitle: { margin: '0 0 20px', fontSize: 17, fontWeight: 700, color: 'var(--text-main)', borderBottom: '1px solid #f1f5f9', paddingBottom: 12 },
+    formCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 24, boxShadow: '0 4px 10px rgba(0,0,0,0.03)' },
+    historyCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 24, boxShadow: '0 4px 10px rgba(0,0,0,0.03)', maxHeight: '70vh', display: 'flex', flexDirection: 'column' },
+    cardTitle: { margin: '0 0 20px', fontSize: 17, fontWeight: 700, color: 'var(--text-main)', borderBottom: '1px solid var(--border-color)', paddingBottom: 12 },
     
     form: { display: 'flex', flexDirection: 'column', gap: 16 },
     formRow: { display: 'flex', gap: 16 },
@@ -247,14 +247,14 @@ const styles: Record<string, React.CSSProperties> = {
     
     emptyState: { padding: '4rem 2rem', textAlign: 'center', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1 },
     leavesList: { display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto', flex: 1, paddingRight: 4 },
-    leaveItem: { border: '1px solid #e5e7eb', borderRadius: 12, padding: 16, background: '#fafbfc', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: 6 },
+    leaveItem: { border: '1px solid var(--border-color)', borderRadius: 12, padding: 16, background: '#fafbfc', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: 6 },
     leaveHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
     leaveTypeBadge: { fontSize: 11, fontWeight: 800, padding: '2px 8px', background: '#eff6ff', color: '#1e40af', borderRadius: 4, letterSpacing: '0.05em' },
     statusBadge: { fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 6 },
     leaveDates: { fontSize: 13, fontWeight: 600, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: 4 },
     leaveReason: { fontSize: 13, color: 'var(--text-muted)', margin: 0 },
     leaveArrange: { fontSize: 13, color: 'var(--text-muted)', margin: 0, fontStyle: 'italic' },
-    leaveComments: { fontSize: 12, color: '#0f172a', background: '#f8fafc', padding: 10, borderRadius: 8, borderLeft: '3px solid #64748b', marginTop: 4 },
+    leaveComments: { fontSize: 12, color: 'var(--text-main)', background: 'var(--page-bg)', padding: 10, borderRadius: 8, borderLeft: '3px solid #64748b', marginTop: 4 },
     
     toast: { position: 'fixed', top: 20, right: 20, padding: '12px 20px', borderRadius: 10, border: '1px solid', fontSize: 14, fontWeight: 600, zIndex: 9999, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }
 };

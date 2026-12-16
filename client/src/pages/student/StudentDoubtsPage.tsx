@@ -429,16 +429,16 @@ const styles: Record<string, React.CSSProperties> = {
     primaryBtn: { display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'background 0.2s' },
     
     toolbar: { display: 'flex', gap: 16, marginBottom: '1.5rem', flexWrap: 'wrap' },
-    searchBox: { display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '0 12px', flex: 1, minWidth: 260 },
+    searchBox: { display: 'flex', alignItems: 'center', gap: 10, background: 'var(--card-bg)', border: '1px solid #cbd5e1', borderRadius: 8, padding: '0 12px', flex: 1, minWidth: 260 },
     searchInput: { border: 'none', outline: 'none', padding: '10px 0', fontSize: 13, width: '100%', color: 'var(--text-main)' },
-    filterGroup: { display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '0 12px' },
+    filterGroup: { display: 'flex', alignItems: 'center', gap: 8, background: 'var(--card-bg)', border: '1px solid #cbd5e1', borderRadius: 8, padding: '0 12px' },
     selectFilter: { border: 'none', outline: 'none', background: 'none', fontSize: 13, color: 'var(--text-main)', padding: '10px 0', cursor: 'pointer' },
     
     grid: { display: 'grid', gridTemplateColumns: '1fr 1.6fr', gap: 24, height: '70vh' },
     
     // Left Cards
-    listCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column' },
-    listHeader: { fontSize: 13, fontWeight: 800, color: 'var(--text-muted)', marginBottom: 12, borderBottom: '1px solid #f1f5f9', paddingBottom: 8 },
+    listCard: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 18, display: 'flex', flexDirection: 'column' },
+    listHeader: { fontSize: 13, fontWeight: 800, color: 'var(--text-muted)', marginBottom: 12, borderBottom: '1px solid var(--border-color)', paddingBottom: 8 },
     listContainer: { flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, paddingRight: 4 },
     ticketItem: { padding: 14, borderRadius: 10, border: '1px solid', cursor: 'pointer', transition: 'all 0.15s' },
     ticketTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
@@ -449,9 +449,9 @@ const styles: Record<string, React.CSSProperties> = {
     ticketMeta: { display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--text-muted)', fontWeight: 500 },
     
     // Right threads
-    threadCard: { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' },
+    threadCard: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', height: '100%', boxSizing: 'border-box' },
     threadContainer: { display: 'flex', flexDirection: 'column', height: '100%' },
-    threadHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #f1f5f9', paddingBottom: 16, marginBottom: 16 },
+    threadHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--border-color)', paddingBottom: 16, marginBottom: 16 },
     threadCourseCode: { fontSize: 11, fontWeight: 800, color: '#6366f1', textTransform: 'uppercase' },
     threadTitle: { margin: '4px 0 0', fontSize: 17, fontWeight: 800, color: 'var(--text-main)' },
     actionBtn: { display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer', transition: 'background 0.2s' },
@@ -467,14 +467,14 @@ const styles: Record<string, React.CSSProperties> = {
     replyRow: { display: 'flex', gap: 12, alignItems: 'flex-start' },
     facultyBadge: { fontSize: 9, fontWeight: 800, background: '#e0e7ff', color: '#4338ca', padding: '1px 6px', borderRadius: 4 },
     
-    replyForm: { display: 'flex', gap: 10, borderTop: '1px solid #f1f5f9', paddingTop: 14 },
-    replyInput: { flex: 1, padding: '11px 14px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, outline: 'none', background: '#fff', color: 'var(--text-main)' },
+    replyForm: { display: 'flex', gap: 10, borderTop: '1px solid var(--border-color)', paddingTop: 14 },
+    replyInput: { flex: 1, padding: '11px 14px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, outline: 'none', background: 'var(--card-bg)', color: 'var(--text-main)' },
     sendBtn: { background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, padding: '0 16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' },
-    resolvedBanner: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: '#f3f4f6', color: 'var(--text-muted)', borderRadius: 8, padding: 12, fontSize: 12, fontWeight: 600 },
+    resolvedBanner: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: 'var(--page-bg)', color: 'var(--text-muted)', borderRadius: 8, padding: 12, fontSize: 12, fontWeight: 600 },
     
     // Modal
     modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(2px)' },
-    modal: { background: '#fff', width: '100%', maxWidth: 500, borderRadius: 16, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
+    modal: { background: 'var(--card-bg)', width: '100%', maxWidth: 500, borderRadius: 16, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
     modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
     modalTitle: { margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--text-main)' },
     closeBtn: { background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' },
@@ -483,12 +483,12 @@ const styles: Record<string, React.CSSProperties> = {
     label: { fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' },
     input: { padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, outline: 'none', width: '100%', boxSizing: 'border-box' },
     modalActions: { display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 8 },
-    cancelBtn: { padding: '9px 18px', background: '#f3f4f6', color: '#4b5563', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
+    cancelBtn: { padding: '9px 18px', background: 'var(--page-bg)', color: '#4b5563', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
     
     emptyBox: { textAlign: 'center', padding: '5rem 2rem', background: '#fafbfc', border: '1px dashed #cbd5e1', borderRadius: 16 },
     emptyState: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-muted)', textAlign: 'center', padding: '0 2rem' },
     loadingBox: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '6rem 2rem', gap: 12 },
-    spinner: { width: 30, height: 30, border: '3px solid #f3f4f6', borderTop: '3px solid #6366f1', borderRadius: '50%', animation: 'spin 1s linear infinite' },
+    spinner: { width: 30, height: 30, border: '3px solid var(--border-color)', borderTop: '3px solid #6366f1', borderRadius: '50%', animation: 'spin 1s linear infinite' },
     toast: { position: 'fixed', top: 20, right: 20, padding: '12px 20px', borderRadius: 10, border: '1px solid', fontSize: 14, fontWeight: 600, zIndex: 99999, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }
 };
 

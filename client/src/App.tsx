@@ -5,6 +5,7 @@ import { SocketProvider } from '@/contexts/SocketContext';
 
 // Layouts & Protection
 import ProtectedRoute from '@/components/ProtectedRoute';
+import { ConfirmDialogHost } from '@/components/ConfirmDialog';
 import StudentLayout from '@/components/layouts/StudentLayout';
 import FacultyLayout from '@/components/layouts/FacultyLayout';
 import AdminLayout from '@/components/layouts/AdminLayout';
@@ -159,6 +160,7 @@ const App: React.FC = () => {
                     <Route path="*" element={<Navigate to="/login" replace />} />
                 </Routes>
                 </Suspense>
+                <ConfirmDialogHost />
                 </SocketProvider>
             </AuthProvider>
         </BrowserRouter>

@@ -242,7 +242,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                         </a>
                                     )}
                                     {activeAssignment.description && (
-                                        <div style={{ marginTop: 10, padding: 14, background: 'var(--page-bg)', borderRadius: 10, border: '1px solid #f3f4f6', fontSize: 14, lineHeight: 1.6, color: 'var(--text-main)', whiteSpace: 'pre-wrap' }}>
+                                        <div style={{ marginTop: 10, padding: 14, background: 'var(--page-bg)', borderRadius: 10, border: '1px solid var(--border-color)', fontSize: 14, lineHeight: 1.6, color: 'var(--text-main)', whiteSpace: 'pre-wrap' }}>
                                             {activeAssignment.description}
                                         </div>
                                     )}
@@ -256,11 +256,11 @@ const StudentAssignmentsPage: React.FC = () => {
                                         </div>
                                         <div style={{ fontSize: 14, color: '#065f46', fontWeight: 600, marginTop: 2 }}>Your Grade</div>
                                         {mySubmission.feedback && (
-                                            <div style={{ marginTop: 12, padding: '10px 14px', background: '#fff', borderRadius: 10, fontSize: 14, color: 'var(--text-main)', borderLeft: '3px solid #10b981' }}>
+                                            <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--card-bg)', borderRadius: 10, fontSize: 14, color: 'var(--text-main)', borderLeft: '3px solid #10b981' }}>
                                                 <strong>Faculty Feedback:</strong> {mySubmission.feedback}
                                             </div>
                                         )}
-                                        <div style={{ marginTop: 10, fontSize: 12, color: '#6b7280' }}>
+                                        <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)' }}>
                                             Submitted: {new Date(mySubmission.submittedAt).toLocaleString('en-IN')}
                                         </div>
                                     </div>
@@ -271,7 +271,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                     <div style={s.submittedBox}>
                                         <div style={{ fontSize: 24 }}>📤</div>
                                         <div style={{ fontWeight: 700, fontSize: 15, marginTop: 6 }}>Submitted!</div>
-                                        <div style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>Awaiting faculty review.</div>
+                                        <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Awaiting faculty review.</div>
                                         <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
                                             {new Date(mySubmission.submittedAt).toLocaleString('en-IN')}
                                         </div>
@@ -322,7 +322,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                     </div>
                                     <div className="responsive-stack-sm" style={{ textAlign: 'right', flexShrink: 0 }}>
                                         <div style={{ fontSize: 20, fontWeight: 900, color: '#059669' }}>{s.marksAwarded}</div>
-                                        <div style={{ fontSize: 11, color: '#6b7280' }}>/ {a?.maxMarks} marks</div>
+                                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>/ {a?.maxMarks} marks</div>
                                     </div>
                                 </div>
                             );
@@ -340,19 +340,19 @@ const s: Record<string, React.CSSProperties> = {
     title: { fontSize: 26, fontWeight: 800, color: 'var(--text-main)', margin: 0 },
     sub: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     statsRow: { display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' },
-    statCard: { flex: 1, minWidth: 80, padding: '12px 16px', borderRadius: 12, textAlign: 'center', border: '1px solid #e5e7eb' },
+    statCard: { flex: 1, minWidth: 80, padding: '12px 16px', borderRadius: 12, textAlign: 'center', border: '1px solid var(--border-color)' },
     label: { fontSize: 13, fontWeight: 700, color: 'var(--text-main)', marginBottom: 6, display: 'block' },
     select: { padding: '10px 14px', borderRadius: 10, border: '1px solid #d1d5db', background: 'var(--card-bg)', fontSize: 14, minWidth: 280 },
     filterBtn: { padding: '7px 14px', borderRadius: 8, border: '1px solid #d1d5db', background: 'var(--card-bg)', color: 'var(--text-muted)', fontWeight: 600, cursor: 'pointer', fontSize: 13 },
     filterBtnActive: { background: 'var(--primary)', color: '#fff', borderColor: 'var(--primary)' },
     grid: { display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: 16, alignItems: 'start' },
-    card: { background: 'var(--card-bg)', border: '1px solid #e5e7eb', borderRadius: 14, padding: 18, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+    card: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 14, padding: 18, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
     cardTitle: { margin: '0 0 12px', fontSize: 16, fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: 8 },
     pill: { fontSize: 12, fontWeight: 700, padding: '3px 10px', background: '#eef2ff', color: '#3730a3', borderRadius: 999, border: '1px solid #c7d2fe' },
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     stateSm: { padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 10, border: '1px dashed #d1d5db', fontSize: 14 },
     badge: { fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, textTransform: 'uppercase' as const, letterSpacing: '0.04em' },
-    aCard: { display: 'flex', alignItems: 'center', gap: 12, border: '1px solid #e5e7eb', borderRadius: 10, padding: 12, cursor: 'pointer', marginBottom: 10, transition: 'all 0.15s', background: 'var(--card-bg)' },
+    aCard: { display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--border-color)', borderRadius: 10, padding: 12, cursor: 'pointer', marginBottom: 10, transition: 'all 0.15s', background: 'var(--card-bg)' },
     aCardActive: { borderColor: '#6366f1', background: '#eef2ff' },
     aTitle: { fontSize: 14, fontWeight: 700, color: 'var(--text-main)' },
     aMeta: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },

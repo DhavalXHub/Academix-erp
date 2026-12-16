@@ -188,7 +188,7 @@ const styles: Record<string, React.CSSProperties> = {
         background: 'var(--border-color)',
         padding: '6px 14px',
         borderRadius: 20,
-        border: '1px solid #e5e7eb',
+        border: '1px solid var(--border-color)',
     },
     dot: {
         width: 8,
@@ -213,13 +213,13 @@ const styles: Record<string, React.CSSProperties> = {
         display: 'flex',
         flexDirection: 'column',
         background:'var(--card-bg)',
-        border: '1px solid #e5e7eb',
+        border: '1px solid var(--border-color)',
         borderRadius: 12,
         overflow: 'hidden',
     },
     sidebarTop: {
         padding: '14px 14px 0',
-        borderBottom: '1px solid #f3f4f6',
+        borderBottom: '1px solid var(--border-color)',
     },
     searchInput: {
         width: '100%',
@@ -339,7 +339,7 @@ const styles: Record<string, React.CSSProperties> = {
     spinner: {
         width: 28,
         height: 28,
-        border: '3px solid #e5e7eb',
+        border: '3px solid var(--border-color)',
         borderTopColor: 'var(--primary)',
         borderRadius: '50%',
         animation: 'spin 0.8s linear infinite',
@@ -360,7 +360,7 @@ const styles: Record<string, React.CSSProperties> = {
         justifyContent: 'center',
         background:'var(--card-bg)',
         borderRadius: 12,
-        border: '1px solid #e5e7eb',
+        border: '1px solid var(--border-color)',
         padding: '3rem',
         textAlign: 'center',
     },

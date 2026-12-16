@@ -488,13 +488,13 @@ const styles: Record<string, React.CSSProperties> = {
     grid: { display: 'grid', gridTemplateColumns: '1.1fr 1.6fr', gap: 24, minHeight: '72vh', alignItems: 'stretch' },
     
     // Left List
-    listCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid #e5e7eb', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
+    listCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 20, display: 'flex', flexDirection: 'column', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
     cardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     cardTitle: { margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--text-main)' },
     alertPill: { display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, padding: '4px 8px', background: '#fee2e2', color: '#dc2626', borderRadius: 999 },
     
     listContainer: { display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', flex: 1, paddingRight: 4 },
-    menteeItem: { border: '1px solid #e5e7eb', padding: 14, borderRadius: 10, cursor: 'pointer', transition: 'all 0.15s', background: '#fcfcfd' },
+    menteeItem: { border: '1px solid var(--border-color)', padding: 14, borderRadius: 10, cursor: 'pointer', transition: 'all 0.15s', background: '#fcfcfd' },
     activeMentee: { borderColor: '#6366f1', background: '#eef2ff' },
     criticalBorder: { borderLeft: '3px solid #dc2626' },
     menteeTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
@@ -503,28 +503,28 @@ const styles: Record<string, React.CSSProperties> = {
     menteeMeta: { display: 'flex', gap: 12, fontSize: 12, color: 'var(--text-muted)' },
     
     // Right Details File
-    detailsCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid #e5e7eb', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
+    detailsCard: { background: 'var(--card-bg, #ffffff)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', overflowY: 'auto', boxShadow: '0 4px 6px rgba(0,0,0,0.01)' },
     menteeFile: { display: 'flex', flexDirection: 'column', gap: 20 },
-    fileHeader: { borderBottom: '1px solid #f1f5f9', paddingBottom: 16 },
+    fileHeader: { borderBottom: '1px solid var(--border-color)', paddingBottom: 16 },
     fileTitle: { margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--text-main)' },
     fileSub: { margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' },
     primaryBtn: { display: 'flex', alignItems: 'center', gap: 8, padding: '9px 18px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', transition: 'background 0.2s' },
     
     statsRoster: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 },
-    statBox: { padding: 14, background: '#fafbfc', borderRadius: 10, border: '1px solid #e2e8f0', textAlign: 'center' },
+    statBox: { padding: 14, background: '#fafbfc', borderRadius: 10, border: '1px solid var(--border-color)', textAlign: 'center' },
     statLabel: { fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' },
     statVal: { fontSize: 20, fontWeight: 800, color: 'var(--text-main)', marginTop: 4 },
     
-    meetingsSection: { display: 'flex', flexDirection: 'column', gap: 12, borderBottom: '1px solid #f1f5f9', paddingBottom: 20 },
+    meetingsSection: { display: 'flex', flexDirection: 'column', gap: 12, borderBottom: '1px solid var(--border-color)', paddingBottom: 20 },
     meetingsList: { display: 'flex', flexDirection: 'column', gap: 10 },
-    meetingItem: { border: '1px solid #e2e8f0', borderRadius: 8, padding: 12, background: '#fafbfc' },
+    meetingItem: { border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, background: '#fafbfc' },
     meetingTitle: { margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--text-main)' },
     meetingDesc: { margin: '4px 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 },
     meetingTime: { fontSize: 11, color: '#6366f1', fontWeight: 600 },
     statusTag: { fontSize: 9, fontWeight: 800, padding: '2px 6px', borderRadius: 4 },
     approveBtn: { display: 'flex', alignItems: 'center', gap: 4, background: '#dcfce7', color: '#15803d', border: 'none', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer' },
     declineBtn: { display: 'flex', alignItems: 'center', gap: 4, background: '#fee2e2', color: '#b91c1c', border: 'none', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer' },
-    completeBtn: { background: '#f3f4f6', color: '#4b5563', border: 'none', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer' },
+    completeBtn: { background: 'var(--page-bg)', color: '#4b5563', border: 'none', borderRadius: 4, padding: '4px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer' },
 
     logsSection: { display: 'flex', flexDirection: 'column', gap: 16 },
     sectionHeading: { margin: '12px 0 0', fontSize: 14, fontWeight: 700, color: 'var(--text-main)', textTransform: 'uppercase', letterSpacing: '0.05em' },
@@ -535,7 +535,7 @@ const styles: Record<string, React.CSSProperties> = {
     notesTimeline: { display: 'flex', flexDirection: 'column', gap: 14, marginTop: 4 },
     timelineItem: { display: 'flex', gap: 12 },
     timelineBadge: { color: '#6366f1', fontSize: 12, marginTop: 2 },
-    timelineContent: { background: '#fafbfc', border: '1px solid #e2e8f0', borderRadius: 8, padding: 12, flex: 1 },
+    timelineContent: { background: '#fafbfc', border: '1px solid var(--border-color)', borderRadius: 8, padding: 12, flex: 1 },
     timelineDate: { fontSize: 10, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', marginBottom: 4 },
     timelineMsg: { margin: 0, fontSize: 13, color: 'var(--text-main)', lineHeight: 1.4 },
     noNotes: { fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic', margin: 0 },
@@ -545,7 +545,7 @@ const styles: Record<string, React.CSSProperties> = {
 
     // Modal
     modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.4)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(2px)' },
-    modal: { background: '#fff', width: '100%', maxWidth: 460, borderRadius: 16, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
+    modal: { background: 'var(--card-bg)', width: '100%', maxWidth: 460, borderRadius: 16, padding: 24, boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
     modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
     modalTitle: { margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--text-main)' },
     closeBtn: { background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' },
@@ -554,7 +554,7 @@ const styles: Record<string, React.CSSProperties> = {
     label: { fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' },
     input: { padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13, outline: 'none', width: '100%', boxSizing: 'border-box' },
     modalActions: { display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 8 },
-    cancelBtn: { padding: '9px 18px', background: '#f3f4f6', color: '#4b5563', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
+    cancelBtn: { padding: '9px 18px', background: 'var(--page-bg)', color: '#4b5563', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
 };
 
 export default FacultyMentorshipPage;

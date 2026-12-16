@@ -60,7 +60,7 @@ const cm: Record<string, React.CSSProperties> = {
     title: { fontSize: 20, fontWeight: 800, color: 'var(--text-main)', margin: '0 0 10px' },
     msg: { fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.6, margin: '0 0 28px' },
     actions: { display: 'flex', gap: 12 },
-    cancel: { flex: 1, padding: '12px 0', borderRadius: 10, border: '1px solid #e5e7eb', background: 'var(--page-bg)', color: 'var(--text-main)', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    cancel: { flex: 1, padding: '12px 0', borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--page-bg)', color: 'var(--text-main)', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     confirm: { flex: 1, padding: '12px 0', borderRadius: 10, border: 'none', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' },
 };
 
@@ -346,12 +346,12 @@ const styles: Record<string, React.CSSProperties> = {
     searchInput: { flex: 1, minWidth: 200, padding: '10px 14px', borderRadius: 10, border: '1px solid #d1d5db', fontSize: 14, outline: 'none', background: 'var(--card-bg)', color: 'var(--text-main)' },
     select: { padding: '10px 12px', borderRadius: 10, border: '1px solid #d1d5db', fontSize: 14, background: 'var(--card-bg)', color: 'var(--text-main)' },
     searchBtn: { padding: '10px 20px', borderRadius: 10, border: 'none', background: 'var(--text-main)', color: 'var(--card-bg)', cursor: 'pointer', fontSize: 14, fontWeight: 600 },
-    clearBtn: { padding: '10px 16px', borderRadius: 10, border: '1px solid #e5e7eb', background: 'var(--page-bg)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13 },
+    clearBtn: { padding: '10px 16px', borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--page-bg)', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 13 },
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' },
     loadingGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.25rem' },
     skeleton: { height: 200, borderRadius: 12, background: 'linear-gradient(90deg, var(--page-bg) 25%, #e5e7eb 50%, var(--page-bg) 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s infinite' },
     empty: { padding: '5rem 2rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 16, border: '1px dashed #d1d5db' },
-    btnEdit: { flex: 1, padding: '8px 0', background: 'var(--page-bg)', color: 'var(--text-main)', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'background 0.15s' },
+    btnEdit: { flex: 1, padding: '8px 0', background: 'var(--page-bg)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', transition: 'background 0.15s' },
     btnDelete: { flex: 1, padding: '8px 0', background: '#fef2f2', color: '#ef4444', border: '1px solid #fecaca', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     btnReactivate: { flex: 1, padding: '8px 0', background: '#f0fdf4', color: '#15803d', border: '1px solid #86efac', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     pagination: { display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, marginTop: '2rem' },

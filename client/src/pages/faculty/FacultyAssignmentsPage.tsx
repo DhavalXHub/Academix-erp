@@ -7,6 +7,7 @@ import {
     fetchAssignments, fetchSubmissions, gradeSubmission,
     type Assignment, type Submission,
 } from '@/services/lmsService';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 type ModalMode = 'create' | 'edit';
 
@@ -120,7 +121,7 @@ const FacultyAssignmentsPage: React.FC = () => {
 
     const handleDelete = async (a: Assignment) => {
         if (!accessToken || !selectedCourse) return;
-        if (!window.confirm(`Delete "${a.title}"? This cannot be undone.`)) return;
+        if (!(await confirmDialog({ title: `Delete "${a.title}"?`, message: 'Submissions for this assignment will no longer be accessible. This cannot be undone.', confirmLabel: 'Delete' }))) return;
         try {
             await deleteAssignment(accessToken, a._id);
             if (selectedAssignment?._id === a._id) { setSelectedAssignment(null); setSubmissions([]); }
@@ -338,26 +339,26 @@ const s: Record<string, React.CSSProperties> = {
     label: { fontSize: 13, fontWeight: 700, color: 'var(--text-main)', marginBottom: 6, display: 'block' },
     select: { width: '100%', padding: '10px 14px', borderRadius: 10, border: '1px solid #d1d5db', background: 'var(--card-bg)', fontSize: 14 },
     grid: { display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 16, alignItems: 'start' },
-    card: { background: 'var(--card-bg)', border: '1px solid #e5e7eb', borderRadius: 14, padding: 18, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
+    card: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 14, padding: 18, boxShadow: '0 1px 4px rgba(0,0,0,0.06)' },
     cardTitle: { margin: '0 0 14px', fontSize: 16, fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: 8 },
     pill: { fontSize: 12, fontWeight: 700, padding: '3px 10px', background: '#eef2ff', color: '#3730a3', borderRadius: 999, border: '1px solid #c7d2fe' },
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     stateSm: { padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 10, border: '1px dashed #d1d5db', fontSize: 14 },
-    aCard: { display: 'flex', alignItems: 'center', gap: 12, border: '1px solid #e5e7eb', borderRadius: 10, padding: 12, cursor: 'pointer', transition: 'all 0.15s', background: 'var(--card-bg)' },
+    aCard: { display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--border-color)', borderRadius: 10, padding: 12, cursor: 'pointer', transition: 'all 0.15s', background: 'var(--card-bg)' },
     aCardActive: { borderColor: '#6366f1', background: '#eef2ff' },
     aCardOverdue: { borderColor: '#fecaca' },
     aTitle: { fontSize: 14, fontWeight: 700, color: 'var(--text-main)', marginBottom: 2 },
     aMeta: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
-    subCard: { border: '1px solid #e5e7eb', borderRadius: 10, padding: 14, background: 'var(--page-bg)' },
+    subCard: { border: '1px solid var(--border-color)', borderRadius: 10, padding: 14, background: 'var(--page-bg)' },
     subTop: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
     graded: { fontWeight: 800, fontSize: 16, color: '#059669', background: '#d1fae5', padding: '4px 10px', borderRadius: 8 },
     pending: { fontWeight: 700, fontSize: 12, color: '#92400e', background: '#fef3c7', padding: '4px 10px', borderRadius: 8 },
-    feedbackBox: { marginTop: 8, fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px 10px', background: 'var(--card-bg)', borderRadius: 8, border: '1px solid #f3f4f6' },
+    feedbackBox: { marginTop: 8, fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px 10px', background: 'var(--card-bg)', borderRadius: 8, border: '1px solid var(--border-color)' },
     link: { fontSize: 12, color: '#2563eb', textDecoration: 'none', display: 'block', marginTop: 4 },
     input: { width: '100%', padding: '10px 12px', border: '1px solid #d1d5db', borderRadius: 10, fontSize: 14, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' },
     btnPrimary: { padding: '10px 18px', borderRadius: 10, border: 'none', background: 'var(--primary)', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 14, whiteSpace: 'nowrap' },
     btnEdit: { padding: '6px 12px', borderRadius: 8, border: '1px solid #c7d2fe', background: '#eef2ff', color: '#3730a3', fontWeight: 700, cursor: 'pointer', fontSize: 12 },
-    btnDel: { padding: '6px 12px', borderRadius: 8, border: '1px solid #fecaca', background: '#fff', color: '#ef4444', fontWeight: 700, cursor: 'pointer', fontSize: 12 },
+    btnDel: { padding: '6px 12px', borderRadius: 8, border: '1px solid #fecaca', background: 'var(--card-bg)', color: '#ef4444', fontWeight: 700, cursor: 'pointer', fontSize: 12 },
     btnCancel: { padding: '10px 18px', borderRadius: 10, border: '1px solid #d1d5db', background: 'var(--card-bg)', color: 'var(--text-main)', fontWeight: 700, cursor: 'pointer', fontSize: 14 },
     overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 },
     modalBox: { background: 'var(--card-bg)', borderRadius: 16, width: '100%', maxWidth: 560, padding: 24, boxShadow: '0 25px 60px rgba(0,0,0,0.25)' },

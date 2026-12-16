@@ -17,6 +17,7 @@ import {
     Upload, Plus, Trash2, Pin, Eye, EyeOff, Link as LinkIcon, FileText, CheckCircle, 
     Circle, Megaphone, Users, Award, ChevronRight, X, AlertCircle 
 } from 'lucide-react';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 type Tab = 'materials' | 'assignments' | 'grading' | 'announcements' | 'syllabus';
 
@@ -391,7 +392,7 @@ const FacultyCoursePage: React.FC = () => {
 
                                 {showMaterialForm && (
                                     <form style={styles.formBox} onSubmit={handleUploadMaterial}>
-                                        <h4 style={{ margin: '0 0 16px', fontSize: 16, color: '#0f172a', fontWeight: 700 }}>Upload Course Resource</h4>
+                                        <h4 style={{ margin: '0 0 16px', fontSize: 16, color: 'var(--text-main)', fontWeight: 700 }}>Upload Course Resource</h4>
                                         
                                         <div style={styles.toggleRow}>
                                             <button type="button" style={mUploadType === 'file' ? styles.toggleBtnActive : styles.toggleBtn} onClick={() => setMUploadType('file')}>📁 Local File Upload</button>
@@ -439,8 +440,8 @@ const FacultyCoursePage: React.FC = () => {
                                                         onDrop={handleDrop}
                                                         onClick={() => fileInputRef.current?.click()}
                                                     >
-                                                        <Upload size={32} style={{ color: '#64748b', marginBottom: 8 }} />
-                                                        <p style={{ margin: 0, fontSize: 13, color: '#334155', fontWeight: 600 }}>
+                                                        <Upload size={32} style={{ color: 'var(--text-muted)', marginBottom: 8 }} />
+                                                        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-main)', fontWeight: 600 }}>
                                                             {selectedFile ? `Selected: ${selectedFile.name}` : 'Drag & drop your syllabus resource file, or browse'}
                                                         </p>
                                                         <span style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>PDF, Word, Slides, Sheets, CSV, ZIP, Images, Videos up to 100MB</span>
@@ -458,7 +459,7 @@ const FacultyCoursePage: React.FC = () => {
                                         {uploadPercent !== null && (
                                             <div style={styles.progressWrap}>
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, fontSize: 12 }}>
-                                                    <span style={{ color: '#64748b', fontWeight: 500 }}>Uploading to course directory...</span>
+                                                    <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>Uploading to course directory...</span>
                                                     <strong style={{ color: '#2563eb' }}>{uploadPercent}%</strong>
                                                 </div>
                                                 <div style={{ height: 6, background: '#e2e8f0', borderRadius: 99, overflow: 'hidden' }}>
@@ -522,7 +523,7 @@ const FacultyCoursePage: React.FC = () => {
                                                         <button 
                                                             style={styles.deleteBtn} 
                                                             onClick={async () => {
-                                                                if (window.confirm('Delete this resource permanently?')) {
+                                                                if (await confirmDialog({ title: 'Delete this resource permanently?', confirmLabel: 'Delete' })) {
                                                                     await deleteMaterial(accessToken!, m._id);
                                                                     loadTabData();
                                                                 }
@@ -552,7 +553,7 @@ const FacultyCoursePage: React.FC = () => {
 
                                 {showAssignmentForm && (
                                     <form style={styles.formBox} onSubmit={handleCreateAssignment}>
-                                        <h4 style={{ margin: '0 0 16px', fontSize: 16, color: '#0f172a', fontWeight: 700 }}>New Assignment Prompt</h4>
+                                        <h4 style={{ margin: '0 0 16px', fontSize: 16, color: 'var(--text-main)', fontWeight: 700 }}>New Assignment Prompt</h4>
                                         <div style={styles.formGrid}>
                                             <div style={{ gridColumn: '1 / -1' }}>
                                                 <label style={styles.formLabel}>Assignment Title</label>
@@ -599,7 +600,7 @@ const FacultyCoursePage: React.FC = () => {
                                                         <button 
                                                             style={styles.deleteBtn}
                                                             onClick={async () => {
-                                                                if (window.confirm('Delete assignment permanently?')) {
+                                                                if (await confirmDialog({ title: 'Delete assignment permanently?', confirmLabel: 'Delete' })) {
                                                                     await deleteAssignment(accessToken!, a._id);
                                                                     loadTabData();
                                                                 }
@@ -630,8 +631,8 @@ const FacultyCoursePage: React.FC = () => {
                                         ← Back to Assignments
                                     </button>
                                     <div>
-                                        <h3 style={{ margin: 0, fontSize: 18, color: '#0f172a', fontWeight: 800 }}>Submissions: {gradingAssignment.title}</h3>
-                                        <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>Total allocated maximum marks: {gradingAssignment.maxMarks}</p>
+                                        <h3 style={{ margin: 0, fontSize: 18, color: 'var(--text-main)', fontWeight: 800 }}>Submissions: {gradingAssignment.title}</h3>
+                                        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>Total allocated maximum marks: {gradingAssignment.maxMarks}</p>
                                     </div>
                                 </div>
 
@@ -646,8 +647,8 @@ const FacultyCoursePage: React.FC = () => {
                                                 <div key={sub._id} style={styles.subCard}>
                                                     <div style={styles.subCardHeader}>
                                                         <div>
-                                                            <strong style={{ fontSize: 14, color: '#0f172a' }}>{studentUser?.name || 'Student'}</strong>
-                                                            <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>Roll: {rollNum || 'N/A'}</p>
+                                                            <strong style={{ fontSize: 14, color: 'var(--text-main)' }}>{studentUser?.name || 'Student'}</strong>
+                                                            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Roll: {rollNum || 'N/A'}</p>
                                                         </div>
                                                         <a href={getSecureUrl(sub.fileUrl)} target="_blank" rel="noreferrer" style={styles.openSubBtn}>
                                                             📎 View Submission
@@ -666,7 +667,7 @@ const FacultyCoursePage: React.FC = () => {
                                                                 style={styles.gradeInput}
                                                                 id={`marks-${sub._id}`}
                                                             />
-                                                            <span style={{ fontSize: 13, color: '#64748b' }}>/ {gradingAssignment.maxMarks}</span>
+                                                            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>/ {gradingAssignment.maxMarks}</span>
                                                         </div>
                                                         <div>
                                                             <span style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Feedback:</span>
@@ -708,7 +709,7 @@ const FacultyCoursePage: React.FC = () => {
 
                                 {showAnnForm && (
                                     <form style={styles.formBox} onSubmit={handlePostAnn}>
-                                        <h4 style={{ margin: '0 0 16px', fontSize: 16, color: '#0f172a', fontWeight: 700 }}>New Announcements Memo</h4>
+                                        <h4 style={{ margin: '0 0 16px', fontSize: 16, color: 'var(--text-main)', fontWeight: 700 }}>New Announcements Memo</h4>
                                         <div style={styles.formGrid}>
                                             <div style={{ gridColumn: '1 / -1' }}>
                                                 <label style={styles.formLabel}>Subject Title</label>
@@ -745,15 +746,15 @@ const FacultyCoursePage: React.FC = () => {
                                                     <div style={styles.annHeader}>
                                                         <div>
                                                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                                                <strong style={{ fontSize: 15, color: '#0f172a' }}>{ann.title}</strong>
+                                                                <strong style={{ fontSize: 15, color: 'var(--text-main)' }}>{ann.title}</strong>
                                                                 <span style={{ ...styles.mBadge, background: priorityBg, color: priorityCol }}>{ann.priority}</span>
                                                             </div>
-                                                            <span style={{ fontSize: 12, color: '#64748b' }}>Posted on {new Date(ann.createdAt).toLocaleDateString('en-IN')}</span>
+                                                            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Posted on {new Date(ann.createdAt).toLocaleDateString('en-IN')}</span>
                                                         </div>
                                                         <button 
                                                             style={styles.deleteBtn}
                                                             onClick={async () => {
-                                                                if (window.confirm('Delete announcement permanently?')) {
+                                                                if (await confirmDialog({ title: 'Delete announcement permanently?', confirmLabel: 'Delete' })) {
                                                                     await deleteCourseAnnouncement(accessToken!, ann._id);
                                                                     loadTabData();
                                                                 }
@@ -762,7 +763,7 @@ const FacultyCoursePage: React.FC = () => {
                                                             <Trash2 size={16} />
                                                         </button>
                                                     </div>
-                                                    <p style={{ margin: '12px 0 0', fontSize: 14, color: '#334155', lineHeight: 1.6 }}>{ann.body}</p>
+                                                    <p style={{ margin: '12px 0 0', fontSize: 14, color: 'var(--text-main)', lineHeight: 1.6 }}>{ann.body}</p>
                                                 </div>
                                             );
                                         })
@@ -776,7 +777,7 @@ const FacultyCoursePage: React.FC = () => {
                             <div style={styles.syllabusContainer}>
                                 <div style={styles.progressSection}>
                                     <div style={styles.progressLabels}>
-                                        <span style={{ fontSize: 13, fontWeight: 700, color: '#64748b' }}>Academic Syllabus Completion progress</span>
+                                        <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-muted)' }}>Academic Syllabus Completion progress</span>
                                         <strong style={{ fontSize: 15, color: '#2563eb' }}>{syllabusProgress}% Completed</strong>
                                     </div>
                                     <div style={{ height: 8, background: '#e2e8f0', borderRadius: 99, overflow: 'hidden' }}>
@@ -829,76 +830,76 @@ const styles: Record<string, React.CSSProperties> = {
     toast: { position: 'fixed', top: 20, right: 20, padding: '12px 20px', borderRadius: 10, border: '1px solid', fontSize: 14, fontWeight: 700, zIndex: 9999, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' },
     
     header: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: '2rem' },
-    title: { fontSize: 26, fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.5px' },
-    subtitle: { fontSize: 14, color: '#64748b', margin: '4px 0 0' },
+    title: { fontSize: 26, fontWeight: 800, color: 'var(--text-main)', margin: 0, letterSpacing: '-0.5px' },
+    subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     selectorGroup: { minWidth: 260 },
-    select: { width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 14, background: '#fff', outline: 'none', color: '#1e293b', fontWeight: 600 },
+    select: { width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border-color)', fontSize: 14, background: 'var(--card-bg)', outline: 'none', color: 'var(--text-main)', fontWeight: 600 },
 
-    tabsMenu: { display: 'flex', gap: 8, borderBottom: '2px solid #e2e8f0', marginBottom: '2rem' },
-    tab: { background: 'none', border: 'none', padding: '10px 16px 14px', fontSize: 14, fontWeight: 600, color: '#64748b', cursor: 'pointer', borderBottom: '2px solid transparent', marginBottom: -2 },
+    tabsMenu: { display: 'flex', gap: 8, borderBottom: '2px solid var(--border-color)', marginBottom: '2rem' },
+    tab: { background: 'none', border: 'none', padding: '10px 16px 14px', fontSize: 14, fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer', borderBottom: '2px solid transparent', marginBottom: -2 },
     activeTab: { background: 'none', border: 'none', padding: '10px 16px 14px', fontSize: 14, fontWeight: 800, color: '#2563eb', cursor: 'pointer', borderBottom: '2px solid #2563eb', marginBottom: -2 },
 
     contentArea: { minHeight: 400 },
-    centerLoading: { padding: '5rem 0', textAlign: 'center', color: '#64748b', fontSize: 15 },
+    centerLoading: { padding: '5rem 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: 15 },
     actionsRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-    sectionTitle: { fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 },
+    sectionTitle: { fontSize: 18, fontWeight: 800, color: 'var(--text-main)', margin: 0 },
     primaryBtn: { padding: '9px 18px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
     primaryOutlineBtn: { padding: '8px 16px', background: '#eff6ff', color: '#2563eb', border: '1px solid #bfdbfe', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' },
-    backBtn: { padding: '8px 14px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#1e293b', cursor: 'pointer' },
+    backBtn: { padding: '8px 14px', background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 13, fontWeight: 600, color: 'var(--text-main)', cursor: 'pointer' },
 
-    formBox: { background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '1.5rem', marginBottom: '2rem' },
+    formBox: { background: 'var(--page-bg)', border: '1px solid var(--border-color)', borderRadius: 12, padding: '1.5rem', marginBottom: '2rem' },
     toggleRow: { display: 'flex', gap: 10, marginBottom: 16 },
-    toggleBtn: { padding: '8px 14px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', color: '#475569' },
+    toggleBtn: { padding: '8px 14px', background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', color: 'var(--text-muted)' },
     toggleBtnActive: { padding: '8px 14px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', color: '#2563eb' },
     formGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 },
-    formLabel: { display: 'block', fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 6 },
-    input: { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 14, outline: 'none', background: '#fff', boxSizing: 'border-box', fontFamily: 'inherit' },
+    formLabel: { display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 6 },
+    input: { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 14, outline: 'none', background: 'var(--card-bg)', boxSizing: 'border-box', fontFamily: 'inherit' },
     
-    dragZone: { border: '2px dashed #cbd5e1', borderRadius: 10, padding: 24, textAlign: 'center', background: '#fff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', transition: 'border-color 0.2s' },
+    dragZone: { border: '2px dashed #cbd5e1', borderRadius: 10, padding: 24, textAlign: 'center', background: 'var(--card-bg)', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', transition: 'border-color 0.2s' },
     dragActive: { border: '2px dashed #2563eb', borderRadius: 10, padding: 24, textAlign: 'center', background: '#eff6ff', cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' },
     progressWrap: { marginTop: 16 },
     submitBtn: { padding: '10px 20px', background: '#10b981', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' },
 
     materialsList: { display: 'flex', flexDirection: 'column', gap: 10 },
-    materialRow: { display: 'flex', alignItems: 'center', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '12px 16px' },
+    materialRow: { display: 'flex', alignItems: 'center', background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 10, padding: '12px 16px' },
     materialRowPinned: { display: 'flex', alignItems: 'center', background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 10, padding: '12px 16px' },
     mDetails: { flex: 1, minWidth: 0, paddingLeft: 12 },
-    mTitle: { display: 'block', fontSize: 14, color: '#0f172a', fontWeight: 700 },
+    mTitle: { display: 'block', fontSize: 14, color: 'var(--text-main)', fontWeight: 700 },
     mBadge: { fontSize: 10, fontWeight: 800, padding: '2px 6px', borderRadius: 4, textTransform: 'uppercase' },
-    mModBadge: { fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: '#f1f5f9', color: '#475569' },
-    mSub: { fontSize: 12, color: '#64748b', marginTop: 3, display: 'block' },
+    mModBadge: { fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, background: 'var(--page-bg)', color: 'var(--text-muted)' },
+    mSub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3, display: 'block' },
     mActions: { display: 'flex', gap: 6 },
-    actionBtn: { padding: 8, background: '#f1f5f9', border: 'none', borderRadius: 6, cursor: 'pointer', color: '#475569' },
+    actionBtn: { padding: 8, background: 'var(--page-bg)', border: 'none', borderRadius: 6, cursor: 'pointer', color: 'var(--text-muted)' },
     actionBtnActive: { padding: 8, background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 6, cursor: 'pointer', color: '#b45309' },
     deleteBtn: { padding: 8, background: '#fef2f2', border: 'none', borderRadius: 6, cursor: 'pointer', color: '#ef4444' },
 
     assignmentsList: { display: 'flex', flexDirection: 'column', gap: 14 },
-    assignCard: { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 20 },
+    assignCard: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 12, padding: 20 },
     assignHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    assignTitle: { fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 },
-    assignSub: { fontSize: 12, color: '#64748b', margin: '4px 0 0' },
+    assignTitle: { fontSize: 16, fontWeight: 800, color: 'var(--text-main)', margin: 0 },
+    assignSub: { fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 0' },
     assignActions: { display: 'flex', gap: 8 },
-    assignDesc: { fontSize: 13, color: '#334155', lineHeight: 1.5, margin: '0 0 12px' },
+    assignDesc: { fontSize: 13, color: 'var(--text-main)', lineHeight: 1.5, margin: '0 0 12px' },
     attachLink: { display: 'inline-block', fontSize: 12, color: '#2563eb', fontWeight: 600, textDecoration: 'none' },
 
     submissionsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 },
-    subCard: { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 },
-    subCardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: 10, marginBottom: 12 },
+    subCard: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 12, padding: 16 },
+    subCardHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: 10, marginBottom: 12 },
     openSubBtn: { fontSize: 12, fontWeight: 700, color: '#2563eb', textDecoration: 'none' },
-    gradeBox: { background: '#f8fafc', padding: 12, borderRadius: 8 },
+    gradeBox: { background: 'var(--page-bg)', padding: 12, borderRadius: 8 },
     gradeInput: { width: 60, padding: 6, borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 13, textAlign: 'center', outline: 'none' },
     feedbackInput: { width: '100%', padding: 8, borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 12, outline: 'none', minHeight: 60, resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box', marginTop: 4 },
     saveGradeBtn: { width: '100%', padding: '8px 0', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer', marginTop: 10 },
 
     announcementsList: { display: 'flex', flexDirection: 'column', gap: 12 },
-    annCard: { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 },
+    annCard: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 12, padding: 16 },
     annHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' },
 
     syllabusContainer: { padding: '1rem 0' },
-    progressSection: { background: '#f8fafc', border: '1px solid #e2e8f0', padding: 20, borderRadius: 12, marginBottom: 20 },
+    progressSection: { background: 'var(--page-bg)', border: '1px solid var(--border-color)', padding: 20, borderRadius: 12, marginBottom: 20 },
     progressLabels: { display: 'flex', justifyContent: 'space-between', marginBottom: 8 },
     unitItem: { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 10, border: '1px solid', cursor: 'pointer', transition: 'all 0.15s' },
-    emptyCard: { padding: '4rem 0', textAlign: 'center', background: '#f8fafc', border: '2px dashed #cbd5e1', color: '#64748b', borderRadius: 12, fontSize: 14 }
+    emptyCard: { padding: '4rem 0', textAlign: 'center', background: 'var(--page-bg)', border: '2px dashed #cbd5e1', color: 'var(--text-muted)', borderRadius: 12, fontSize: 14 }
 };
 
 export default FacultyCoursePage;

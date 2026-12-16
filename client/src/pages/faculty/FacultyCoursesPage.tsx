@@ -150,13 +150,13 @@ const styles: Record<string, React.CSSProperties> = {
     // Modal
     overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 },
     modal: { background:'var(--card-bg)', borderRadius: 16, width: '100%', maxWidth: 700, boxShadow: '0 25px 60px rgba(0,0,0,0.2)', overflow: 'hidden', maxHeight: '85vh', display: 'flex', flexDirection: 'column' },
-    modalHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: '1px solid #f3f4f6', background: 'var(--page-bg)' },
+    modalHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--page-bg)' },
     modalTitle: { fontSize: 18, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     closeBtn: { background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: 'var(--text-muted)' },
     rosterBody: { padding: 0, overflowY: 'auto' },
     table: { width: '100%', borderCollapse: 'collapse', fontSize: 13, textAlign: 'left' },
-    th: { padding: '12px 24px', background:'var(--card-bg)', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #e5e7eb', position: 'sticky', top: 0 },
-    tr: { borderBottom: '1px solid #f3f4f6' },
+    th: { padding: '12px 24px', background:'var(--card-bg)', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid var(--border-color)', position: 'sticky', top: 0 },
+    tr: { borderBottom: '1px solid var(--border-color)' },
     td: { padding: '12px 24px' }
 };
 

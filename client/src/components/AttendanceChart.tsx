@@ -70,7 +70,7 @@ const AttendanceChart: React.FC<AttendanceChartProps> = ({ summary }) => {
 };
 
 const styles: Record<string, React.CSSProperties> = {
-    card: { background:'var(--card-bg)', borderRadius: 12, padding: '1.5rem', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', border: '1px solid #e5e7eb' },
+    card: { background:'var(--card-bg)', borderRadius: 12, padding: '1.5rem', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', border: '1px solid var(--border-color)' },
     header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' },
     title: { fontSize: 16, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     badge: { padding: '4px 10px', borderRadius: 99, fontSize: 14, fontWeight: 700 }

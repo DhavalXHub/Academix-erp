@@ -143,7 +143,7 @@ const FacultyAttendancePage: React.FC = () => {
                 <div style={pg.emptyState}>
                     <div style={{ fontSize: 64 }}>📚</div>
                     <h3 style={{ color: '#94a3b8', margin: '16px 0 8px' }}>Select a Course to Begin</h3>
-                    <p style={{ color: '#64748b', fontSize: 14 }}>Choose one of your courses above to mark or view attendance</p>
+                    <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Choose one of your courses above to mark or view attendance</p>
                     {courses.length === 0 && (
                         <p style={{ color: '#ef4444', fontSize: 13, marginTop: 8 }}>
                             ⚠️ No courses assigned. Contact admin to assign courses to your account.
@@ -197,7 +197,7 @@ const FacultyAttendancePage: React.FC = () => {
                             </div>
 
                             {roster.length === 0 ? (
-                                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                                <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
                                     <div style={{ fontSize: 48 }}>👨‍🎓</div>
                                     <p style={{ marginTop: 12 }}>No students enrolled in this course yet.</p>
                                 </div>
@@ -220,7 +220,7 @@ const FacultyAttendancePage: React.FC = () => {
                         <div style={pg.card}>
                             <h2 style={{ ...pg.cardTitle, marginBottom: '1.5rem' }}>📅 Session History</h2>
                             {!analytics?.sessions?.length ? (
-                                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                                <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
                                     <div style={{ fontSize: 48 }}>📭</div>
                                     <p style={{ marginTop: 12 }}>No attendance sessions recorded yet.</p>
                                     <p style={{ fontSize: 13, marginTop: 4 }}>Use the Mark Attendance tab to record your first session.</p>
@@ -237,7 +237,7 @@ const FacultyAttendancePage: React.FC = () => {
                                                     <div style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: 15 }}>
                                                         {new Date(session.date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                                                     </div>
-                                                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>
+                                                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
                                                         {presentCount} present · {totalCount - presentCount} absent · {totalCount} total
                                                     </div>
                                                 </div>
@@ -277,7 +277,7 @@ const FacultyAttendancePage: React.FC = () => {
                             )}
 
                             {!analytics?.aggregateRoster?.length ? (
-                                <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
+                                <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
                                     <div style={{ fontSize: 48 }}>📭</div>
                                     <p style={{ marginTop: 12 }}>No data yet. Mark attendance sessions first.</p>
                                 </div>
@@ -303,7 +303,7 @@ const FacultyAttendancePage: React.FC = () => {
                                                         <td style={pg.atd}>
                                                             <div>
                                                                 <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>{getName(r.student)}</div>
-                                                                <div style={{ fontSize: 11, color: '#64748b' }}>{getRoll(r.student)}</div>
+                                                                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{getRoll(r.student)}</div>
                                                             </div>
                                                         </td>
                                                         <td style={{ ...pg.atd, color: '#6ee7b7', fontWeight: 700 }}>{r.present}</td>
@@ -344,7 +344,7 @@ const StatCard: React.FC<{ icon: string; value: string | number; label: string; 
         </div>
         <div>
             <div style={{ fontSize: 24, fontWeight: 800, color }}>{value}</div>
-            <div style={{ fontSize: 12, color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</div>
         </div>
     </div>
 );
@@ -362,11 +362,11 @@ const pg: Record<string, React.CSSProperties> = {
     courseCode: { padding: '4px 12px', background: '#1e1b4b', border: '1px solid #6366f155', color: '#818cf8', borderRadius: 20, fontSize: 12, fontWeight: 700 },
     courseTitle: { color: 'var(--text-main)', fontWeight: 600, fontSize: 14 },
     sessionBadge: { padding: '4px 10px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', color: '#6ee7b7', borderRadius: 20, fontSize: 12, fontWeight: 600 },
-    label: { fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' },
+    label: { fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' },
     select: { padding: '10px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.04)', color: 'var(--text-main)', fontSize: 14, outline: 'none', minWidth: 260 },
     statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1rem', marginBottom: '1.5rem' },
     tabs: { display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', background: 'rgba(255,255,255,0.04)', padding: 4, borderRadius: 12, width: 'fit-content', flexWrap: 'wrap' },
-    tab: { padding: '8px 18px', borderRadius: 9, border: 'none', background: 'transparent', color: '#64748b', fontSize: 13, fontWeight: 600, cursor: 'pointer' },
+    tab: { padding: '8px 18px', borderRadius: 9, border: 'none', background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     tabOn: { background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: '#fff' },
     card: { background: 'var(--card-bg)', borderRadius: 16, padding: '1.5rem', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 4px 24px rgba(0,0,0,0.1)' },
     cardTitle: { fontSize: 17, fontWeight: 700, color: 'var(--text-main)', margin: 0 },

@@ -99,7 +99,7 @@ const styles: Record<string, React.CSSProperties> = {
     field: { marginBottom: 16 },
     label: { display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-main)', marginBottom: 6 },
     input: { width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 14, boxSizing: 'border-box', outline: 'none' },
-    mockCard: { background: 'var(--page-bg)', border: '1px solid #e5e7eb', padding: 16, borderRadius: 8, marginBottom: 24 },
+    mockCard: { background: 'var(--page-bg)', border: '1px solid var(--border-color)', padding: 16, borderRadius: 8, marginBottom: 24 },
     actions: { display: 'flex', justifyContent: 'flex-end', gap: 12 },
     cancelBtn: { padding: '10px 16px', borderRadius: 8, border: '1px solid #d1d5db', background:'var(--card-bg)', color: 'var(--text-main)', fontWeight: 600, cursor: 'pointer' },
     submitBtn: { padding: '10px 16px', borderRadius: 8, border: 'none', background: 'var(--primary)', color:'var(--card-bg)', fontWeight: 600, cursor: 'pointer' }

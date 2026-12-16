@@ -68,8 +68,8 @@ const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({ payments, isA
 
 const styles: Record<string, React.CSSProperties> = {
     table: { width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' },
-    th: { backgroundColor: 'var(--page-bg)', padding: '12px 16px', borderBottom: '1px solid #e5e7eb', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', fontSize: 12 },
-    tr: { borderBottom: '1px solid #e5e7eb', transition: 'background 0.2s' },
+    th: { backgroundColor: 'var(--page-bg)', padding: '12px 16px', borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', fontSize: 12 },
+    tr: { borderBottom: '1px solid var(--border-color)', transition: 'background 0.2s' },
     td: { padding: '16px', color: 'var(--text-main)', verticalAlign: 'middle' },
     txnId: { background: 'var(--border-color)', padding: '4px 8px', borderRadius: 4, fontFamily: 'monospace', fontSize: 12, color: 'var(--text-muted)' },
     downloadBtn: {

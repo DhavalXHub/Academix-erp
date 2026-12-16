@@ -113,7 +113,7 @@ const Field: React.FC<FieldProps> = ({ label, name, type, value, onChange, requi
 const styles: Record<string, React.CSSProperties> = {
     overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 16 },
     modal: { background:'var(--card-bg)', borderRadius: 16, width: '100%', maxWidth: 480, boxShadow: '0 25px 60px rgba(0,0,0,0.2)', overflow: 'hidden' },
-    modalHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: '1px solid #f3f4f6' },
+    modalHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: '1px solid var(--border-color)' },
     modalTitle: { fontSize: 18, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     closeBtn: { background: 'none', border: 'none', fontSize: 18, cursor: 'pointer', color: 'var(--text-muted)', width: 32, height: 32, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' },
     editBadge: { background: '#eff6ff', padding: '8px 24px', fontSize: 13, color: '#1d4ed8' },

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { Quiz, QuizAttempt } from '@/services/quizService';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 interface QuizRunnerProps {
     quiz: Quiz;
@@ -9,6 +10,8 @@ interface QuizRunnerProps {
 
 const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit }) => {
     const [answers, setAnswers] = useState<Record<string, number>>(attempt.answers || {});
+    const answersRef = useRef(answers);
+    answersRef.current = answers;
     const [currentIdx, setCurrentIdx] = useState(0);
     const [timeLeftSeconds, setTimeLeftSeconds] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -19,21 +22,24 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit }) => {
         const durationMs = quiz.timeLimitMinutes * 60 * 1000;
         const endTime = startTime + durationMs;
         
+        // Declared before the first tick: an attempt resumed after its time ran out reaches 0 immediately.
+        let interval: ReturnType<typeof setInterval> | undefined;
         const updateTimer = () => {
             const now = Date.now();
             const remaining = Math.max(0, Math.floor((endTime - now) / 1000));
             setTimeLeftSeconds(remaining);
             
             if (remaining === 0) {
-                // Time up -> auto submit
-                clearInterval(interval);
-                handleFinalSubmit(answers); // Uses current state snapshot in this closure
+                // Time up -> auto submit the answers chosen so far (ref, not the stale closure value)
+                if (interval) clearInterval(interval);
+                handleFinalSubmit(answersRef.current);
+                return true;
             }
+            return false;
         };
 
-        updateTimer();
-        const interval = setInterval(updateTimer, 1000);
-        return () => clearInterval(interval);
+        if (!updateTimer()) interval = setInterval(updateTimer, 1000);
+        return () => { if (interval) clearInterval(interval); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [attempt.startTime, quiz.timeLimitMinutes]);
 
@@ -83,9 +89,9 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit }) => {
             </div>
 
             <div style={styles.questionCard}>
-                <h3 style={styles.questionText}>{currentQuestion.text}</h3>
+                <h3 id={`q-text-${currentIdx}`} style={styles.questionText}>{currentQuestion.text}</h3>
                 
-                <div style={styles.optionsGrid}>
+                <div style={styles.optionsGrid} role="radiogroup" aria-labelledby={`q-text-${currentIdx}`}>
                     {currentQuestion.options.map((opt, oIdx) => {
                         // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
                         const qId = currentQuestion._id || currentQuestion.questionId!;
@@ -94,10 +100,23 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit }) => {
                         return (
                             <div 
                                 key={oIdx} 
+                                role="radio"
+                                aria-checked={isSelected}
+                                tabIndex={isSelected || (answers[qId] === undefined && oIdx === 0) ? 0 : -1}
                                 style={isSelected ? styles.optionSelected : styles.optionBox}
                                 onClick={() => handleOptionSelect(qId, oIdx)}
+                                onKeyDown={(e) => {
+                                    const n = currentQuestion.options.length;
+                                    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleOptionSelect(qId, oIdx); }
+                                    if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(e.key)) {
+                                        e.preventDefault();
+                                        const next = (oIdx + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + n) % n;
+                                        handleOptionSelect(qId, next);
+                                        ((e.currentTarget.parentElement?.children[next]) as HTMLElement | undefined)?.focus();
+                                    }
+                                }}
                             >
-                                <div style={styles.optionRadio}>
+                                <div style={styles.optionRadio} aria-hidden>
                                     {isSelected && <div style={styles.optionRadioInner} />}
                                 </div>
                                 <span style={styles.optionText}>{opt}</span>
@@ -118,8 +137,8 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit }) => {
                 
                 {isLast ? (
                     <button 
-                        onClick={() => {
-                            if (window.confirm('Are you sure you want to finish and submit the quiz?')) {
+                        onClick={async () => {
+                            if (await confirmDialog({ title: 'Submit quiz?', message: 'You cannot change your answers after submitting.', confirmLabel: 'Submit', tone: 'primary' })) {
                                 handleFinalSubmit();
                             }
                         }}
@@ -164,8 +183,8 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit }) => {
 
 const styles: Record<string, React.CSSProperties> = {
     loader: { padding: '4rem', textAlign: 'center', fontSize: 18, color: 'var(--primary)', fontWeight: 600 },
-    container: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', maxWidth: 800, margin: '0 auto', overflow: 'hidden' },
-    topBar: { background: 'var(--page-bg)', padding: '16px 24px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+    container: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)', maxWidth: 800, margin: '0 auto', overflow: 'hidden' },
+    topBar: { background: 'var(--page-bg)', padding: '16px 24px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
     title: { margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--text-main)' },
     timer: { fontSize: 16, fontWeight: 700, color: '#047857', background: '#d1fae5', padding: '6px 16px', borderRadius: 99 },
     timerWarning: { fontSize: 16, fontWeight: 700, color: '#b91c1c', background: '#fee2e2', padding: '6px 16px', borderRadius: 99, animation: 'pulse 1s infinite' },
@@ -178,20 +197,20 @@ const styles: Record<string, React.CSSProperties> = {
     questionCard: { padding: '32px 24px' },
     questionText: { margin: '0 0 24px', fontSize: 20, fontWeight: 600, color: 'var(--text-main)', lineHeight: 1.5 },
     optionsGrid: { display: 'flex', flexDirection: 'column', gap: 12 },
-    optionBox: { display: 'flex', alignItems: 'center', padding: '16px', border: '2px solid #e5e7eb', borderRadius: 12, cursor: 'pointer', transition: 'all 0.2s', background:'var(--card-bg)' },
+    optionBox: { display: 'flex', alignItems: 'center', padding: '16px', border: '2px solid var(--border-color)', borderRadius: 12, cursor: 'pointer', transition: 'all 0.2s', background:'var(--card-bg)' },
     optionSelected: { display: 'flex', alignItems: 'center', padding: '16px', border: '2px solid var(--primary)', borderRadius: 12, cursor: 'pointer', transition: 'all 0.2s', background: '#eef2ff' },
-    optionRadio: { width: 22, height: 22, borderRadius: '50%', border: '2px solid #9ca3af', marginRight: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+    optionRadio: { width: 22, height: 22, flexShrink: 0, borderRadius: '50%', border: '2px solid #9ca3af', marginRight: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' },
     optionRadioInner: { width: 12, height: 12, borderRadius: '50%', background: 'var(--primary)' },
     optionText: { fontSize: 16, color: 'var(--text-main)', fontWeight: 500 },
     
-    footer: { padding: '16px 24px', background: 'var(--page-bg)', borderTop: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between' },
+    footer: { padding: '16px 24px', background: 'var(--page-bg)', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between' },
     navBtn: { padding: '10px 24px', background:'var(--card-bg)', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 15, fontWeight: 600, color: 'var(--text-main)', cursor: 'pointer' },
-    navBtnDisabled: { padding: '10px 24px', background: 'var(--border-color)', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 15, fontWeight: 600, color: 'var(--text-muted)', cursor: 'not-allowed' },
+    navBtnDisabled: { padding: '10px 24px', background: 'var(--border-color)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 15, fontWeight: 600, color: 'var(--text-muted)', cursor: 'not-allowed' },
     navBtnPrimary: { padding: '10px 24px', background: 'var(--primary)', border: 'none', borderRadius: 8, fontSize: 15, fontWeight: 600, color:'var(--card-bg)', cursor: 'pointer' },
     submitBtn: { padding: '10px 24px', background: '#059669', border: 'none', borderRadius: 8, fontSize: 15, fontWeight: 700, color:'var(--card-bg)', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(16,185,129,0.3)' },
     
-    mapGrid: { padding: '16px 24px', display: 'flex', flexWrap: 'wrap', gap: 8, borderTop: '1px dashed #e5e7eb', background:'var(--card-bg)' },
-    mapBtn: { width: 36, height: 36, borderRadius: 8, background: 'var(--border-color)', border: '1px solid #e5e7eb', color: 'var(--text-muted)', fontWeight: 600, cursor: 'pointer' },
+    mapGrid: { padding: '16px 24px', display: 'flex', flexWrap: 'wrap', gap: 8, borderTop: '1px dashed var(--border-color)', background:'var(--card-bg)' },
+    mapBtn: { width: 36, height: 36, borderRadius: 8, background: 'var(--border-color)', border: '1px solid var(--border-color)', color: 'var(--text-muted)', fontWeight: 600, cursor: 'pointer' },
     mapBtnAnswered: { background: '#e0e7ff', color: 'var(--primary-dark)', borderColor: '#c7d2fe' },
     mapBtnActive: { outline: '2px solid var(--primary)', outlineOffset: 1, background: 'var(--primary)', color:'var(--card-bg)', borderColor: 'var(--primary)' }
 };

@@ -159,20 +159,20 @@ const AdminAnalyticsPage: React.FC = () => {
 const styles: Record<string, React.CSSProperties> = {
     page: { padding: '2rem', maxWidth: 1200, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
     header: { marginBottom: '1.5rem' },
-    title: { fontSize: 26, fontWeight: 800, color: '#0f172a', margin: 0 },
-    subtitle: { fontSize: 14, color: '#64748b', margin: '6px 0 0' },
+    title: { fontSize: 26, fontWeight: 800, color: 'var(--text-main)', margin: 0 },
+    subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '6px 0 0' },
     state: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' },
     errorContainer: { padding: '5rem 2rem', textAlign: 'center', maxWidth: 400, margin: '0 auto' },
 
     kpiGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 20 },
-    kpiCard: { background:'var(--card-bg)', border: '1px solid #e5e7eb', borderRadius: 16, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
-    kpiLabel: { fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' },
+    kpiCard: { background:'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 20, boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
+    kpiLabel: { fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' },
     kpiValue: { fontSize: 24, fontWeight: 800, marginTop: 10 },
 
     chartsGrid: { display: 'grid', gridTemplateColumns: '1fr', gap: 16 },
-    chartCard: { background:'var(--card-bg)', border: '1px solid #e5e7eb', borderRadius: 16, overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
+    chartCard: { background:'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' },
     chartHeader: { padding: '20px 20px 0' },
-    chartTitle: { margin: 0, fontSize: 16, fontWeight: 800, color: '#0f172a' },
+    chartTitle: { margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--text-main)' },
     chartHint: { display: 'block', marginTop: 4, fontSize: 13, color: 'var(--text-muted)' },
     chartBody: { padding: 16 },
 };

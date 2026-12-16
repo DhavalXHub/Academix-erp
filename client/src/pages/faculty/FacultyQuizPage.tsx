@@ -4,6 +4,7 @@ import { fetchTeachingCourses, Course } from '@/services/courseService';
 import { fetchQuizzes, deleteQuiz, createQuiz, updateQuiz, Quiz } from '@/services/quizService';
 import QuizBuilder from '@/components/QuizBuilder';
 import { useNavigate } from 'react-router-dom';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 const FacultyQuizPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -44,7 +45,7 @@ const FacultyQuizPage: React.FC = () => {
     };
 
     const handleDelete = async (id: string) => {
-        if (!accessToken || !window.confirm('Delete this quiz forever?')) return;
+        if (!accessToken || !(await confirmDialog({ title: 'Delete this quiz?', message: 'The quiz and all student attempts will be permanently deleted.', confirmLabel: 'Delete quiz' }))) return;
         try {
             await deleteQuiz(accessToken, id);
             loadQuizzes();
@@ -55,9 +56,9 @@ const FacultyQuizPage: React.FC = () => {
         if (!accessToken) return;
         const publishing = !q.isActive;
         if (publishing && !(q.questions?.length)) { alert('Add at least one question before publishing.'); return; }
-        if (!window.confirm(publishing
-            ? `Publish "${q.title}"? Enrolled students will be notified and can attempt it.`
-            : `Unpublish "${q.title}"? Students will no longer see it.`)) return;
+        if (!(await confirmDialog(publishing
+            ? { title: `Publish "${q.title}"?`, message: 'Enrolled students will be notified and can attempt it.', confirmLabel: 'Publish', tone: 'success' }
+            : { title: `Unpublish "${q.title}"?`, message: 'Students will no longer see it.', confirmLabel: 'Unpublish', tone: 'primary' }))) return;
         setTogglingId(q._id);
         try {
             await updateQuiz(accessToken, q._id, { isActive: publishing });
@@ -189,10 +190,10 @@ const styles: Record<string, React.CSSProperties> = {
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' },
     
-    quizCard: { padding: '20px', background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
+    quizCard: { padding: '20px', background:'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
     qTitle: { margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: 'var(--text-main)' },
     badgeActive: { padding: '4px 8px', background: '#d1fae5', color: '#047857', fontSize: 12, fontWeight: 700, borderRadius: 99, height: 'fit-content' },
-    badgeDraft: { padding: '4px 8px', background: '#f1f5f9', color: '#475569', fontSize: 12, fontWeight: 700, borderRadius: 99, height: 'fit-content' },
+    badgeDraft: { padding: '4px 8px', background: 'var(--page-bg)', color: 'var(--text-muted)', fontSize: 12, fontWeight: 700, borderRadius: 99, height: 'fit-content' },
     qMeta: { margin: '0 0 20px', fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 },
     
     qActions: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingTop: 16, borderTop: '1px solid var(--border-color)' },

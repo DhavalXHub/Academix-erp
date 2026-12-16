@@ -298,7 +298,7 @@ const styles: Record<string, React.CSSProperties> = {
     
     // Stats cards
     statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 18, marginBottom: 28 },
-    statCard: { display: 'flex', alignItems: 'center', gap: 16, background: 'var(--card-bg)', padding: '20px', borderRadius: 14, border: '1px solid #e5e7eb', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)' },
+    statCard: { display: 'flex', alignItems: 'center', gap: 16, background: 'var(--card-bg)', padding: '20px', borderRadius: 14, border: '1px solid var(--border-color)', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)' },
     statIconWrap: { width: 44, height: 44, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
     statLabel: { fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' },
     statVal: { fontSize: 22, fontWeight: 800, color: 'var(--text-main)', marginTop: 4 },
@@ -308,18 +308,18 @@ const styles: Record<string, React.CSSProperties> = {
     leftCol: { display: 'flex', flexDirection: 'column', gap: 24 },
     rightCol: { display: 'flex', flexDirection: 'column', gap: 24 },
     
-    chartCard: { background: 'var(--card-bg)', borderRadius: 16, border: '1px solid #e5e7eb', padding: 24, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.01)' },
+    chartCard: { background: 'var(--card-bg)', borderRadius: 16, border: '1px solid var(--border-color)', padding: 24, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.01)' },
     chartSplitRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 },
     cardTitle: { margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-main)' },
     
-    sectionCard: { background: 'var(--card-bg)', borderRadius: 16, border: '1px solid #e5e7eb', padding: 20, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.01)' },
+    sectionCard: { background: 'var(--card-bg)', borderRadius: 16, border: '1px solid var(--border-color)', padding: 20, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.01)' },
     sectionHeaderRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     actionLink: { fontSize: 12, color: '#3b82f6', textDecoration: 'none', fontWeight: 600 },
     emptySmall: { padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 },
     
     // Timetable List
     timetableList: { display: 'flex', flexDirection: 'column', gap: 12 },
-    timetableItem: { display: 'flex', gap: 12, padding: 12, background: '#fafbfc', border: '1px solid #e2e8f0', borderRadius: 10, alignItems: 'center' },
+    timetableItem: { display: 'flex', gap: 12, padding: 12, background: '#fafbfc', border: '1px solid var(--border-color)', borderRadius: 10, alignItems: 'center' },
     timeBadge: { width: 44, height: 44, borderRadius: 8, background: '#eff6ff', color: '#1d4ed8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontWeight: 800 },
     timeBadgeDay: { fontSize: 12, textTransform: 'uppercase' },
     timetableInfo: { flex: 1, minWidth: 0 },
@@ -328,7 +328,7 @@ const styles: Record<string, React.CSSProperties> = {
     
     // Notices List
     noticesList: { display: 'flex', flexDirection: 'column', gap: 12 },
-    noticeItem: { display: 'flex', gap: 10, paddingBottom: 12, borderBottom: '1px solid #f1f5f9' },
+    noticeItem: { display: 'flex', gap: 10, paddingBottom: 12, borderBottom: '1px solid var(--border-color)' },
     noticeIcon: { width: 28, height: 28, borderRadius: '50%', background: '#f5f3ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
     noticeTitle: { fontSize: 13, fontWeight: 700, color: 'var(--text-main)' },
     noticeContent: { margin: '4px 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
@@ -336,7 +336,7 @@ const styles: Record<string, React.CSSProperties> = {
 
     // Rapid Panel
     rapidGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14 },
-    rapidItem: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, border: '1px solid #e2e8f0', borderRadius: 10, textDecoration: 'none', fontSize: 13, fontWeight: 600, color: 'var(--text-main)', background: '#fafbfc', transition: 'all 0.15s' },
+    rapidItem: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, border: '1px solid var(--border-color)', borderRadius: 10, textDecoration: 'none', fontSize: 13, fontWeight: 600, color: 'var(--text-main)', background: '#fafbfc', transition: 'all 0.15s' },
 };
 
 export default FacultyDashboard;

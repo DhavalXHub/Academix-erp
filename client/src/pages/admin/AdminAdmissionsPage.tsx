@@ -283,7 +283,7 @@ const badgeStyle = (status: AdmissionStatus): React.CSSProperties => {
     if (status === 'rejected' || status === 'withdrawn') return { background: '#fee2e2', color: '#991b1b' };
     if (status === 'offer') return { background: '#dbeafe', color: '#1d4ed8' };
     if (status === 'document_verification') return { background: '#fef3c7', color: '#92400e' };
-    return { background: '#f1f5f9', color: '#475569' };
+    return { background: 'var(--page-bg)', color: 'var(--text-muted)' };
 };
 
 const styles: Record<string, React.CSSProperties> = {

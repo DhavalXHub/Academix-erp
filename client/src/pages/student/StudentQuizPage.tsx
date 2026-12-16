@@ -4,6 +4,7 @@ import { fetchMyEnrollments, Course } from '@/services/courseService';
 import { fetchQuizzes, fetchMyAttempts, startQuiz, Quiz, QuizAttempt } from '@/services/quizService';
 import { useNavigate, useLocation } from 'react-router-dom';
 import QuizResultCard from '@/components/QuizResultCard';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 const StudentQuizPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -27,7 +28,7 @@ const StudentQuizPage: React.FC = () => {
             // A student can hold several enrollment rows for one course (e.g. per academic year): list each course once.
             const seen = new Set<string>();
             setCourses(res.enrollments.map(e => e.course).filter(c => c && !seen.has(c._id) && seen.add(c._id)));
-        });
+        }).catch(() => alert('Could not load your courses. Please refresh the page.'));
         fetchMyAttempts(accessToken).then(res => setMyAttempts(res.attempts)).catch(console.error);
     }, [accessToken]);
 
@@ -40,7 +41,7 @@ const StudentQuizPage: React.FC = () => {
         setIsLoading(true);
         fetchQuizzes(accessToken, selectedCourse._id)
             .then(res => setQuizzes(res.quizzes))
-            .catch(console.error)
+            .catch(() => { setQuizzes([]); alert('Could not load quizzes for this course. Please try again.'); })
             .finally(() => setIsLoading(false));
     }, [accessToken, selectedCourse]);
 
@@ -58,7 +59,7 @@ const StudentQuizPage: React.FC = () => {
             return;
         }
 
-        if (window.confirm(`Start "${quiz.title}"? \nTime Limit: ${quiz.timeLimitMinutes} Mins.\nThe timer will begin immediately.`)) {
+        if (await confirmDialog({ title: `Start "${quiz.title}"?`, message: `Time limit: ${quiz.timeLimitMinutes} minutes.\nThe timer starts immediately and you have one attempt.`, confirmLabel: 'Start quiz', tone: 'primary' })) {
             try {
                 const res = await startQuiz(accessToken, quiz._id);
                 // Redirect to the dedicated attempt runner page
@@ -155,7 +156,7 @@ const styles: Record<string, React.CSSProperties> = {
     title: { fontSize: 26, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     
-    tabsMenu: { display: 'flex', gap: 12, borderBottom: '2px solid #e5e7eb', marginBottom: '2rem' },
+    tabsMenu: { display: 'flex', gap: 12, borderBottom: '2px solid var(--border-color)', marginBottom: '2rem' },
     tab: { background: 'none', border: 'none', padding: '0 16px 12px', fontSize: 15, fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer', marginBottom: -2 },
     activeTab: { background: 'none', border: 'none', padding: '0 16px 12px', fontSize: 15, fontWeight: 700, color: 'var(--primary)', cursor: 'pointer', borderBottom: '3px solid var(--primary)', marginBottom: -2 },
     
@@ -165,12 +166,12 @@ const styles: Record<string, React.CSSProperties> = {
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' },
     
-    quizCard: { padding: '20px', background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column' },
+    quizCard: { padding: '20px', background:'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column' },
     qTitle: { margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: 'var(--text-main)' },
     qMeta: { margin: '0 0 12px', fontSize: 13, color: 'var(--primary)', fontWeight: 600 },
     qDesc: { margin: '0 0 20px', fontSize: 14, color: 'var(--text-muted)', flex: 1 },
     startBtn: { padding: '10px', background: '#10b981', color:'var(--card-bg)', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer', textAlign: 'center', width: '100%' },
-    doneBtn: { padding: '10px', background: 'var(--border-color)', color: 'var(--text-main)', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 14, fontWeight: 600, textAlign: 'center', width: '100%', cursor: 'not-allowed' },
+    doneBtn: { padding: '10px', background: 'var(--border-color)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 14, fontWeight: 600, textAlign: 'center', width: '100%', cursor: 'not-allowed' },
 };
 
 export default StudentQuizPage;

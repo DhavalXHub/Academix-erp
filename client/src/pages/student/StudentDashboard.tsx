@@ -239,7 +239,7 @@ interface StatCardProps {
 }
 const StatCard: React.FC<StatCardProps> = ({ label, value, color, icon, trend, trendUp }) => (
     <div style={{
-        background:'var(--card-bg)', borderRadius: 16, border: '1px solid #e5e7eb',
+        background:'var(--card-bg)', borderRadius: 16, border: '1px solid var(--border-color)',
         padding: '20px 24px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)',
         display: 'flex', alignItems: 'center', gap: 16,
     }}>
@@ -330,7 +330,7 @@ const CourseCard: React.FC<CourseCardProps> = ({ course }) => {
 
     return (
         <div style={{
-            background:'var(--card-bg)', border: '1px solid #e5e7eb', borderRadius: 14,
+            background:'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 14,
             padding: '16px 18px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
         }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
@@ -604,7 +604,7 @@ const s: Record<string, React.CSSProperties> = {
     },
     spinner: {
         width: 40, height: 40, borderRadius: '50%',
-        border: '3px solid #e5e7eb', borderTop: '3px solid var(--primary)',
+        border: '3px solid var(--border-color)', borderTop: '3px solid var(--primary)',
         animation: 'spin 0.8s linear infinite',
     },
     loaderText: { fontSize: 15, color: 'var(--text-muted)', fontWeight: 500, margin: 0 },
@@ -640,7 +640,7 @@ const s: Record<string, React.CSSProperties> = {
     card: {
         background:'var(--card-bg)',
         borderRadius: 20,
-        border: '1px solid #e5e7eb',
+        border: '1px solid var(--border-color)',
         padding: '24px 24px 20px',
         boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)',
     },

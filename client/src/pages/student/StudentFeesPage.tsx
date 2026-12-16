@@ -105,7 +105,7 @@ const styles: Record<string, React.CSSProperties> = {
     splitLayout: { display: 'flex', gap: 32, alignItems: 'flex-start', flexWrap: 'wrap' },
     sectionTitle: { fontSize: 18, fontWeight: 700, color: 'var(--text-main)', margin: '0 0 16px' },
     empty: { padding: '24px', background: 'var(--page-bg)', borderRadius: 8, border: '1px dashed #d1d5db', textAlign: 'center', color: 'var(--text-muted)' },
-    tableCard: { background:'var(--card-bg)', padding: 24, borderRadius: 12, border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }
+    tableCard: { background:'var(--card-bg)', padding: 24, borderRadius: 12, border: '1px solid var(--border-color)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }
 };
 
 export default StudentFeesPage;

@@ -546,7 +546,7 @@ const StudentQRScannerPage: React.FC = () => {
                                 <div key={s._id} style={st.sessionRow}>
                                     <strong style={{ color: '#a5f3fc' }}>{s.course.code}</strong>
                                     <span style={{ color: '#94a3b8' }}> — {s.course.title}</span>
-                                    <span style={{ color: '#64748b', fontSize: 12, marginLeft: 8 }}>
+                                    <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 8 }}>
                                         by {s.faculty.name} · expires {new Date(s.expiresAt).toLocaleTimeString()}
                                     </span>
                                 </div>
@@ -575,7 +575,7 @@ const StudentQRScannerPage: React.FC = () => {
                                     <div style={st.uploadArea} onClick={() => fileInputRef.current?.click()}>
                                         <div style={{ fontSize: 52 }}>📸</div>
                                         <h3 style={{ color: '#94a3b8', margin: '12px 0 4px' }}>Upload QR Code Image</h3>
-                                        <p style={{ color: '#475569', fontSize: 13, margin: 0 }}>
+                                        <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
                                             Take a screenshot of the faculty QR code and upload it here
                                         </p>
                                         <button style={st.uploadBtn}>Choose Image / Photo</button>
@@ -638,7 +638,7 @@ const StudentQRScannerPage: React.FC = () => {
                             <div style={st.center}>
                                 <div style={st.successCircle}>✓</div>
                                 <h2 style={{ color: '#6ee7b7', margin: '16px 0 4px' }}>Attendance Marked!</h2>
-                                <p style={{ color: '#64748b', fontSize: 13, margin: '0 0 16px' }}>Your attendance has been recorded successfully</p>
+                                <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 0 16px' }}>Your attendance has been recorded successfully</p>
                                 <div style={st.resultGrid}>
                                     <Row label="📚 Course" value={`${result.session.course.code} — ${result.session.course.title}`} />
                                     <Row label="🎓 Faculty" value={result.session.faculty.name} />
@@ -658,7 +658,7 @@ const StudentQRScannerPage: React.FC = () => {
                             <div style={st.center}>
                                 <div style={{ fontSize: 52 }}>❌</div>
                                 <h3 style={{ color: '#fca5a5', margin: '12px 0 8px' }}>Scan Failed</h3>
-                                <p style={{ color: '#64748b', fontSize: 14, margin: '0 0 16px', maxWidth: 360, textAlign: 'center' }}>{errorMsg}</p>
+                                <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px', maxWidth: 360, textAlign: 'center' }}>{errorMsg}</p>
                                 <button style={st.uploadBtn} onClick={reset}>Try Again</button>
                             </div>
                         )}
@@ -693,7 +693,7 @@ const StudentQRScannerPage: React.FC = () => {
                                                 <span style={{ color: '#6ee7b7' }}>✓ {item.present}</span>
                                                 <span style={{ color: '#fcd34d' }}>⏰ {item.late}</span>
                                                 <span style={{ color: '#fca5a5' }}>✗ {item.absent}</span>
-                                                <span style={{ color: '#64748b' }}>/ {item.total}</span>
+                                                <span style={{ color: 'var(--text-muted)' }}>/ {item.total}</span>
                                             </div>
                                             {pct < 75 && <div style={{ marginTop: 8, fontSize: 11, color: '#fcd34d', background: 'rgba(251,191,36,.1)', border: '1px solid rgba(251,191,36,.2)', borderRadius: 6, padding: '4px 8px' }}>⚠️ Below 75% — At Risk</div>}
                                         </div>
@@ -711,7 +711,7 @@ const StudentQRScannerPage: React.FC = () => {
                                             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
                                                 <div>
                                                     <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: 14 }}>{(h.course as any)?.code} — {(h.course as any)?.title}</div>
-                                                    <div style={{ fontSize: 12, color: '#64748b' }}>{new Date(h.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                                                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{new Date(h.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
                                                 </div>
                                                 <span style={{
                                                     fontSize: 12, fontWeight: 700, padding: '4px 10px', borderRadius: 12,
@@ -736,7 +736,7 @@ const StudentQRScannerPage: React.FC = () => {
 
 const Row: React.FC<{ label: string; value: string; valueColor?: string }> = ({ label, value, valueColor }) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 14 }}>
-        <span style={{ color: '#64748b' }}>{label}</span>
+        <span style={{ color: 'var(--text-muted)' }}>{label}</span>
         <strong style={{ color: valueColor || 'var(--text-main)' }}>{value}</strong>
     </div>
 );
@@ -749,13 +749,13 @@ const st: Record<string, React.CSSProperties> = {
     liveTag: { display: 'flex', alignItems: 'center', padding: '6px 14px', borderRadius: 20, background: '#064e3b', border: '1px solid #10b981', color: '#6ee7b7', fontSize: 13, fontWeight: 600 },
     dot: { width: 8, height: 8, borderRadius: '50%', background: '#10b981', display: 'inline-block', marginRight: 6, animation: 'pulse 1.5s infinite' },
     tabs: { display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', background: 'rgba(255,255,255,0.04)', padding: 4, borderRadius: 12, width: 'fit-content' },
-    tab: { padding: '8px 20px', borderRadius: 9, border: 'none', background: 'transparent', color: '#64748b', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    tab: { padding: '8px 20px', borderRadius: 9, border: 'none', background: 'transparent', color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     tabOn: { background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: '#fff' },
     banner: { background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 12, padding: '1rem', marginBottom: '1rem' },
     sessionRow: { padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 14 },
     card: { background: 'var(--card-bg)', borderRadius: 16, padding: '2rem', border: '1px solid rgba(255,255,255,0.06)', boxShadow: '0 4px 24px rgba(0,0,0,0.12)' },
     modeRow: { display: 'flex', gap: '0.75rem', marginBottom: '1.5rem', justifyContent: 'center' },
-    modeBtn: { padding: '10px 20px', borderRadius: 10, border: '1px solid #334155', background: 'transparent', color: '#64748b', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    modeBtn: { padding: '10px 20px', borderRadius: 10, border: '1px solid #334155', background: 'transparent', color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     modeBtnOn: { background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: '#fff', border: 'none' },
     uploadArea: { border: '2px dashed #334155', borderRadius: 14, padding: '2.5rem 1.5rem', textAlign: 'center', cursor: 'pointer', transition: 'border-color .2s', display: 'flex', flexDirection: 'column', alignItems: 'center' },
     uploadBtn: { marginTop: 14, padding: '12px 28px', background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 15, cursor: 'pointer' },
@@ -769,7 +769,7 @@ const st: Record<string, React.CSSProperties> = {
     resultGrid: { width: '100%', maxWidth: 420, background: 'rgba(255,255,255,0.04)', borderRadius: 12, padding: '1rem', margin: '0 0 16px', textAlign: 'left' },
     summaryGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(210px,1fr))', gap: '1rem', marginBottom: '1.5rem' },
     summaryCard: { background: 'var(--card-bg)', borderRadius: 14, padding: '1.2rem', border: '1px solid rgba(255,255,255,0.06)' },
-    empty: { textAlign: 'center', padding: '4rem', color: '#64748b', fontSize: 15 },
+    empty: { textAlign: 'center', padding: '4rem', color: 'var(--text-muted)', fontSize: 15 },
 };
 
 export default StudentQRScannerPage;

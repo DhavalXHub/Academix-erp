@@ -131,7 +131,7 @@ const AttendanceMarkingForm: React.FC<AttendanceMarkingFormProps> = ({
                     </thead>
                     <tbody>
                         {filtered.length === 0 && (
-                            <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>No students found</td></tr>
+                            <tr><td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No students found</td></tr>
                         )}
                         {filtered.map((st, idx) => {
                             const name = getStudentName(st);

@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { startQuiz, submitQuiz, Quiz, QuizAttempt } from '@/services/quizService';
 import QuizRunner from '@/components/QuizRunner';
+import { confirmDialog } from '@/components/ConfirmDialog';
 
 const QuizAttemptPage: React.FC = () => {
     const { id } = useParams<{ id: string }>(); // quizId
@@ -75,11 +76,11 @@ const QuizAttemptPage: React.FC = () => {
 
     // Full screen takeover container
     return (
-        <div style={{ position: 'fixed', inset: 0, background: '#f1f5f9', overflowY: 'auto', padding: '40px 16px', zIndex: 9999 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'var(--page-bg)', overflowY: 'auto', padding: '40px 16px', zIndex: 9999 }}>
             <div style={{ maxWidth: 800, margin: '0 auto', marginBottom: 20 }}>
                 <button 
-                    onClick={() => {
-                        if (window.confirm('Leaving this page will NOT pause the timer. Are you sure?')) {
+                    onClick={async () => {
+                        if (await confirmDialog({ title: 'Leave the quiz?', message: 'The timer keeps running while you are away.', confirmLabel: 'Leave', tone: 'primary' })) {
                             navigate('/student/quizzes');
                         }
                     }}

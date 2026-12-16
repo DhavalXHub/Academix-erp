@@ -47,7 +47,7 @@ const InvoiceCard: React.FC<InvoiceCardProps> = ({ invoice, onPay, isAdminView }
                         <span style={styles.valueSuccess}>${invoice.amountPaid.toFixed(2)}</span>
                     </div>
                 )}
-                <div style={{ ...styles.amountRow, borderTop: '1px solid #e5e7eb', paddingTop: 8, marginTop: 8 }}>
+                <div style={{ ...styles.amountRow, borderTop: '1px solid var(--border-color)', paddingTop: 8, marginTop: 8 }}>
                     <span style={styles.labelDark}>Remaining:</span>
                     <span style={styles.valueDanger}>${amountRemaining.toFixed(2)}</span>
                 </div>
@@ -65,8 +65,8 @@ const InvoiceCard: React.FC<InvoiceCardProps> = ({ invoice, onPay, isAdminView }
 };
 
 const styles: Record<string, React.CSSProperties> = {
-    card: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
-    header: { padding: '16px', borderBottom: '1px solid #f3f4f6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--page-bg)' },
+    card: { background:'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
+    header: { padding: '16px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--page-bg)' },
     title: { margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text-main)' },
     subtitle: { margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' },
     badge: { padding: '4px 10px', borderRadius: 99, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' },
@@ -82,7 +82,7 @@ const styles: Record<string, React.CSSProperties> = {
     value: { fontSize: 14, color: 'var(--text-main)', fontWeight: 600 },
     valueSuccess: { fontSize: 14, color: '#16a34a', fontWeight: 600 },
     valueDanger: { fontSize: 14, color: '#dc2626', fontWeight: 700 },
-    footer: { padding: '16px', background: 'var(--page-bg)', borderTop: '1px solid #f3f4f6' },
+    footer: { padding: '16px', background: 'var(--page-bg)', borderTop: '1px solid var(--border-color)' },
     payBtn: { width: '100%', padding: '10px', background: 'var(--primary)', color:'var(--card-bg)', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }
 };
 

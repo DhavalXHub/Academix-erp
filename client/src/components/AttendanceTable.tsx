@@ -97,12 +97,12 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
 
 const styles: Record<string, React.CSSProperties> = {
     container: { display: 'flex', flexDirection: 'column', gap: '2rem' },
-    card: { background:'var(--card-bg)', borderRadius: 12, padding: '1.5rem', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', border: '1px solid #e5e7eb' },
+    card: { background:'var(--card-bg)', borderRadius: 12, padding: '1.5rem', boxShadow: '0 1px 4px rgba(0,0,0,0.05)', border: '1px solid var(--border-color)' },
     title: { fontSize: 16, fontWeight: 700, color: 'var(--text-main)', margin: '0 0 1rem' },
     tableWrapper: { overflowX: 'auto' },
     table: { width: '100%', borderCollapse: 'collapse', fontSize: 14, textAlign: 'left' },
-    th: { padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600, borderBottom: '2px solid #e5e7eb' },
-    tr: { borderBottom: '1px solid #f3f4f6' },
+    th: { padding: '12px 16px', color: 'var(--text-muted)', fontWeight: 600, borderBottom: '2px solid var(--border-color)' },
+    tr: { borderBottom: '1px solid var(--border-color)' },
     td: { padding: '12px 16px', color: 'var(--text-main)', verticalAlign: 'middle' },
     empty: { padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' },
     badge: { padding: '4px 8px', borderRadius: 6, fontWeight: 700 }
