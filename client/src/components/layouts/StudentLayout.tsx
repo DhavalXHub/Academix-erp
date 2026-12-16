@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
     LayoutDashboard, BookOpen, CheckSquare,
     Calendar, MessageSquare, CreditCard, User,
-    FileText, FileCheck2, Megaphone, HelpCircle, Users,
+    FileText, FileCheck2, Megaphone, HelpCircle, Users, Sparkles,
 } from 'lucide-react';
 import TopBar from '@/components/TopBar';
 import Sidebar from './Sidebar';
@@ -18,6 +18,7 @@ const navItems = [
     { icon: FileText,        label: 'Assignments',     path: '/student/assignments' },
     { icon: Calendar,        label: 'Quizzes',         path: '/student/quizzes' },
     { icon: HelpCircle,      label: 'Doubt Solver',    path: '/student/doubts' },
+    { icon: Sparkles,        label: 'AI Tutor',        path: '/student/ai-tutor' },
     { icon: Users,           label: 'Mentorship',      path: '/student/mentorship' },
     { icon: FileCheck2,      label: 'Results',         path: '/student/results' },
     { icon: Calendar,        label: 'Calendar',        path: '/student/calendar' },

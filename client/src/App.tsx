@@ -41,6 +41,8 @@ const FacultyQRAttendancePage = lazy(() => import('@/pages/faculty/FacultyQRAtte
 const FacultyAssignmentsPage = lazy(() => import('@/pages/faculty/FacultyAssignmentsPage'));
 const FacultyQuizPage = lazy(() => import('@/pages/faculty/FacultyQuizPage'));
 const FacultyQuizAttemptsPage = lazy(() => import('@/pages/faculty/FacultyQuizAttemptsPage'));
+const FacultyAIStudioPage = lazy(() => import('@/pages/faculty/FacultyAIStudioPage'));
+const StudentAITutorPage = lazy(() => import('@/pages/student/StudentAITutorPage'));
 const FacultyGradebookPage = lazy(() => import('@/pages/faculty/FacultyGradebookPage'));
 const FacultyLeavesPage = lazy(() => import('@/pages/faculty/FacultyLeavesPage'));
 const FacultyDoubtsPage = lazy(() => import('@/pages/faculty/FacultyDoubtsPage'));
@@ -94,6 +96,7 @@ const App: React.FC = () => {
                             <Route path="quizzes" element={<StudentQuizPage />} />
                             <Route path="quizzes/attempt/:id" element={<QuizAttemptPage />} />
                             <Route path="results" element={<StudentResultsPage />} />
+                            <Route path="ai-tutor" element={<StudentAITutorPage />} />
                             <Route path="doubts" element={<StudentDoubtsPage />} />
                             <Route path="mentorship" element={<StudentMentorshipPage />} />
                             <Route path="calendar" element={<AcademicCalendarPage />} />
@@ -117,6 +120,7 @@ const App: React.FC = () => {
                             <Route path="assignments" element={<FacultyAssignmentsPage />} />
                             <Route path="quizzes" element={<FacultyQuizPage />} />
                             <Route path="quizzes/:quizId/attempts" element={<FacultyQuizAttemptsPage />} />
+                            <Route path="ai-studio" element={<FacultyAIStudioPage />} />
                             <Route path="gradebook" element={<FacultyGradebookPage />} />
                             <Route path="results" element={<ResultsManagementPage />} />
                             <Route path="leaves" element={<FacultyLeavesPage />} />

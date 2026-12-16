@@ -1,0 +1,120 @@
+/**
+ * aiService.ts — Academix AI (GenQuiz integration) client.
+ * All calls go to the Express gateway (/api/v1/ai); the browser never talks to GenQuiz.
+ */
+import api, { client } from './api';
+
+export interface AiProvider { id: string; available: boolean; cloud: boolean; model: string | null }
+
+export interface AiStatus {
+    configured: boolean;
+    assessmentEnabled: boolean;
+    tutorEnabled: boolean;
+    allowCloud: boolean;
+    serviceOnline: boolean;
+    maxQuestions: number;
+    providers: AiProvider[];
+}
+
+export interface AiMaterial {
+    _id: string;
+    title: string;
+    fileName?: string;
+    module?: string;
+    indexed: boolean;
+    pageCount: number | null;
+    topics: string[];
+}
+
+export interface AiDraftQuestion {
+    questionId: string;
+    text: string;
+    options: string[];
+    correctOptionIndex: number;
+    explanation?: string;
+    topic?: string;
+    difficulty?: string;
+    source?: { page: number | null; section: string | null; document: string | null; evidence: string | null };
+    verificationStatus?: string;
+    origin?: 'ai' | 'faculty';
+    edited?: boolean;
+    issues?: string[];
+}
+
+export type DraftStatus = 'generating' | 'ready' | 'failed' | 'approved' | 'discarded';
+
+export interface AiDraft {
+    _id: string;
+    course: { _id: string; code: string; title: string } | string;
+    materialTitle: string;
+    params: { topic: string; difficulty: 'easy' | 'medium' | 'hard'; questionCount: number; provider: string; cloudConsent: boolean };
+    status: DraftStatus;
+    error: string | null;
+    questions: AiDraftQuestion[];
+    generation?: {
+        model: string | null; provider: string | null; durationSeconds: number | null;
+        requested: number | null; delivered: number | null; duplicates: number | null; notes: string[];
+    };
+    quiz?: { _id: string; title: string; isActive: boolean } | null;
+    createdAt: string;
+}
+
+export interface CreateDraftInput {
+    courseId: string;
+    materialId: string;
+    topic: string;
+    difficulty: 'easy' | 'medium' | 'hard';
+    questionCount: number;
+    provider: string;
+    cloudConsent: boolean;
+}
+
+export interface TutorSource { n: number; page: number | string | null; section: string | null; materialTitle: string; excerpt: string; score: number }
+export interface TutorAnswer {
+    answer: string;
+    mode: 'llm' | 'extractive' | 'refusal';
+    insufficientEvidence: boolean;
+    citations: number[];
+    sources: TutorSource[];
+    latencySeconds: number;
+}
+
+export const getAiStatus = (token: string) => api.get<AiStatus>('/ai/status', token);
+
+export const listAiMaterials = (token: string, courseId: string) =>
+    api.get<{ materials: AiMaterial[] }>(`/ai/courses/${courseId}/materials`, token);
+
+export const getMaterialTopics = (token: string, courseId: string, materialId: string) =>
+    api.get<{ pageCount: number; topics: string[] }>(`/ai/courses/${courseId}/materials/${materialId}/topics`, token);
+
+export const createAiDraft = (token: string, input: CreateDraftInput) =>
+    api.post<{ draft: AiDraft }>('/ai/drafts', input as unknown as Record<string, unknown>, token);
+
+export const createAiDraftFromFile = async (token: string, input: Omit<CreateDraftInput, 'materialId'>, file: File) => {
+    const fd = new FormData();
+    Object.entries(input).forEach(([k, v]) => fd.append(k, String(v)));
+    fd.append('file', file);
+    const res = await client.post('/ai/drafts', fd, { headers: { Authorization: `Bearer ${token}` } });
+    return res.data.data as { draft: AiDraft };
+};
+
+export const listAiDrafts = (token: string, courseId?: string) =>
+    api.get<{ drafts: AiDraft[] }>(`/ai/drafts${courseId ? `?courseId=${encodeURIComponent(courseId)}` : ''}`, token);
+
+export const getAiDraft = (token: string, id: string) => api.get<{ draft: AiDraft }>(`/ai/drafts/${id}`, token);
+
+export const saveAiDraftQuestions = (token: string, id: string, questions: AiDraftQuestion[]) =>
+    api.put<{ draft: AiDraft }>(`/ai/drafts/${id}/questions`, { questions } as unknown as Record<string, unknown>, token);
+
+export const regenerateAiQuestion = (token: string, id: string, questionId: string) =>
+    api.post<{ draft: AiDraft }>(`/ai/drafts/${id}/questions/${questionId}/regenerate`, {}, token);
+
+export const approveAiDraft = (
+    token: string, id: string,
+    body: { title: string; description: string; timeLimitMinutes: number; confirmReviewed: boolean }
+) => api.post<{ quiz: { _id: string; title: string; isActive: boolean } }>(`/ai/drafts/${id}/approve`, body, token);
+
+export const discardAiDraft = (token: string, id: string) => api.delete(`/ai/drafts/${id}`, token);
+
+export const askAiTutor = (token: string, courseId: string, question: string, materialId?: string) =>
+    api.post<TutorAnswer>('/ai/tutor/ask', { courseId, question, ...(materialId ? { materialId } : {}) }, token);

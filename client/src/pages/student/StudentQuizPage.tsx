@@ -23,7 +23,11 @@ const StudentQuizPage: React.FC = () => {
     // Init
     useEffect(() => {
         if (!accessToken) return;
-        fetchMyEnrollments(accessToken).then(res => setCourses(res.enrollments.map(e => e.course)));
+        fetchMyEnrollments(accessToken).then(res => {
+            // A student can hold several enrollment rows for one course (e.g. per academic year): list each course once.
+            const seen = new Set<string>();
+            setCourses(res.enrollments.map(e => e.course).filter(c => c && !seen.has(c._id) && seen.add(c._id)));
+        });
         fetchMyAttempts(accessToken).then(res => setMyAttempts(res.attempts)).catch(console.error);
     }, [accessToken]);
 

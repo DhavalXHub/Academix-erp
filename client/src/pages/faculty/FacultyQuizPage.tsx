@@ -13,6 +13,8 @@ const FacultyQuizPage: React.FC = () => {
     const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
     const [quizzes, setQuizzes] = useState<Quiz[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [loadError, setLoadError] = useState('');
+    const [togglingId, setTogglingId] = useState<string | null>(null);
     
     const [isBuilding, setIsBuilding] = useState(false);
     const [editingQuiz, setEditingQuiz] = useState<Quiz | undefined>(undefined);
@@ -30,11 +32,12 @@ const FacultyQuizPage: React.FC = () => {
     const loadQuizzes = async () => {
         if (!accessToken || !selectedCourse) return;
         setIsLoading(true);
+        setLoadError('');
         try {
             const res = await fetchQuizzes(accessToken, selectedCourse._id);
             setQuizzes(res.quizzes);
-        } catch (e) {
-            console.error(e);
+        } catch (e: any) {
+            setLoadError(e?.message || 'Could not load quizzes.');
         } finally {
             setIsLoading(false);
         }
@@ -46,6 +49,24 @@ const FacultyQuizPage: React.FC = () => {
             await deleteQuiz(accessToken, id);
             loadQuizzes();
         } catch (e: any) { alert(e.message || 'Deletion failed'); }
+    };
+
+    const handleTogglePublish = async (q: Quiz) => {
+        if (!accessToken) return;
+        const publishing = !q.isActive;
+        if (publishing && !(q.questions?.length)) { alert('Add at least one question before publishing.'); return; }
+        if (!window.confirm(publishing
+            ? `Publish "${q.title}"? Enrolled students will be notified and can attempt it.`
+            : `Unpublish "${q.title}"? Students will no longer see it.`)) return;
+        setTogglingId(q._id);
+        try {
+            await updateQuiz(accessToken, q._id, { isActive: publishing });
+            setQuizzes(prev => prev.map(x => x._id === q._id ? { ...x, isActive: publishing } : x));
+        } catch (e: any) {
+            alert(e.message || 'Could not update the quiz.');
+        } finally {
+            setTogglingId(null);
+        }
     };
 
     const handleSaveQuiz = async (quizData: Partial<Quiz>) => {
@@ -101,9 +122,13 @@ const FacultyQuizPage: React.FC = () => {
                 <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
                         <h2 style={{ margin: 0, fontSize: 18, color: 'var(--text-main)' }}>Quizzes Available</h2>
-                        <button style={styles.createBtn} onClick={() => setIsBuilding(true)}>+ New Quiz</button>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <button style={styles.editBtn} onClick={() => navigate(`/faculty/ai-studio?course=${selectedCourse._id}`)}>Generate with AI</button>
+                            <button style={styles.createBtn} onClick={() => setIsBuilding(true)}>+ New Quiz</button>
+                        </div>
                     </div>
 
+                    {loadError && <div role="alert" style={{ ...styles.empty, padding: '1rem', marginBottom: 16, color: '#b91c1c', borderColor: '#fecaca' }}>{loadError} <button style={styles.actionBtn} onClick={loadQuizzes}>Retry</button></div>}
                     {isLoading ? <div style={styles.empty}>Loading quizzes...</div> : (
                         <div style={styles.grid}>
                             {quizzes.length === 0 ? (
@@ -113,7 +138,7 @@ const FacultyQuizPage: React.FC = () => {
                                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                         <h3 style={styles.qTitle}>{q.title}</h3>
                                         <span style={q.isActive ? styles.badgeActive : styles.badgeDraft}>
-                                            {q.isActive ? 'Active' : 'Draft'}
+                                            {q.isActive ? 'Published' : 'Draft'}
                                         </span>
                                     </div>
                                     <p style={styles.qMeta}>{q.questions?.length || 0} Questions • {q.timeLimitMinutes} Mins</p>
@@ -125,7 +150,14 @@ const FacultyQuizPage: React.FC = () => {
                                         >
                                             View Results
                                         </button>
-                                        <div style={{ display: 'flex', gap: 8 }}>
+                                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                                            <button
+                                                style={q.isActive ? styles.editBtn : styles.publishBtn}
+                                                disabled={togglingId === q._id}
+                                                onClick={() => handleTogglePublish(q)}
+                                            >
+                                                {togglingId === q._id ? '…' : q.isActive ? 'Unpublish' : 'Publish'}
+                                            </button>
                                             <button style={styles.editBtn} onClick={() => { setEditingQuiz(q); setIsBuilding(true); }}>Edit</button>
                                             <button style={styles.deleteBtn} onClick={() => handleDelete(q._id)}>Delete</button>
                                         </div>
@@ -145,7 +177,7 @@ const FacultyQuizPage: React.FC = () => {
 };
 
 const styles: Record<string, React.CSSProperties> = {
-    page: { padding: '2rem', maxWidth: 1000, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
+    page: { padding: 'clamp(1rem, 3vw, 2rem)', maxWidth: 1000, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
     headerRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32 },
     title: { fontSize: 26, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
@@ -155,7 +187,7 @@ const styles: Record<string, React.CSSProperties> = {
     createBtn: { padding: '10px 16px', background: 'var(--primary)', color:'var(--card-bg)', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
-    grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' },
+    grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' },
     
     quizCard: { padding: '20px', background:'var(--card-bg)', borderRadius: 12, border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' },
     qTitle: { margin: '0 0 8px', fontSize: 18, fontWeight: 700, color: 'var(--text-main)' },
@@ -163,7 +195,8 @@ const styles: Record<string, React.CSSProperties> = {
     badgeDraft: { padding: '4px 8px', background: '#f1f5f9', color: '#475569', fontSize: 12, fontWeight: 700, borderRadius: 99, height: 'fit-content' },
     qMeta: { margin: '0 0 20px', fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 },
     
-    qActions: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 16, borderTop: '1px solid #f3f4f6' },
+    qActions: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingTop: 16, borderTop: '1px solid var(--border-color)' },
+    publishBtn: { padding: '8px 12px', background: '#047857', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     actionBtn: { padding: '8px 12px', background: '#eff6ff', color: '#1d4ed8', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     editBtn: { padding: '8px 12px', background:'var(--card-bg)', color: 'var(--text-main)', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     deleteBtn: { padding: '8px 12px', background:'var(--card-bg)', color: '#ef4444', border: '1px solid #fecaca', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }

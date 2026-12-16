@@ -1,0 +1,706 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { fetchTeachingCourses, Course } from '@/services/courseService';
+import {
+    AiDraft, AiDraftQuestion, AiMaterial, AiStatus,
+    approveAiDraft, createAiDraft, discardAiDraft, getAiDraft, getAiStatus, getMaterialTopics,
+    listAiDrafts, listAiMaterials, regenerateAiQuestion, saveAiDraftQuestions,
+} from '@/services/aiService';
+import Skeleton from '@/components/Skeleton';
+
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const PROVIDER_LABEL: Record<string, string> = {
+    local: 'GenQuiz fine-tuned model (local, private)',
+    groq: 'Groq cloud LLM',
+    openai: 'OpenAI cloud LLM',
+    demo: 'Demo dataset (no AI, offline)',
+};
+const STATUS_STYLE: Record<string, React.CSSProperties> = {
+    generating: { background: '#eff6ff', color: '#1d4ed8' },
+    ready: { background: '#fef3c7', color: '#92400e' },
+    failed: { background: '#fee2e2', color: '#b91c1c' },
+    approved: { background: '#d1fae5', color: '#047857' },
+    discarded: { background: '#f1f5f9', color: '#475569' },
+};
+const STATUS_TEXT: Record<string, string> = {
+    generating: 'Generating', ready: 'Needs review', failed: 'Failed', approved: 'Approved', discarded: 'Discarded',
+};
+
+const FacultyAIStudioPage: React.FC = () => {
+    const { accessToken } = useAuth();
+    const token = accessToken || '';
+    const [params, setParams] = useSearchParams();
+
+    const [status, setStatus] = useState<AiStatus | null>(null);
+    const [statusError, setStatusError] = useState('');
+    const [courses, setCourses] = useState<Course[]>([]);
+    const [courseId, setCourseId] = useState(params.get('course') || '');
+    const [materials, setMaterials] = useState<AiMaterial[] | null>(null);
+    const [drafts, setDrafts] = useState<AiDraft[] | null>(null);
+
+    // Generation form
+    const [materialId, setMaterialId] = useState('');
+    const [topics, setTopics] = useState<string[]>([]);
+    const [topicsLoading, setTopicsLoading] = useState(false);
+    const [topic, setTopic] = useState('');
+    const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
+    const [count, setCount] = useState(5);
+    const [provider, setProvider] = useState('');
+    const [consent, setConsent] = useState(false);
+    const [formError, setFormError] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+
+    const [activeId, setActiveId] = useState<string | null>(params.get('draft'));
+
+    // ── Initial load ────────────────────────────────────────────────────────
+    useEffect(() => {
+        if (!token) return;
+        getAiStatus(token)
+            .then((s) => {
+                setStatus(s);
+                const firstAvailable = s.providers.find((p) => p.available && !p.cloud) || s.providers.find((p) => p.available);
+                setProvider((prev) => prev || firstAvailable?.id || '');
+            })
+            .catch((e) => setStatusError(e.message || 'Could not reach the AI service.'));
+        fetchTeachingCourses(token)
+            .then((r) => {
+                setCourses(r.courses);
+                if (r.courses.length === 1) setCourseId((prev) => prev || r.courses[0]._id);
+            })
+            .catch(() => setCourses([]));
+    }, [token]);
+
+    const loadCourseData = useCallback(async () => {
+        if (!token || !courseId) return;
+        setMaterials(null);
+        setDrafts(null);
+        const [m, d] = await Promise.allSettled([listAiMaterials(token, courseId), listAiDrafts(token, courseId)]);
+        setMaterials(m.status === 'fulfilled' ? m.value.materials : []);
+        setDrafts(d.status === 'fulfilled' ? d.value.drafts : []);
+    }, [token, courseId]);
+
+    useEffect(() => {
+        setMaterialId('');
+        setTopics([]);
+        loadCourseData();
+    }, [loadCourseData]);
+
+    useEffect(() => {
+        const next: Record<string, string> = {};
+        if (courseId) next.course = courseId;
+        if (activeId) next.draft = activeId;
+        setParams(next, { replace: true });
+    }, [courseId, activeId, setParams]);
+
+    const onMaterialChange = async (id: string) => {
+        setMaterialId(id);
+        setTopics([]);
+        if (!id) return;
+        setTopicsLoading(true);
+        try {
+            const r = await getMaterialTopics(token, courseId, id);
+            setTopics(r.topics);
+        } catch {
+            setTopics([]);
+        } finally {
+            setTopicsLoading(false);
+        }
+    };
+
+    const selectedProvider = status?.providers.find((p) => p.id === provider);
+
+    const onGenerate = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setFormError('');
+        if (!materialId) return setFormError('Select a PDF material.');
+        if (!provider) return setFormError('Select an AI provider.');
+        if (selectedProvider?.cloud && !consent) return setFormError('Confirm that this material may be sent to the cloud provider.');
+        setSubmitting(true);
+        try {
+            const { draft } = await createAiDraft(token, {
+                courseId, materialId, topic: topic.trim(), difficulty, questionCount: count, provider, cloudConsent: consent,
+            });
+            setDrafts((prev) => [draft, ...(prev || [])]);
+            setActiveId(draft._id);
+        } catch (err: any) {
+            setFormError(err.message || 'Could not start generation.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    const onDraftChanged = useCallback((d: AiDraft) => {
+        setDrafts((prev) => (prev || []).map((x) => (x._id === d._id ? { ...x, status: d.status, questions: d.questions, quiz: d.quiz, error: d.error } : x)));
+    }, []);
+
+    // ── Render ──────────────────────────────────────────────────────────────
+    const unavailable = statusError || (status && (!status.configured || !status.assessmentEnabled));
+
+    return (
+        <div style={s.page}>
+            <div style={s.headerRow}>
+                <div>
+                    <h1 style={s.title}>AI Assessment Studio</h1>
+                    <p style={s.subtitle}>Generate MCQs from your course materials, review every question, then save as a draft quiz.</p>
+                </div>
+                {status && (
+                    <span role="status" style={{ ...s.pill, ...(status.serviceOnline ? s.pillOk : s.pillWarn) }}>
+                        <span aria-hidden style={{ ...s.dot, background: status.serviceOnline ? '#10b981' : '#f59e0b' }} />
+                        {status.serviceOnline ? 'AI service online' : 'AI service offline'}
+                    </span>
+                )}
+            </div>
+
+            {!status && !statusError && <Skeleton height={140} borderRadius={12} />}
+
+            {unavailable && (
+                <div style={s.notice} role="alert">
+                    <strong>AI Assessment Studio is not available.</strong>
+                    <p style={{ margin: '6px 0 0' }}>
+                        {statusError || (!status?.configured
+                            ? 'The GenQuiz AI service has not been configured for this server. Ask an administrator to set GENQUIZ_SERVICE_URL and GENQUIZ_SERVICE_TOKEN.'
+                            : 'This feature has been disabled by an administrator.')}
+                    </p>
+                    <p style={{ margin: '6px 0 0' }}>You can still create quizzes manually from <Link to="/faculty/quizzes">Quiz Management</Link>.</p>
+                </div>
+            )}
+
+            {status && !unavailable && (
+                <>
+                    <div style={s.card}>
+                        <label htmlFor="ai-course" style={s.label}>Course</label>
+                        <select id="ai-course" style={s.select} value={courseId} onChange={(e) => { setCourseId(e.target.value); setActiveId(null); }}>
+                            <option value="">— Choose a course you teach —</option>
+                            {courses.map((c) => <option key={c._id} value={c._id}>{c.code} — {c.title}</option>)}
+                        </select>
+                        {!status.serviceOnline && (
+                            <p style={s.warnText}>The AI service is not responding. Existing drafts can be reviewed, but new generation will fail until it is back.</p>
+                        )}
+                    </div>
+
+                    {!courseId && <div style={s.empty}>Select a course to start generating questions.</div>}
+
+                    {courseId && (
+                        <div className={activeId ? undefined : 'ai-studio-layout'}>
+                            {/* ── Generate form ── */}
+                            {!activeId && <form style={{ ...s.card, ...s.formCard }} onSubmit={onGenerate} noValidate aria-labelledby="gen-title">
+                                <h2 id="gen-title" style={s.h2}>Generate questions</h2>
+
+                                <label htmlFor="ai-material" style={s.label}>Learning material (PDF)</label>
+                                {materials === null ? <Skeleton height={40} borderRadius={8} /> : materials.length === 0 ? (
+                                    <p style={s.mutedBox}>
+                                        This course has no PDF materials yet. Upload one from the{' '}
+                                        <Link to={`/faculty/courses/${courseId}`}>course page</Link>.
+                                    </p>
+                                ) : (
+                                    <select id="ai-material" style={s.select} value={materialId} onChange={(e) => onMaterialChange(e.target.value)}>
+                                        <option value="">— Choose a PDF —</option>
+                                        {materials.map((m) => (
+                                            <option key={m._id} value={m._id}>{m.title}{m.module && m.module !== 'General' ? ` · ${m.module}` : ''}</option>
+                                        ))}
+                                    </select>
+                                )}
+
+                                <label htmlFor="ai-topic" style={s.label}>Topic <span style={s.optional}>(optional)</span></label>
+                                <input
+                                    id="ai-topic" style={s.input} value={topic} maxLength={200} list="ai-topic-list"
+                                    placeholder={topicsLoading ? 'Reading document sections…' : 'e.g. Self-attention'}
+                                    onChange={(e) => setTopic(e.target.value)}
+                                />
+                                <datalist id="ai-topic-list">{topics.map((t) => <option key={t} value={t} />)}</datalist>
+                                {topics.length > 0 && <p style={s.hint}>{topics.length} sections detected in this PDF — start typing to pick one.</p>}
+
+                                <div style={s.row2}>
+                                    <div>
+                                        <label htmlFor="ai-diff" style={s.label}>Difficulty</label>
+                                        <select id="ai-diff" style={s.select} value={difficulty} onChange={(e) => setDifficulty(e.target.value as any)}>
+                                            <option value="easy">Easy</option>
+                                            <option value="medium">Medium</option>
+                                            <option value="hard">Hard</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label htmlFor="ai-count" style={s.label}>Questions</label>
+                                        <input
+                                            id="ai-count" type="number" style={s.input} min={1} max={status.maxQuestions} value={count}
+                                            onChange={(e) => setCount(Math.max(1, Math.min(status.maxQuestions, Number(e.target.value) || 1)))}
+                                        />
+                                    </div>
+                                </div>
+
+                                <label htmlFor="ai-provider" style={s.label}>AI provider</label>
+                                <select id="ai-provider" style={s.select} value={provider} onChange={(e) => { setProvider(e.target.value); setConsent(false); }}>
+                                    {status.providers.map((p) => (
+                                        <option key={p.id} value={p.id} disabled={!p.available}>
+                                            {PROVIDER_LABEL[p.id] || p.id}{!p.available ? ' — unavailable' : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                                {provider === 'local' && <p style={s.hint}>Runs on the institution's server; nothing leaves it. Can be slow without a GPU.</p>}
+                                {provider === 'demo' && <p style={s.hint}>Uses prewritten sample questions — not generated from your PDF.</p>}
+                                {selectedProvider?.cloud && (
+                                    <label style={s.consent}>
+                                        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                                        <span>I confirm this material may be sent to <strong>{PROVIDER_LABEL[provider]}</strong> ({selectedProvider.model}) for processing.</span>
+                                    </label>
+                                )}
+
+                                {formError && <p role="alert" style={s.errorText}>{formError}</p>}
+                                <button type="submit" style={{ ...s.primaryBtn, width: '100%', marginTop: 16, opacity: submitting ? 0.7 : 1 }} disabled={submitting || !materials?.length}>
+                                    {submitting ? 'Starting…' : 'Generate questions'}
+                                </button>
+                                <p style={s.hint}>Nothing is shown to students until you approve the set and publish the quiz.</p>
+                            </form>}
+
+                            {/* ── Drafts + review ── */}
+                            <div style={{ minWidth: 0 }}>
+                                {activeId ? (
+                                    <DraftReview
+                                        key={activeId} token={token} draftId={activeId}
+                                        onBack={() => { setActiveId(null); loadCourseData(); }}
+                                        onChanged={onDraftChanged}
+                                    />
+                                ) : (
+                                    <div style={s.card}>
+                                        <h2 style={s.h2}>Question sets</h2>
+                                        {drafts === null ? (
+                                            <><Skeleton height={56} borderRadius={10} /><div style={{ height: 8 }} /><Skeleton height={56} borderRadius={10} /></>
+                                        ) : drafts.length === 0 ? (
+                                            <div style={s.emptySmall}>No AI question sets yet for this course. Generate one to get started.</div>
+                                        ) : (
+                                            <ul style={s.list}>
+                                                {drafts.map((d) => (
+                                                    <li key={d._id}>
+                                                        <button type="button" style={s.draftRow} onClick={() => setActiveId(d._id)}>
+                                                            <span style={{ minWidth: 0 }}>
+                                                                <span style={s.draftTitle}>{d.params.topic || d.materialTitle}</span>
+                                                                <span style={s.draftMeta}>
+                                                                    {d.materialTitle} · {d.params.difficulty} · {d.status === 'generating' ? `${d.params.questionCount} requested` : `${d.questions?.length ?? 0} questions`} · {new Date(d.createdAt).toLocaleString()}
+                                                                </span>
+                                                            </span>
+                                                            <span style={{ ...s.badge, ...STATUS_STYLE[d.status] }}>{STATUS_TEXT[d.status]}</span>
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
+        </div>
+    );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Draft review & approval
+// ─────────────────────────────────────────────────────────────────────────────
+interface ReviewProps { token: string; draftId: string; onBack: () => void; onChanged: (d: AiDraft) => void }
+
+const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged }) => {
+    const [draft, setDraft] = useState<AiDraft | null>(null);
+    const [questions, setQuestions] = useState<AiDraftQuestion[]>([]);
+    const [dirty, setDirty] = useState(false);
+    const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
+    const [busy, setBusy] = useState<string | null>(null);
+    const [title, setTitle] = useState('');
+    const [timeLimit, setTimeLimit] = useState(15);
+    const [description, setDescription] = useState('');
+    const [reviewed, setReviewed] = useState(false);
+    const pollRef = useRef<number | null>(null);
+    const [elapsed, setElapsed] = useState(0);
+
+    const apply = useCallback((d: AiDraft) => {
+        setDraft(d);
+        setQuestions(d.questions || []);
+        setDirty(false);
+        onChanged(d);
+    }, [onChanged]);
+
+    const load = useCallback(async () => {
+        try {
+            const { draft: d } = await getAiDraft(token, draftId);
+            apply(d);
+            if (!title) setTitle(`${d.params.topic || d.materialTitle} — AI Quiz`.slice(0, 150));
+            return d;
+        } catch (e: any) {
+            setError(e.message || 'Could not load the draft.');
+            return null;
+        }
+    }, [token, draftId, apply]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Lightweight polling while generation runs.
+    useEffect(() => {
+        let cancelled = false;
+        const tick = async () => {
+            const d = await load();
+            if (!cancelled && d?.status === 'generating') pollRef.current = window.setTimeout(tick, 2500);
+        };
+        tick();
+        return () => { cancelled = true; if (pollRef.current) window.clearTimeout(pollRef.current); };
+    }, [load]);
+
+    useEffect(() => {
+        if (draft?.status !== 'generating') return;
+        const start = Date.now();
+        const t = window.setInterval(() => setElapsed(Math.round((Date.now() - start) / 1000)), 1000);
+        return () => window.clearInterval(t);
+    }, [draft?.status]);
+
+    // Warn before leaving with unsaved edits.
+    useEffect(() => {
+        if (!dirty) return;
+        const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+        window.addEventListener('beforeunload', h);
+        return () => window.removeEventListener('beforeunload', h);
+    }, [dirty]);
+
+    const update = (i: number, patch: Partial<AiDraftQuestion>) => {
+        setQuestions((qs) => qs.map((q, idx) => (idx === i ? { ...q, ...patch, issues: undefined } : q)));
+        setDirty(true);
+        setNotice('');
+    };
+
+    const save = async (): Promise<boolean> => {
+        setBusy('save'); setError('');
+        try {
+            const { draft: d } = await saveAiDraftQuestions(token, draftId, questions);
+            apply(d);
+            setNotice('Changes saved.');
+            return true;
+        } catch (e: any) {
+            setError(e.message || 'Could not save changes.');
+            return false;
+        } finally { setBusy(null); }
+    };
+
+    const remove = (i: number) => {
+        if (!window.confirm(`Remove question ${i + 1}?`)) return;
+        setQuestions((qs) => qs.filter((_, idx) => idx !== i));
+        setDirty(true);
+    };
+
+    const addBlank = () => {
+        setQuestions((qs) => [...qs, {
+            questionId: (crypto as any).randomUUID ? crypto.randomUUID() : String(Date.now()),
+            text: '', options: ['', '', '', ''], correctOptionIndex: -1, explanation: '', origin: 'faculty', edited: true,
+        }]);
+        setDirty(true);
+    };
+
+    const regenerate = async (q: AiDraftQuestion) => {
+        if (dirty && !(await save())) return;
+        setBusy(`regen:${q.questionId}`); setError(''); setNotice('');
+        try {
+            const { draft: d } = await regenerateAiQuestion(token, draftId, q.questionId);
+            apply(d);
+            setNotice('Question regenerated — review the new version.');
+        } catch (e: any) {
+            setError(e.message || 'Regeneration failed.');
+        } finally { setBusy(null); }
+    };
+
+    const approve = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setError(''); setNotice('');
+        if (dirty && !(await save())) return;
+        if (!reviewed) return setError('Tick the confirmation that you have reviewed every question.');
+        setBusy('approve');
+        try {
+            await approveAiDraft(token, draftId, { title: title.trim(), description, timeLimitMinutes: timeLimit, confirmReviewed: true });
+            await load();
+        } catch (err: any) {
+            setError(err.message || 'Approval failed.');
+            await load();
+        } finally { setBusy(null); }
+    };
+
+    const discard = async () => {
+        if (!window.confirm('Discard this question set? It will no longer be listed.')) return;
+        setBusy('discard');
+        try { await discardAiDraft(token, draftId); onBack(); } catch (e: any) { setError(e.message); setBusy(null); }
+    };
+
+    const invalidCount = useMemo(() => questions.filter((q) => clientIssues(q).length || q.issues?.length).length, [questions]);
+
+    if (!draft) {
+        return <div style={s.card}>{error ? <p role="alert" style={s.errorText}>{error}</p> : <Skeleton height={220} borderRadius={10} />}<BackBtn onBack={onBack} /></div>;
+    }
+
+    const editable = draft.status === 'ready';
+    const g = draft.generation;
+
+    return (
+        <div style={s.card}>
+            <div style={s.reviewHead}>
+                <BackBtn onBack={onBack} />
+                <span style={{ ...s.badge, ...STATUS_STYLE[draft.status] }}>{STATUS_TEXT[draft.status]}</span>
+            </div>
+            <h2 style={{ ...s.h2, marginTop: 8 }}>{draft.params.topic || draft.materialTitle}</h2>
+            <p style={s.draftMeta}>
+                Source: {draft.materialTitle} · {draft.params.difficulty} · provider: {draft.params.provider}
+                {g?.model ? ` (${g.model})` : ''}
+            </p>
+
+            <div aria-live="polite">
+                {draft.status === 'generating' && (
+                    <div style={s.progress}>
+                        <div style={s.spinner} aria-hidden />
+                        <div>
+                            <strong>Generating {draft.params.questionCount} questions…</strong>
+                            <p style={{ margin: '4px 0 0', fontSize: 13 }}>
+                                {elapsed}s elapsed. Cloud providers usually take 5–60 s; the local model can take several minutes on CPU. You can leave this page and come back.
+                            </p>
+                        </div>
+                    </div>
+                )}
+                {draft.status === 'failed' && (
+                    <div style={s.notice} role="alert">
+                        <strong>Generation failed.</strong>
+                        <p style={{ margin: '6px 0 0' }}>{draft.error}</p>
+                    </div>
+                )}
+                {draft.status === 'approved' && (
+                    <div style={s.success}>
+                        <strong>Approved and saved as an unpublished quiz{draft.quiz ? `: “${draft.quiz.title}”` : ''}.</strong>
+                        <p style={{ margin: '6px 0 0' }}>
+                            Students cannot see it yet. Publish it from <Link to="/faculty/quizzes">Quiz Management</Link> when you are ready.
+                            {draft.quiz?.isActive ? ' (This quiz is now published.)' : ''}
+                        </p>
+                    </div>
+                )}
+                {notice && <p style={s.okText}>{notice}</p>}
+                {error && <p role="alert" style={s.errorText}>{error}</p>}
+            </div>
+
+            {g && draft.status !== 'generating' && draft.status !== 'failed' && (
+                <dl style={s.stats}>
+                    <div><dt>Delivered</dt><dd>{g.delivered ?? questions.length} / {g.requested ?? draft.params.questionCount}</dd></div>
+                    <div><dt>Time</dt><dd>{g.durationSeconds != null ? `${g.durationSeconds.toFixed(1)} s` : '—'}</dd></div>
+                    <div><dt>With page reference</dt><dd>{questions.filter((q) => q.source?.page).length} / {questions.length}</dd></div>
+                    <div><dt>Duplicates removed</dt><dd>{g.duplicates ?? 0}</dd></div>
+                </dl>
+            )}
+            {g?.notes?.length ? (
+                <ul style={s.notes}>{g.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+            ) : null}
+
+            {questions.length > 0 && (
+                <ol style={s.qList}>
+                    {questions.map((q, i) => (
+                        <QuestionEditor
+                            key={q.questionId} q={q} index={i} editable={editable}
+                            busy={busy} onChange={(p) => update(i, p)} onRemove={() => remove(i)} onRegenerate={() => regenerate(q)}
+                        />
+                    ))}
+                </ol>
+            )}
+
+            {editable && (
+                <>
+                    <div style={s.toolbar}>
+                        <button type="button" style={s.secondaryBtn} onClick={addBlank}>+ Add question</button>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <button type="button" style={s.dangerBtn} onClick={discard} disabled={!!busy}>Discard set</button>
+                            <button type="button" style={s.secondaryBtn} onClick={save} disabled={!dirty || !!busy}>
+                                {busy === 'save' ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}
+                            </button>
+                        </div>
+                    </div>
+
+                    <form style={s.approveBox} onSubmit={approve} aria-labelledby="approve-title">
+                        <h3 id="approve-title" style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--text-main)' }}>Approve &amp; save as quiz</h3>
+                        <div style={s.row2}>
+                            <div>
+                                <label htmlFor="q-title" style={s.label}>Quiz title</label>
+                                <input id="q-title" style={s.input} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} required />
+                            </div>
+                            <div>
+                                <label htmlFor="q-time" style={s.label}>Time limit (minutes)</label>
+                                <input id="q-time" type="number" min={1} max={300} style={s.input} value={timeLimit}
+                                    onChange={(e) => setTimeLimit(Math.max(1, Math.min(300, Number(e.target.value) || 1)))} />
+                            </div>
+                        </div>
+                        <label htmlFor="q-desc" style={s.label}>Description <span style={s.optional}>(optional)</span></label>
+                        <textarea id="q-desc" style={{ ...s.input, minHeight: 60 }} value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} />
+                        <label style={s.consent}>
+                            <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+                            <span>I have reviewed every question, its options and the answer key.</span>
+                        </label>
+                        {invalidCount > 0 && <p style={s.errorText}>{invalidCount} question(s) need fixing before approval.</p>}
+                        <button type="submit" style={{ ...s.primaryBtn, marginTop: 12 }} disabled={!!busy || invalidCount > 0 || questions.length === 0}>
+                            {busy === 'approve' ? 'Saving…' : `Approve ${questions.length} question${questions.length === 1 ? '' : 's'}`}
+                        </button>
+                        <p style={s.hint}>Saves an <strong>unpublished</strong> quiz. Publishing stays a separate step in Quiz Management.</p>
+                    </form>
+                </>
+            )}
+        </div>
+    );
+};
+
+const clientIssues = (q: AiDraftQuestion): string[] => {
+    const issues: string[] = [];
+    if (q.text.trim().length < 8) issues.push('Question text is too short.');
+    const opts = q.options.map((o) => o.trim());
+    if (opts.length < 2) issues.push('Add at least two options.');
+    if (opts.some((o) => !o)) issues.push('Options cannot be empty.');
+    if (new Set(opts.map((o) => o.toLowerCase())).size !== opts.length) issues.push('Options must be distinct.');
+    if (q.correctOptionIndex < 0 || q.correctOptionIndex >= opts.length) issues.push('Select the correct answer.');
+    return issues;
+};
+
+interface QEProps {
+    q: AiDraftQuestion; index: number; editable: boolean; busy: string | null;
+    onChange: (p: Partial<AiDraftQuestion>) => void; onRemove: () => void; onRegenerate: () => void;
+}
+
+const QuestionEditor: React.FC<QEProps> = ({ q, index, editable, busy, onChange, onRemove, onRegenerate }) => {
+    const issues = Array.from(new Set([...(q.issues || []), ...clientIssues(q)]));
+    const regenBusy = busy === `regen:${q.questionId}`;
+    const name = `correct-${q.questionId}`;
+    return (
+        <li style={{ ...s.qCard, borderColor: issues.length ? '#fca5a5' : 'var(--border-color)', opacity: regenBusy ? 0.6 : 1 }}>
+            <div style={s.qHead}>
+                <span style={s.qNum}>Q{index + 1}</span>
+                <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {q.origin === 'faculty' ? <span style={s.tag}>Written by you</span> : q.edited ? <span style={s.tag}>AI · edited</span> : <span style={s.tagAi}>AI generated</span>}
+                    {q.source?.page != null && <span style={s.tag} title={q.source.section || undefined}>p. {q.source.page}{q.source.section ? ` · ${q.source.section.slice(0, 40)}` : ''}</span>}
+                </span>
+            </div>
+
+            {editable ? (
+                <>
+                    <label htmlFor={`qt-${q.questionId}`} style={s.srOnly}>Question {index + 1} text</label>
+                    <textarea id={`qt-${q.questionId}`} style={{ ...s.input, minHeight: 56, fontWeight: 600 }} value={q.text} maxLength={1000}
+                        onChange={(e) => onChange({ text: e.target.value, edited: true })} />
+                </>
+            ) : <p style={s.qText}>{q.text}</p>}
+
+            <fieldset style={s.fieldset}>
+                <legend style={s.srOnly}>Options for question {index + 1}; choose the correct answer</legend>
+                {q.options.map((opt, oi) => (
+                    <div key={oi} style={{ ...s.optRow, ...(q.correctOptionIndex === oi ? s.optCorrect : {}) }}>
+                        <input
+                            type="radio" name={name} id={`${name}-${oi}`} checked={q.correctOptionIndex === oi} disabled={!editable}
+                            onChange={() => onChange({ correctOptionIndex: oi, edited: true })}
+                            aria-label={`Mark option ${LETTERS[oi]} as correct`}
+                        />
+                        <span style={s.optLetter}>{LETTERS[oi]}</span>
+                        {editable ? (
+                            <input style={{ ...s.input, margin: 0 }} value={opt} maxLength={500} aria-label={`Option ${LETTERS[oi]}`}
+                                onChange={(e) => onChange({ options: q.options.map((o, k) => (k === oi ? e.target.value : o)), edited: true })} />
+                        ) : <span style={{ fontSize: 14 }}>{opt}</span>}
+                        {q.correctOptionIndex === oi && <span style={s.correctLabel}>Correct</span>}
+                    </div>
+                ))}
+            </fieldset>
+
+            {(q.explanation || editable) && (
+                <details style={s.details} open={!!q.source?.evidence && editable ? false : undefined}>
+                    <summary style={s.summary}>Explanation{q.source?.evidence ? ' & source evidence' : ''}</summary>
+                    {editable ? (
+                        <textarea style={{ ...s.input, minHeight: 50 }} aria-label="Explanation" value={q.explanation || ''} maxLength={2000}
+                            onChange={(e) => onChange({ explanation: e.target.value })} />
+                    ) : <p style={s.explain}>{q.explanation}</p>}
+                    {q.source?.evidence && (
+                        <blockquote style={s.evidence}>
+                            “{q.source.evidence}”
+                            <footer style={{ marginTop: 4, fontStyle: 'normal' }}>
+                                — {q.source.document || 'source'}{q.source.page != null ? `, page ${q.source.page}` : ''}. Verify that the evidence supports the marked answer.
+                            </footer>
+                        </blockquote>
+                    )}
+                </details>
+            )}
+
+            {issues.length > 0 && <ul style={s.issueList} role="alert">{issues.map((x) => <li key={x}>{x}</li>)}</ul>}
+
+            {editable && (
+                <div style={s.qActions}>
+                    {q.origin !== 'faculty' && (
+                        <button type="button" style={s.linkBtn} onClick={onRegenerate} disabled={!!busy}>
+                            {regenBusy ? 'Regenerating…' : '↻ Regenerate'}
+                        </button>
+                    )}
+                    <button type="button" style={{ ...s.linkBtn, color: '#dc2626' }} onClick={onRemove} disabled={!!busy}>Remove</button>
+                </div>
+            )}
+        </li>
+    );
+};
+
+const BackBtn: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+    <button type="button" style={s.linkBtn} onClick={onBack}>← All question sets</button>
+);
+
+const s: Record<string, React.CSSProperties> = {
+    page: { padding: 'clamp(1rem, 3vw, 2rem)', maxWidth: 1200, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
+    headerRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap', marginBottom: 24 },
+    title: { fontSize: 26, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
+    subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0', maxWidth: 640 },
+    pill: { display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 12px', borderRadius: 99, fontSize: 12, fontWeight: 700 },
+    pillOk: { background: '#ecfdf5', color: '#047857' },
+    pillWarn: { background: '#fffbeb', color: '#92400e' },
+    dot: { width: 8, height: 8, borderRadius: 99, display: 'inline-block' },
+    card: { padding: 20, background: 'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', marginBottom: 20 },
+    formCard: { alignSelf: 'start' },
+    h2: { margin: '0 0 12px', fontSize: 18, fontWeight: 700, color: 'var(--text-main)' },
+    label: { display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-main)', margin: '14px 0 6px' },
+    optional: { fontWeight: 500, color: 'var(--text-muted)' },
+    select: { padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border-color)', fontSize: 14, background: 'var(--card-bg)', color: 'var(--text-main)', width: '100%' },
+    input: { padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-color)', fontSize: 14, background: 'var(--card-bg)', color: 'var(--text-main)', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
+    row2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 },
+    hint: { fontSize: 12, color: 'var(--text-muted)', margin: '6px 0 0', lineHeight: 1.5 },
+    consent: { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: 'var(--text-main)', marginTop: 12, padding: 10, borderRadius: 8, background: 'var(--page-bg)', border: '1px solid var(--border-color)', lineHeight: 1.5, cursor: 'pointer' },
+    primaryBtn: { padding: '10px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    secondaryBtn: { padding: '8px 14px', background: 'var(--card-bg)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
+    dangerBtn: { padding: '8px 14px', background: 'var(--card-bg)', color: '#ef4444', border: '1px solid #fecaca', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
+    linkBtn: { background: 'none', border: 'none', padding: '4px 0', color: 'var(--primary)', fontSize: 13, fontWeight: 600, cursor: 'pointer' },
+    empty: { padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed var(--border-color)' },
+    emptySmall: { padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14, background: 'var(--page-bg)', borderRadius: 10, border: '1px dashed var(--border-color)' },
+    mutedBox: { fontSize: 13, color: 'var(--text-muted)', padding: 12, borderRadius: 8, background: 'var(--page-bg)', margin: 0 },
+    notice: { padding: 14, borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 14, margin: '12px 0' },
+    success: { padding: 14, borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: 14, margin: '12px 0' },
+    progress: { display: 'flex', gap: 14, alignItems: 'center', padding: 16, borderRadius: 10, background: 'var(--active-menu-bg)', color: 'var(--text-main)', margin: '12px 0' },
+    spinner: { width: 24, height: 24, flexShrink: 0, borderRadius: '50%', border: '3px solid rgba(var(--primary-rgb),0.25)', borderTopColor: 'var(--primary)', animation: 'spin 0.9s linear infinite' },
+    warnText: { fontSize: 13, color: '#92400e', margin: '10px 0 0' },
+    errorText: { fontSize: 13, color: '#dc2626', margin: '10px 0 0', fontWeight: 500 },
+    okText: { fontSize: 13, color: '#047857', margin: '10px 0 0', fontWeight: 500 },
+    list: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 },
+    draftRow: { width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--card-bg)', cursor: 'pointer', textAlign: 'left' },
+    draftTitle: { display: 'block', fontWeight: 600, fontSize: 14, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+    draftMeta: { display: 'block', fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
+    badge: { padding: '4px 10px', fontSize: 12, fontWeight: 700, borderRadius: 99, whiteSpace: 'nowrap' },
+    reviewHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+    stats: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, margin: '14px 0', fontSize: 12, color: 'var(--text-muted)' },
+    notes: { fontSize: 12, color: 'var(--text-muted)', margin: '0 0 12px', paddingLeft: 18 },
+    qList: { listStyle: 'none', padding: 0, margin: '16px 0 0', display: 'flex', flexDirection: 'column', gap: 14 },
+    qCard: { padding: 16, borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--card-bg)' },
+    qHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' },
+    qNum: { fontWeight: 800, fontSize: 13, color: 'var(--primary)' },
+    qText: { fontWeight: 600, fontSize: 15, color: 'var(--text-main)', margin: '0 0 8px' },
+    tag: { padding: '2px 8px', fontSize: 11, fontWeight: 600, borderRadius: 6, background: 'var(--page-bg)', color: 'var(--text-muted)', border: '1px solid var(--border-color)' },
+    tagAi: { padding: '2px 8px', fontSize: 11, fontWeight: 600, borderRadius: 6, background: 'var(--active-menu-bg)', color: 'var(--primary)' },
+    fieldset: { border: 'none', padding: 0, margin: '10px 0 0', display: 'flex', flexDirection: 'column', gap: 6 },
+    optRow: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, border: '1px solid transparent' },
+    optCorrect: { background: '#ecfdf5', borderColor: '#a7f3d0' },
+    optLetter: { fontWeight: 700, fontSize: 13, width: 16, color: 'var(--text-muted)' },
+    correctLabel: { fontSize: 11, fontWeight: 700, color: '#047857', whiteSpace: 'nowrap' },
+    details: { marginTop: 10, fontSize: 13 },
+    summary: { cursor: 'pointer', color: 'var(--text-muted)', fontWeight: 600 },
+    explain: { margin: '8px 0 0', color: 'var(--text-main)', lineHeight: 1.6 },
+    evidence: { margin: '8px 0 0', padding: '8px 12px', borderLeft: '3px solid var(--primary-light)', background: 'var(--page-bg)', color: 'var(--text-muted)', fontStyle: 'italic', fontSize: 12, lineHeight: 1.6 },
+    issueList: { margin: '10px 0 0', paddingLeft: 18, color: '#dc2626', fontSize: 12 },
+    qActions: { display: 'flex', gap: 16, justifyContent: 'flex-end', marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border-color)' },
+    toolbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 16 },
+    approveBox: { marginTop: 20, padding: 16, borderRadius: 10, background: 'var(--page-bg)', border: '1px solid var(--border-color)' },
+    srOnly: { position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 },
+};
+
+export default FacultyAIStudioPage;

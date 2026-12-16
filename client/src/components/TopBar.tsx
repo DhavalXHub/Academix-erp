@@ -40,7 +40,7 @@ const ROLE_LABELS: Record<string, string> = {
 const getPageTitle = (pathname: string): string => {
     const segment = pathname.split('/').filter(Boolean).pop() || '';
     if (!segment) return 'Dashboard';
-    return segment.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    return segment.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()).replace(/\bAi\b/g, 'AI').replace(/\bQr\b/g, 'QR');
 };
 
 function useHover(): [boolean, { onMouseEnter: () => void; onMouseLeave: () => void }] {

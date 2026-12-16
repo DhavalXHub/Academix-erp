@@ -148,6 +148,8 @@ app.use('/api/v1/analytics', require('./routes/analyticsRoutes'));
 app.use('/api/v1/marks', require('./routes/marksRoutes'));
 app.use('/api/v1/quizzes', require('./routes/quizRoutes'));
 app.use('/api/v1/attempts', require('./routes/attemptRoutes'));
+// Academix AI gateway (GenQuiz integration) — disabled unless GENQUIZ_SERVICE_TOKEN is set
+app.use('/api/v1/ai', require('./routes/aiRoutes'));
 app.use('/api/v1/results', require('./routes/resultRoutes'));
 app.use('/api/v1/messages', require('./routes/messageRoutes'));
 app.use('/api/v1/notifications', require('./routes/notificationRoutes'));
