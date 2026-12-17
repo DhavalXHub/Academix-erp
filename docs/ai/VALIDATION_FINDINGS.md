@@ -82,7 +82,7 @@ Academix only. GenQuiz was not touched.
 - **L1:** `genquizClient` recognises provider rate-limit errors (from a 500 detail or a 429) and throws `AI_RATE_LIMITED` (HTTP 429) **without retrying**. The message says when to try again, or that a daily limit resets within 24 hours. Other fast 500s are still retried once. A rate-limited top-up keeps the questions already generated and says so in the draft notes.
 - **Tests:** `tests/aiReviewSafety.test.js` adds 10 tests. Run against the previous code, 6 of them fail; the other 4 cover new helpers or existing behaviour.
 
-### Records still holding page 0: not modified, awaiting the owner's decision
+### Records that held page 0: cleared with the owner's approval (2026-12-17)
 
 The display now hides these pages; the stored values are unchanged.
 
@@ -94,4 +94,4 @@ The display now hides these pages; the stored values are unchanged.
 | aiquizdrafts | 6b23856aa2927e1c94a493da | approved | Q1, Q2 (AI E2E uploaded-notes.pdf) |
 | questionbankitems | 6b23873486f7ecb02bb1a222, …a223, …a224 | n/a | same three e2e questions |
 
-Proposed correction, if approved: set `source.page` to null on exactly these 8 draft questions and 3 bank items. Nothing else changes.
+Applied after the owner approved: `source.page` set to null on exactly these 8 draft questions and 3 bank items, and nothing else. Before/after totals: drafts 64, bank items 33, page-0 questions 8 + 3, then 0 + 0. Previous values: `docs/ai/page0-clear-snapshot.json`. To undo, set `source.page` back to 0 using that file (not recommended).

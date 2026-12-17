@@ -1,0 +1,92 @@
+{
+  "takenAt": "2026-12-17T10:19:11.508Z",
+  "totals": {
+    "draftQuestionsPage0": 8,
+    "bankPage0": 3,
+    "drafts": 64,
+    "bank": 33
+  },
+  "draftQuestions": [
+    {
+      "draft": "6b237de5f870c9177d5942db",
+      "status": "discarded",
+      "n": 1,
+      "questionId": "5e018099-ee90-4860-86b2-cad51ff04e05",
+      "text": "According to the provided text, what was the year of the first recorded cybercrime?",
+      "page": 0
+    },
+    {
+      "draft": "6b237de5f870c9177d5942db",
+      "status": "discarded",
+      "n": 2,
+      "questionId": "c4ec8a7b-275b-48f8-a4d0-8862da34343c",
+      "text": "What is the definition of cybersquatting as described in the document?",
+      "page": 0
+    },
+    {
+      "draft": "6b237de5f870c9177d5942db",
+      "status": "discarded",
+      "n": 3,
+      "questionId": "5b3dca72-e523-4097-94fa-5bc4787d9845",
+      "text": "Which of the following is NOT listed as a typical action a computer virus can take?",
+      "page": 0
+    },
+    {
+      "draft": "6b237de5f870c9177d5942db",
+      "status": "discarded",
+      "n": 4,
+      "questionId": "1f69fbc7-1b69-4200-9bbc-a966bc53e01c",
+      "text": "According to the text, what distinguishes 'Offline Stalkers' from 'Online Stalkers'?",
+      "page": 0
+    },
+    {
+      "draft": "6b238109b5e15f6ebdd70294",
+      "status": "discarded",
+      "n": 9,
+      "questionId": "390b4ef8-457a-413d-ad9a-4d86f572f854",
+      "text": "Based on the provided text, how does 'Bluesnarfing' differ from 'Bluesnarfing' in terms of the attacker's interaction wi",
+      "page": 0
+    },
+    {
+      "draft": "6b238568a2927e1c94a4931d",
+      "status": "approved",
+      "n": 1,
+      "questionId": "1bfb62f4-58da-4000-ae30-b76a25559f14",
+      "text": "What is the main benefit of multi-head attention?",
+      "page": 0
+    },
+    {
+      "draft": "6b23856aa2927e1c94a493da",
+      "status": "approved",
+      "n": 1,
+      "questionId": "70685bb7-76d2-44e8-88ba-5f53ff6d90c7",
+      "text": "Which statement best distinguishes a generative model from a discriminative model?",
+      "page": 0
+    },
+    {
+      "draft": "6b23856aa2927e1c94a493da",
+      "status": "approved",
+      "n": 2,
+      "questionId": "b5a5dd8b-f25f-4937-b055-38dbcb96ae02",
+      "text": "What is the core pretraining objective of a typical decoder-only LLM used in chatbots?",
+      "page": 0
+    }
+  ],
+  "bankItems": [
+    {
+      "id": "6b23873486f7ecb02bb1a222",
+      "text": "What is the main benefit of multi-head attention?",
+      "page": 0
+    },
+    {
+      "id": "6b23873486f7ecb02bb1a223",
+      "text": "Which statement best distinguishes a generative model from a discriminative model?",
+      "page": 0
+    },
+    {
+      "id": "6b23873486f7ecb02bb1a224",
+      "text": "What is the core pretraining objective of a typical decoder-only LLM used in chatbots?",
+      "page": 0
+    }
+  ]
+}
