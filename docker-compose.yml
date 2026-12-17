@@ -45,10 +45,19 @@ services:
       JWT_REFRESH_EXPIRES: ${JWT_REFRESH_EXPIRES:-7d}
       CLIENT_ORIGIN: ${CLIENT_ORIGIN}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-240}
+      # Required in production: server/config/env.js refuses to start without them.
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      # Academix AI (optional): AI stays off unless GENQUIZ_SERVICE_TOKEN is set.
+      GENQUIZ_SERVICE_URL: ${GENQUIZ_SERVICE_URL:-http://host.docker.internal:8001}
+      GENQUIZ_SERVICE_TOKEN: ${GENQUIZ_SERVICE_TOKEN:-}
+      AI_TUTOR_ENABLED: ${AI_TUTOR_ENABLED:-false}
     networks:
       - academix_network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      # node:20-alpine has no curl; busybox wget is built in.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:5000/health"]
       interval: 30s
       timeout: 10s
       retries: 3

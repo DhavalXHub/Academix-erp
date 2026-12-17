@@ -1,5 +1,7 @@
 FROM node:20-alpine AS client-build
 WORKDIR /app/client
+# client/package.json links "academix": "file:..", so the root manifest must exist first.
+COPY package*.json /app/
 COPY client/package*.json ./
 RUN npm install
 COPY client ./
