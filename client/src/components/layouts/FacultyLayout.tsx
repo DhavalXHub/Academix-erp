@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
-    LayoutDashboard, BookOpen, CheckSquare, Edit3,
+    LayoutDashboard, Library, BookOpen, CheckSquare, Edit3,
     Calendar, MessageSquare, User, FileCheck2,
     Megaphone, HelpCircle, Briefcase, Users, Sparkles,
 } from 'lucide-react';
@@ -18,6 +18,7 @@ const navItems = [
     { icon: Edit3,           label: 'Assignments',      path: '/faculty/assignments' },
     { icon: Calendar,        label: 'Quizzes',          path: '/faculty/quizzes' },
     { icon: Sparkles,        label: 'AI Studio',        path: '/faculty/ai-studio' },
+    { icon: Library,         label: 'Question Bank',    path: '/faculty/question-bank' },
     { icon: LayoutDashboard, label: 'Gradebook',        path: '/faculty/gradebook' },
     { icon: FileCheck2,      label: 'Results',          path: '/faculty/results' },
     { icon: Briefcase,       label: 'Leave Requests',   path: '/faculty/leaves' },

@@ -119,6 +119,7 @@ const toAcademixQuestion = (q) => ({
     text: q.text,
     options: q.options,
     correctOptionIndex: q.correctOptionIndex,
+    topic: String(q.topic || q.source?.section || '').slice(0, 200),
 });
 
 module.exports = {

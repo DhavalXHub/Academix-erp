@@ -492,6 +492,14 @@ const approveDraft = async (userId, draftId, body) => {
         });
         claimed.quiz = quiz._id;
         await claimed.save();
+        // Approved questions become reusable bank items. Never blocks approval.
+        try {
+            await require('../questionBankService').addQuestions(userId, draft.course, draft.questions, {
+                origin: 'ai', sourceDraft: draft._id, difficulty: draft.params?.difficulty,
+            });
+        } catch (e) {
+            console.error('[AI] question bank add failed:', e.message);
+        }
         return { draft: claimed, quiz };
     } catch (err) {
         await AIQuizDraft.updateOne({ _id: draft._id }, { $set: { status: 'ready', approvedAt: null } });

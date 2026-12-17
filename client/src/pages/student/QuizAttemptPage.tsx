@@ -26,15 +26,10 @@ const QuizAttemptPage: React.FC = () => {
                 // startQuiz safely returns the active attempt if already started
                 const res = await startQuiz(accessToken, id);
                 setAttempt(res.attempt);
-                
-                // If quiz state wasn't passed via routing, we could fetch it here.
-                // Assuming startQuiz response doesn't populate quiz fully right now, but
-                // normally we'd fetch the quiz details if it's null.
-                if (!quiz) {
-                    // Quick fix: user must navigate from StudentQuizPage to ensure Quiz state is present.
-                    // Otherwise we'd need a specific fetchQuiz endpoint.
-                    setError('Invalid navigation state. Please start quiz from the dashboard.');
-                }
+                // The server returns this student's own view of the quiz (their question and
+                // option order, no answer key). It also makes a page refresh work.
+                if (res.quiz) setQuiz(res.quiz);
+                else if (!quiz) setError('Could not load this quiz. Please open it again from Quizzes.');
             } catch (e: any) {
                 setError(e.message || 'Failed to initialize quiz attempt.');
             } finally {

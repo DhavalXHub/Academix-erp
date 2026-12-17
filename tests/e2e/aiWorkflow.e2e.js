@@ -255,7 +255,13 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
         assert.ok(inProgress.quiz.questions.every((q) => q.correctOptionIndex === undefined), 'answer key leaked via my-attempts');
         const dbQuiz = await require('../../server/models/Quiz').findById(quizId).lean();
         const answers = {};
-        dbQuiz.questions.forEach((q, i) => { answers[String(q._id)] = i === 0 ? (q.correctOptionIndex + 1) % q.options.length : q.correctOptionIndex; });
+        // Answer from the student's own (possibly shuffled) view, like a real student would.
+        const shown = new Map((s.data.data.quiz?.questions || []).map((q) => [String(q._id), q.options]));
+        dbQuiz.questions.forEach((q, i) => {
+            const opts = shown.get(String(q._id)) || q.options;
+            const correctShown = opts.indexOf(q.options[q.correctOptionIndex]);
+            answers[String(q._id)] = i === 0 ? (correctShown + 1) % opts.length : correctShown;
+        });
         const r = await student.req('POST', `/api/v1/attempts/${quizId}/submit`, { json: { answers } });
         assert.ok([200, 201].includes(r.status), JSON.stringify(r.data?.error));
         const attempt = r.data.data.attempt || r.data.data;

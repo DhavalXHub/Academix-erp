@@ -154,6 +154,7 @@ app.use('/api/v1/results', require('./routes/resultRoutes'));
 app.use('/api/v1/messages', require('./routes/messageRoutes'));
 app.use('/api/v1/notifications', require('./routes/notificationRoutes'));
 app.use('/api/v1/reminders', require('./routes/reminderRoutes'));
+app.use('/api/v1/question-bank', require('./routes/questionBankRoutes'));
 app.use('/api/v1/faculty', require('./routes/facultyRoutes'));
 app.use('/api/v1/announcements', require('./routes/announcementsRoutes'));
 app.use('/api/v1/course-announcements', require('./routes/courseAnnouncementRoutes'));

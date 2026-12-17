@@ -44,6 +44,7 @@ const FacultyAssignmentsPage = lazy(() => import('@/pages/faculty/FacultyAssignm
 const FacultyQuizPage = lazy(() => import('@/pages/faculty/FacultyQuizPage'));
 const FacultyQuizAttemptsPage = lazy(() => import('@/pages/faculty/FacultyQuizAttemptsPage'));
 const FacultyAIStudioPage = lazy(() => import('@/pages/faculty/FacultyAIStudioPage'));
+const FacultyQuestionBankPage = lazy(() => import('@/pages/faculty/FacultyQuestionBankPage'));
 const StudentAITutorPage = lazy(() => import('@/pages/student/StudentAITutorPage'));
 const FacultyGradebookPage = lazy(() => import('@/pages/faculty/FacultyGradebookPage'));
 const FacultyLeavesPage = lazy(() => import('@/pages/faculty/FacultyLeavesPage'));
@@ -123,6 +124,7 @@ const App: React.FC = () => {
                             <Route path="quizzes" element={<FacultyQuizPage />} />
                             <Route path="quizzes/:quizId/attempts" element={<FacultyQuizAttemptsPage />} />
                             <Route path="ai-studio" element={<FacultyAIStudioPage />} />
+                            <Route path="question-bank" element={<FacultyQuestionBankPage />} />
                             <Route path="gradebook" element={<FacultyGradebookPage />} />
                             <Route path="results" element={<ResultsManagementPage />} />
                             <Route path="leaves" element={<FacultyLeavesPage />} />

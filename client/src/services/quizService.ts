@@ -46,7 +46,8 @@ export const deleteQuiz = (token: string, id: string): Promise<void> =>
     api.delete(`/quizzes/${id}`, token);
 
 // ── Attempts (Student & Faculty) ───────────────────────────────────────────
-export const startQuiz = (token: string, quizId: string): Promise<{ attempt: QuizAttempt }> =>
+/** Returns the attempt and the student's shuffled view of the quiz (no answer key). */
+export const startQuiz = (token: string, quizId: string): Promise<{ attempt: QuizAttempt; quiz?: Quiz }> =>
     api.post(`/attempts/${quizId}/start`, {}, token);
 
 export interface QuestionResult {

@@ -32,7 +32,12 @@ const quizAttemptSchema = new mongoose.Schema({
     endTime: {
         type: Date,
         default: null
-    }
+    },
+    // Order this student sees: question _id strings. Empty = quiz order (older attempts).
+    questionOrder: { type: [String], default: undefined },
+    // questionId -> permutation: displayed option i is original option perm[i]. Missing = no shuffle.
+    // Stored answers are always ORIGINAL option indexes, so scoring and reports are unchanged.
+    optionOrders: { type: Map, of: [Number], default: undefined },
 }, { timestamps: true });
 
 // Ensure one attempt per student per quiz

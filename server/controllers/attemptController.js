@@ -5,8 +5,8 @@ const err = (res, e) => res.status(e.statusCode || e.status || 500).json({ succe
 
 const startQuiz = async (req, res) => {
     try {
-        const attempt = await attemptService.startQuiz(req.user.id, req.params.id);
-        return ok(res, 201, { attempt }, 'Quiz started.');
+        const { attempt, quiz } = await attemptService.startQuiz(req.user.id, req.params.id);
+        return ok(res, 201, { attempt, quiz }, 'Quiz started.');
     } catch (e) { return err(res, e); }
 };
 

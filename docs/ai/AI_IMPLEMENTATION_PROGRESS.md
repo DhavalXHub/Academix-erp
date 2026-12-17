@@ -124,6 +124,42 @@ $env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWor
 
 **Known limits:** speed and availability depend on the Groq free tier (per-minute output limit slows batches; the daily cap stops generation entirely until reset). A paid Groq key, or a GPU for the local model, removes this. No answer keys are invented: questions GenQuiz drops for a missing answer stay dropped.
 
+## One-day plan — Block B: question bank + fair quizzes (2026-12-17)
+
+**B1 — Course question bank.** Every approved AI question set is copied into the course bank
+(`QuestionBankItem`, deduplicated by normalised question text per course). Faculty can also add,
+edit, retire and restore questions by hand. Owner-only: `/api/v1/question-bank/*` requires the
+faculty role AND `Course.primaryFaculty`, so other faculty and students get 403.
+`node server/scripts/backfillQuestionBank.js` copies already-approved drafts. It is safe to re-run:
+the first run on the dev DB added 24 questions and the second added 0.
+
+**B2 — Build a quiz from the bank.** New page *Faculty → Question Bank* (`/faculty/question-bank`).
+It has search, topic and difficulty filters, and checkboxes to pick questions. "Pick for me" draws
+N easy / medium / hard questions from chosen topics; questions with no difficulty count as medium.
+The quiz can be published now (with a confirmation step; enrolled students are notified) or saved
+as a draft. It goes through the existing `quizService.createQuiz`, so scoring, notifications and
+the one-attempt rule are unchanged.
+
+**B3 — Per-student shuffle.** New `Quiz.shuffleQuestions` / `shuffleOptions` fields (default on).
+Each attempt stores its own `questionOrder` and `optionOrders` on start, so resume and refresh show
+the same order. Answers are mapped back and **stored as original option indexes**, so faculty reports,
+the student review and older attempts are unaffected. Questions with positional options
+("All of the above", "A and B", …) keep their option order. `POST /attempts/:id/start` now returns
+`{attempt, quiz}` (the student view, without answer keys); this also fixes the
+"Invalid navigation state" error when the quiz page is refreshed.
+
+Tests (all actually run):
+- `npm test`: 23/23, including 6 new shuffle/bank unit tests.
+- `tests/e2e/questionBank.e2e.js`: 15/15 (403s, duplicate 409, retired items blocked, two students
+  scored correctly in their own orders, report correct rates 50%).
+- Reminders e2e: 19/19.
+- Client tsc + build: pass.
+- Browser, as faculty: Pick for me → publish. As student: start → refresh mid-quiz (same order,
+  timer kept running) → submit → 4/4 with the instant result and notification.
+
+Not re-run: the Groq AI e2e (`tests/e2e/aiWorkflow.e2e.js`), because the Groq daily quota is used
+up. It was updated to answer from the student's shuffled view; re-run it once the quota resets.
+
 ## Remaining / next
 
 1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).

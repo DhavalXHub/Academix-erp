@@ -19,7 +19,9 @@ const questionSchema = new mongoose.Schema({
         type: Number,
         required: true,
         min: 0,
-    }
+    },
+    // Optional syllabus topic (from AI generation or the question bank); used for weak-topic reports.
+    topic: { type: String, trim: true, default: '' },
 });
 
 const quizSchema = new mongoose.Schema({
@@ -53,6 +55,9 @@ const quizSchema = new mongoose.Schema({
         default: false,
     },
     questions: [questionSchema],
+    // Each student's attempt gets its own question order / option order (fairness).
+    shuffleQuestions: { type: Boolean, default: true },
+    shuffleOptions: { type: Boolean, default: true },
 }, { timestamps: true });
 
 quizSchema.index({ course: 1, isActive: 1 });

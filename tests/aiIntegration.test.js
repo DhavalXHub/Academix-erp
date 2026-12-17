@@ -27,7 +27,8 @@ test('fromGenQuiz maps lettered options to the Academix index schema', () => {
     assert.equal(q.correctOptionIndex, 1);
     assert.equal(q.source.page, 1);
     assert.deepEqual(mapper.validateQuestion(q), []);
-    assert.deepEqual(Object.keys(mapper.toAcademixQuestion(q)).sort(), ['correctOptionIndex', 'options', 'questionId', 'text']);
+    // Existing Quiz schema fields plus the optional `topic` (used for weak-topic reports).
+    assert.deepEqual(Object.keys(mapper.toAcademixQuestion(q)).sort(), ['correctOptionIndex', 'options', 'questionId', 'text', 'topic']);
 });
 
 test('fromGenQuiz resolves answers given as option text or "Option C"', () => {

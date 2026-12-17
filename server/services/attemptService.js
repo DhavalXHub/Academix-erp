@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const QuizAttempt = require('../models/QuizAttempt');
 const Quiz = require('../models/Quiz');
 const Enrollment = require('../models/Enrollment');
@@ -51,10 +52,65 @@ const sanitizeAttemptForStudent = (attempt) => {
     return a;
 };
 
+// ── Per-student shuffling ────────────────────────────────────────────────────
+// Options like "All of the above" or "Both A and B" depend on their position, so a
+// question containing one keeps its option order.
+const POSITIONAL_OPTION = /\b(all|none|both|neither)\s+of\s+(the\s+)?(above|these|them)\b|^\s*(both|neither)\b|\b[a-f]\s*(and|&|,)\s*[a-f]\b|^\s*only\s+[a-f]\b/i;
+
+const permutation = (n) => {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i -= 1) {
+        const j = crypto.randomInt(i + 1);
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+};
+
+const isPerm = (p, n) => Array.isArray(p) && p.length === n && [...p].sort((x, y) => x - y).every((v, i) => v === i);
+
+const buildShuffle = (quiz) => {
+    const ids = quiz.questions.map((q) => String(q._id));
+    const questionOrder = quiz.shuffleQuestions !== false ? permutation(ids.length).map((i) => ids[i]) : ids;
+    const optionOrders = {};
+    if (quiz.shuffleOptions !== false) {
+        for (const q of quiz.questions) {
+            if (q.options.length > 1 && !q.options.some((o) => POSITIONAL_OPTION.test(String(o)))) {
+                optionOrders[String(q._id)] = permutation(q.options.length);
+            }
+        }
+    }
+    return { questionOrder, optionOrders };
+};
+
+const getOptionOrder = (attempt, q) => {
+    const raw = attempt.optionOrders instanceof Map ? attempt.optionOrders.get(String(q._id)) : attempt.optionOrders?.[String(q._id)];
+    const p = raw ? Array.from(raw) : null;
+    return isPerm(p, q.options.length) ? p : null;
+};
+
+/** The quiz exactly as this student sees it: their order, no answer key. */
+const buildStudentQuiz = (quiz, attempt) => {
+    const byId = new Map(quiz.questions.map((q) => [String(q._id), q]));
+    const order = (attempt.questionOrder || []).filter((id) => byId.has(id));
+    for (const id of byId.keys()) if (!order.includes(id)) order.push(id); // questions added after start
+    return {
+        _id: quiz._id,
+        course: quiz.course,
+        title: quiz.title,
+        description: quiz.description,
+        timeLimitMinutes: quiz.timeLimitMinutes,
+        isActive: quiz.isActive,
+        questions: order.map((id) => {
+            const q = byId.get(id);
+            const p = getOptionOrder(attempt, q);
+            return { _id: q._id, questionId: q.questionId, text: q.text, options: p ? p.map((i) => q.options[i]) : q.options };
+        }),
+    };
+};
+
 /**
- * Start a quiz attempt.
- * QuizAttempt.student = User._id, Enrollment.student = User._id.
- * No Student profile lookup needed.
+ * Start (or resume) a quiz attempt. Returns the attempt and the student's own view of
+ * the quiz (shuffled per attempt, no answer key).
  */
 const startQuiz = async (userId, quizId) => {
     const quiz = await Quiz.findById(quizId);
@@ -68,19 +124,26 @@ const startQuiz = async (userId, quizId) => {
     let attempt = await QuizAttempt.findOne({ quiz: quizId, student: userId });
     if (attempt) {
         if (attempt.endTime) throw ApiError.badRequest('You have already completed this quiz.');
-        return attempt; // Resume in-progress attempt
+        return { attempt, quiz: buildStudentQuiz(quiz, attempt) }; // Resume in-progress attempt
     }
 
-    attempt = await QuizAttempt.create({
-        quiz: quizId,
-        student: userId, // User._id
-        startTime: Date.now(),
-        endTime: null,
-        answers: {},
-        score: 0
-    });
+    try {
+        attempt = await QuizAttempt.create({
+            quiz: quizId,
+            student: userId, // User._id
+            startTime: Date.now(),
+            endTime: null,
+            answers: {},
+            score: 0,
+            ...buildShuffle(quiz),
+        });
+    } catch (e) {
+        // Two tabs starting at once: the unique index lets only one win; resume it.
+        if (e?.code !== 11000) throw e;
+        attempt = await QuizAttempt.findOne({ quiz: quizId, student: userId });
+    }
 
-    return attempt;
+    return { attempt, quiz: buildStudentQuiz(quiz, attempt) };
 };
 
 /**
@@ -107,9 +170,14 @@ const submitQuiz = async (userId, quizId, answers) => {
     let score = 0;
     const recordedAnswers = {};
 
-    // answers expected to be an object map: { questionId: selectedIndex }
-    for (const [qId, selectedIdx] of Object.entries(answers)) {
-        recordedAnswers[qId] = selectedIdx;
+    // answers: { questionId: selectedIndex } where the index is the position the student SAW.
+    // Convert back to the original option index so scoring/reports stay in quiz order.
+    const submitted = answers && typeof answers === 'object' ? answers : {};
+    for (const q of quiz.questions) {
+        const shown = submitted[q._id.toString()];
+        if (!Number.isInteger(shown) || shown < 0 || shown >= q.options.length) continue;
+        const p = getOptionOrder(attempt, q);
+        recordedAnswers[q._id.toString()] = p ? p[shown] : shown;
     }
 
     for (const q of quiz.questions) {
@@ -231,5 +299,5 @@ module.exports = {
     getMyAttempts,
     getQuizAttemptsForFaculty,
     getQuizReportForFaculty,
-    _test: { buildQuestionResults, sanitizeAttemptForStudent },
+    _test: { buildQuestionResults, sanitizeAttemptForStudent, buildShuffle, buildStudentQuiz, POSITIONAL_OPTION },
 };

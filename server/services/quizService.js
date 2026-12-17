@@ -63,6 +63,8 @@ const createQuiz = async (userId, data) => {
         timeLimitMinutes: data.timeLimitMinutes,
         isActive: data.isActive || false,
         questions: data.questions || [],
+        ...(typeof data.shuffleQuestions === 'boolean' ? { shuffleQuestions: data.shuffleQuestions } : {}),
+        ...(typeof data.shuffleOptions === 'boolean' ? { shuffleOptions: data.shuffleOptions } : {}),
     });
 
     if (quiz.isActive) {
