@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Quiz = require('../models/Quiz');
 const QuizAttempt = require('../models/QuizAttempt');
 const Course = require('../models/Course');
@@ -5,17 +6,31 @@ const Enrollment = require('../models/Enrollment');
 const { notifyCourseStudents } = require('./notificationService');
 const ApiError = require('../utils/ApiError');
 
-/** Notify every enrolled student that a quiz is open (they are the only ones who can take it). */
+const isId = (v) => mongoose.Types.ObjectId.isValid(String(v || ''));
+
+/** Notify every enrolled student once that a quiz is open (they are the only ones who can take it). */
 const notifyQuizPublished = async (quiz, course) => {
+    let claimed = false;
     try {
+        const now = new Date();
+        const res = await Quiz.updateOne({ _id: quiz._id, notifiedAt: null }, { $set: { notifiedAt: now } });
+        if (!res?.modifiedCount) return; // already notified (retry or republish)
+        claimed = true;
+        quiz.notifiedAt = now;
         const c = course || await Course.findById(quiz.course).select('title code').lean();
         const where = c ? ` in ${c.code ? `${c.code} — ` : ''}${c.title || ''}` : '';
+        const link = `/student/quizzes?course=${quiz.course.toString()}&quiz=${quiz._id.toString()}`;
         await notifyCourseStudents(
             quiz.course.toString(), 'quiz_created',
             `📝 New quiz${where}: "${quiz.title}" (${quiz.questions.length} questions, ${quiz.timeLimitMinutes} min). Open Quizzes to attempt it.`,
-            '/student/quizzes', { enrolledOnly: true }
+            link, { enrolledOnly: true }
         );
     } catch (e) {
+        if (claimed) {
+            // Allow a subsequent retry to deliver notifications if insertMany failed.
+            quiz.notifiedAt = null;
+            await Quiz.updateOne({ _id: quiz._id }, { $set: { notifiedAt: null } }).catch(() => {});
+        }
         console.error('[Quiz] Publish notification failed:', e.message); // never block publishing
     }
 };
@@ -25,6 +40,7 @@ const notifyQuizPublished = async (quiz, course) => {
  * All refs are now User._id — no Student/Faculty profile lookups needed.
  */
 const getQuizzesByCourse = async (userId, userRole, courseId) => {
+    if (!isId(courseId)) throw ApiError.badRequest('Invalid course id.');
     if (userRole === 'faculty') {
         const course = await Course.findById(courseId);
         if (!course || !course.primaryFaculty || course.primaryFaculty.toString() !== userId.toString()) {
@@ -50,9 +66,16 @@ const getQuizzesByCourse = async (userId, userRole, courseId) => {
  * Create a quiz. Quiz.faculty = User._id.
  */
 const createQuiz = async (userId, data) => {
+    if (!isId(data?.courseId)) throw ApiError.badRequest('Invalid course id.');
     const course = await Course.findById(data.courseId);
     if (!course || !course.primaryFaculty || course.primaryFaculty.toString() !== userId.toString()) {
         throw ApiError.forbidden('Not authorized to create quizzes for this course.');
+    }
+
+    const isActive = Boolean(data.isActive);
+    const questions = data.questions || [];
+    if (isActive && !questions.length) {
+        throw ApiError.badRequest('Add at least one question before publishing.');
     }
 
     const quiz = await Quiz.create({
@@ -61,8 +84,9 @@ const createQuiz = async (userId, data) => {
         title: data.title,
         description: data.description || '',
         timeLimitMinutes: data.timeLimitMinutes,
-        isActive: data.isActive || false,
-        questions: data.questions || [],
+        isActive,
+        questions,
+        ...(data.sourceDraft ? { sourceDraft: data.sourceDraft } : {}),
         ...(typeof data.shuffleQuestions === 'boolean' ? { shuffleQuestions: data.shuffleQuestions } : {}),
         ...(typeof data.shuffleOptions === 'boolean' ? { shuffleOptions: data.shuffleOptions } : {}),
     });
@@ -78,6 +102,7 @@ const createQuiz = async (userId, data) => {
  * Update a quiz. Quiz.faculty = User._id — compare directly.
  */
 const updateQuiz = async (userId, quizId, data) => {
+    if (!isId(quizId)) throw ApiError.badRequest('Invalid quiz id.');
     const quiz = await Quiz.findById(quizId);
     if (!quiz) throw ApiError.notFound('Quiz not found');
 
@@ -94,15 +119,20 @@ const updateQuiz = async (userId, quizId, data) => {
     if (data.title) quiz.title = data.title;
     if (data.description !== undefined) quiz.description = data.description;
     if (data.timeLimitMinutes) quiz.timeLimitMinutes = data.timeLimitMinutes;
-    if (data.isActive !== undefined) {
-        if (!quiz.isActive && data.isActive) {
-            await notifyQuizPublished(quiz);
-        }
-        quiz.isActive = data.isActive;
-    }
     if (data.questions && !hasAttempts) quiz.questions = data.questions;
+    let shouldNotify = false;
+    if (data.isActive !== undefined) {
+        if (data.isActive && !quiz.questions.length) {
+            throw ApiError.badRequest('Add at least one question before publishing.');
+        }
+        shouldNotify = !quiz.isActive && Boolean(data.isActive);
+        quiz.isActive = Boolean(data.isActive);
+    }
 
     await quiz.save();
+    if (shouldNotify) {
+        await notifyQuizPublished(quiz);
+    }
     return quiz;
 };
 
@@ -110,6 +140,7 @@ const updateQuiz = async (userId, quizId, data) => {
  * Delete a quiz and all its attempts.
  */
 const deleteQuiz = async (userId, quizId) => {
+    if (!isId(quizId)) throw ApiError.badRequest('Invalid quiz id.');
     const quiz = await Quiz.findById(quizId);
     if (!quiz) throw ApiError.notFound('Quiz not found');
     if (quiz.faculty.toString() !== userId.toString()) {

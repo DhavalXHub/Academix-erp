@@ -10,14 +10,25 @@ const startQuiz = async (req, res) => {
     } catch (e) { return err(res, e); }
 };
 
+const saveAnswers = async (req, res) => {
+    try {
+        const { answers } = req.body;
+        if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+            return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'Answers payload missing or invalid.' } });
+        }
+        const saved = await attemptService.saveAnswers(req.user.id, req.params.id, answers);
+        return ok(res, 200, saved, 'Answers saved.');
+    } catch (e) { return err(res, e); }
+};
+
 const submitQuiz = async (req, res) => {
     try {
         const { answers } = req.body;
-        if (!answers || typeof answers !== 'object') {
+        if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
             return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'Answers payload missing or invalid.' } });
         }
         const result = await attemptService.submitQuiz(req.user.id, req.params.id, answers);
-        return ok(res, 200, result, 'Quiz submitted successfully.');
+        return ok(res, 200, result, result.expired ? 'Time expired. Your saved answers were scored.' : 'Quiz submitted successfully.');
     } catch (e) { return err(res, e); }
 };
 
@@ -31,11 +42,11 @@ const getMyAttempts = async (req, res) => {
 const getQuizAttemptsForFaculty = async (req, res) => {
     try {
         // Backward compatible: `attempts` as before, plus quiz info, roster and statistics.
-        const report = await attemptService.getQuizReportForFaculty(req.user.id, req.params.quizId);
+        const report = await attemptService.getQuizReportForFaculty(req.user.id, req.params.quizId, req.user.role);
         return ok(res, 200, report);
     } catch (e) { return err(res, e); }
 };
 
 module.exports = {
-    startQuiz, submitQuiz, getMyAttempts, getQuizAttemptsForFaculty
+    startQuiz, saveAnswers, submitQuiz, getMyAttempts, getQuizAttemptsForFaculty
 };

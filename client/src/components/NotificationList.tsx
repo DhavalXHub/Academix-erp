@@ -6,9 +6,10 @@ import { Notification } from '@/contexts/SocketContext';
 interface NotificationListProps {
     notifications: Notification[];
     onMarkRead: (id: string) => void;
+    onNavigate?: () => void;
 }
 
-const NotificationList: React.FC<NotificationListProps> = ({ notifications, onMarkRead }) => {
+const NotificationList: React.FC<NotificationListProps> = ({ notifications, onMarkRead, onNavigate }) => {
     const { user } = useAuth();
 
     if (notifications.length === 0) {
@@ -43,7 +44,16 @@ const NotificationList: React.FC<NotificationListProps> = ({ notifications, onMa
                             </div>
                             <p style={styles.message}>{n.message}</p>
                             {resolvedLink && (
-                                <Link to={resolvedLink} style={styles.link}>View Details</Link>
+                                <Link
+                                    to={resolvedLink}
+                                    style={styles.link}
+                                    onClick={() => {
+                                        if (!n.isRead) onMarkRead(n._id);
+                                        onNavigate?.();
+                                    }}
+                                >
+                                    View Details
+                                </Link>
                             )}
                         </div>
                         {!n.isRead && (

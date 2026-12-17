@@ -21,6 +21,7 @@ type ApiEnvelope<T> =
 const client: AxiosInstance = axios.create({
     baseURL: API_BASE_URL,
     withCredentials: true,
+    timeout: 45000,
     // NOTE: Do NOT set a default Content-Type here.
     // Axios automatically sets 'application/json' for JSON bodies.
     // Setting it as a default suppresses the 'multipart/form-data; boundary=...' header
@@ -100,7 +101,9 @@ client.interceptors.response.use(
             !originalRequest?._retry;
 
         if (!shouldAttemptRefresh) {
-            if (status === 400) error.message = `Validation Error: ${error.response?.data?.message || error.response?.data?.error?.message || 'Bad Request'}`;
+            if (error?.code === 'ECONNABORTED' || /timeout of/i.test(String(error?.message || ''))) {
+                error.message = 'Request timed out. Please check your connection and try again.';
+            } else if (status === 400) error.message = `Validation Error: ${error.response?.data?.message || error.response?.data?.error?.message || 'Bad Request'}`;
             else if (status === 404) error.message = `Not Found: ${error.response?.data?.message || error.response?.data?.error?.message || 'Not Found'}`;
             else if (status >= 500) error.message = `Server Error: ${error.response?.data?.message || error.response?.data?.error?.message || 'Server Error'}`;
             else if (error.response?.data?.message || error.response?.data?.error?.message) {
@@ -151,10 +154,12 @@ const api = {
     post: async <T = any>(
         endpoint: string,
         body: Record<string, unknown> = {},
-        token?: string | null
+        token?: string | null,
+        timeout?: number
     ): Promise<T> => {
         const res = await client.post<ApiEnvelope<T>>(endpoint, body, {
             headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            ...(timeout ? { timeout } : {}),
         });
         return unwrap(res.data);
     },

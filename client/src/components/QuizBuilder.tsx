@@ -125,18 +125,18 @@ const styles: Record<string, React.CSSProperties> = {
     header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid var(--border-color)' },
     title: { margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--text-main)' },
     cancelBtn: { padding: '8px 16px', background: 'var(--border-color)', color: 'var(--text-muted)', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
-    saveBtn: { padding: '8px 16px', background: 'var(--primary)', color:'var(--card-bg)', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    saveBtn: { padding: '8px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     
     metaSection: { background: 'var(--page-bg)', padding: '16px', borderRadius: 8, border: '1px solid var(--border-color)', marginBottom: 24 },
     gridRow: { display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16, marginBottom: 16 },
     fieldGroup: { display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 },
     label: { fontSize: 13, fontWeight: 600, color: 'var(--text-main)' },
-    input: { padding: '10px 14px', borderRadius: 6, border: '1px solid #cbd5e1', fontSize: 14, outline: 'none', fontFamily: 'inherit' },
+    input: { padding: '10px 14px', borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--card-bg)', color: 'var(--text-main)', fontSize: 14, outline: 'none', fontFamily: 'inherit' },
     checkboxLabel: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, fontWeight: 500, color: 'var(--text-main)', cursor: 'pointer' },
     checkbox: { transform: 'scale(1.2)', accentColor: 'var(--primary)' },
     
     questionsSection: { marginTop: '1rem' },
-    addBtn: { padding: '8px 16px', background: '#e0e7ff', color: 'var(--primary-dark)', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    addBtn: { padding: '8px 16px', background: 'var(--active-menu-bg)', color: 'var(--primary)', border: '1px solid var(--primary)', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     empty: { padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 8, border: '1px dashed #d1d5db' },
 };
 

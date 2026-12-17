@@ -58,8 +58,13 @@ const quizSchema = new mongoose.Schema({
     // Each student's attempt gets its own question order / option order (fairness).
     shuffleQuestions: { type: Boolean, default: true },
     shuffleOptions: { type: Boolean, default: true },
+    // Idempotency link back to the originating AI draft (sparse partial unique index prevents duplicate quizzes on retry).
+    sourceDraft: { type: mongoose.Schema.Types.ObjectId, ref: 'AIQuizDraft', default: undefined },
+    // Tracks whether enrolled students have already been notified of publication (prevents duplicate notifications).
+    notifiedAt: { type: Date, default: null },
 }, { timestamps: true });
 
 quizSchema.index({ course: 1, isActive: 1 });
+quizSchema.index({ sourceDraft: 1 }, { unique: true, partialFilterExpression: { sourceDraft: { $type: 'objectId' } } });
 
 module.exports = mongoose.model('Quiz', quizSchema);

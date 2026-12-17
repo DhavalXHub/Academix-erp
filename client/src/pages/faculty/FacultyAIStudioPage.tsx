@@ -378,6 +378,7 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
     const [publishNow, setPublishNow] = useState(true);
     const pollRef = useRef<number | null>(null);
     const [elapsed, setElapsed] = useState(0);
+    const approveLockRef = useRef(false);
 
     const apply = useCallback((d: AiDraft) => {
         setDraft(d);
@@ -504,27 +505,32 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
 
     const approve = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (approveLockRef.current) return;
         setError(''); setNotice('');
         if (dirty && !(await save())) return;
         if (!reviewed) return setError('Tick the confirmation that you have reviewed every question.');
-        setBusy('approve');
+        approveLockRef.current = true;
         try {
             if (unverifiedCount && !(await confirmDialog({
                 title: `${unverifiedCount} unverified question${unverifiedCount === 1 ? '' : 's'}`,
                 message: `${unverifiedNums.map((n) => `Q${n}`).join(', ')}: the answer key was not checked against the material. Continue only if you have checked ${unverifiedCount === 1 ? 'it' : 'them'} yourself.`,
                 confirmLabel: 'I checked them, continue',
-            }))) { setBusy(null); return; }
+            }))) { return; }
             if (publishNow && !(await confirmDialog({
                 title: `Publish "${title.trim()}" now?`,
                 message: 'Every enrolled student is notified immediately and can attempt it.',
                 confirmLabel: 'Approve & publish', tone: 'success',
-            }))) { setBusy(null); return; }
+            }))) { return; }
+            setBusy('approve');
             await approveAiDraft(token, draftId, { title: title.trim(), description, timeLimitMinutes: timeLimit, confirmReviewed: true, publish: publishNow });
             await load();
         } catch (err: any) {
             setError(err.message || 'Approval failed.');
             await load();
-        } finally { setBusy(null); }
+        } finally {
+            approveLockRef.current = false;
+            setBusy(null);
+        }
     };
 
     const discard = async () => {
@@ -594,15 +600,17 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
                             <>
                                 <strong>Published{draft.quiz ? `: “${draft.quiz.title}”` : ''}.</strong>
                                 <p style={{ margin: '6px 0 0' }}>
-                                    Enrolled students have been notified and can attempt it now. Results appear live in{' '}
-                                    {draft.quiz?._id ? <Link to={`/faculty/quizzes/${draft.quiz._id}/attempts`}>the quiz results</Link> : <Link to="/faculty/quizzes">Quiz Management</Link>}.
+                                    Enrolled students have been notified and can attempt it now. Open{' '}
+                                    <Link to={`/faculty/quizzes?course=${typeof draft.course === 'object' ? draft.course._id : draft.course}`}>Quiz Management</Link>
+                                    {draft.quiz?._id ? <> or view <Link to={`/faculty/quizzes/${draft.quiz._id}/attempts`}>live quiz results</Link></> : null}.
                                 </p>
                             </>
                         ) : (
                             <>
                                 <strong>Approved and saved as an unpublished quiz{draft.quiz ? `: “${draft.quiz.title}”` : ''}.</strong>
                                 <p style={{ margin: '6px 0 0' }}>
-                                    Students cannot see it yet. Publish it from <Link to="/faculty/quizzes">Quiz Management</Link> when you are ready.
+                                    Students cannot see it yet. Publish it from{' '}
+                                    <Link to={`/faculty/quizzes?course=${typeof draft.course === 'object' ? draft.course._id : draft.course}`}>Quiz Management</Link> when you are ready.
                                 </p>
                             </>
                         )}

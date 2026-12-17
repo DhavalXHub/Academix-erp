@@ -91,7 +91,7 @@ const NotificationBell: React.FC = () => {
                             </button>
                         )}
                     </div>
-                    <NotificationList notifications={notifications} onMarkRead={handleMarkRead} />
+                    <NotificationList notifications={notifications} onMarkRead={handleMarkRead} onNavigate={() => setIsOpen(false)} />
                 </div>
             )}
         </div>
@@ -141,7 +141,7 @@ const styles: Record<string, React.CSSProperties> = {
         right: 0,
         top: '100%',
         marginTop: 8,
-        width: 340,
+        width: 'min(340px, calc(100vw - 24px))',
         background: 'var(--card-bg)',
         borderRadius: 12,
         boxShadow: '0 10px 25px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05)',

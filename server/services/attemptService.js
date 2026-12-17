@@ -1,5 +1,8 @@
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const QuizAttempt = require('../models/QuizAttempt');
+
+const isId = (v) => mongoose.Types.ObjectId.isValid(String(v || ''));
 const Quiz = require('../models/Quiz');
 const Enrollment = require('../models/Enrollment');
 const ApiError = require('../utils/ApiError');
@@ -109,11 +112,54 @@ const buildStudentQuiz = (quiz, attempt) => {
     };
 };
 
+const SUBMIT_GRACE_MS = 30 * 1000; // 30s network grace after server deadline
+
+/** Convert stored original-order answers to the student's displayed option indices for resume. */
+const toShownAnswers = (attempt, quiz) => {
+    const raw = attempt.answers instanceof Map ? Object.fromEntries(attempt.answers) : (attempt.answers || {});
+    const shown = {};
+    for (const q of quiz.questions) {
+        const id = String(q._id);
+        const orig = raw[id];
+        if (!Number.isInteger(orig)) continue;
+        const p = getOptionOrder(attempt, q);
+        if (p) {
+            const idx = p.indexOf(orig);
+            if (idx >= 0) shown[id] = idx;
+        } else {
+            shown[id] = orig;
+        }
+    }
+    return shown;
+};
+
+/** Plain student-safe attempt copy with answers translated back into the student's shuffled order. */
+const serializeActiveAttempt = (attempt, quiz) => {
+    const out = attempt.toObject ? attempt.toObject({ flattenMaps: true }) : { ...attempt };
+    out.answers = toShownAnswers(attempt, quiz);
+    return out;
+};
+
+/** Map displayed shuffled indices submitted by the student back to original quiz option indices. */
+const mapSubmittedAnswers = (quiz, attempt, answers) => {
+    const recorded = {};
+    const submitted = answers && typeof answers === 'object' ? answers : {};
+    for (const q of quiz.questions) {
+        const id = q._id.toString();
+        const shown = submitted[id];
+        if (!Number.isInteger(shown) || shown < 0 || shown >= q.options.length) continue;
+        const p = getOptionOrder(attempt, q);
+        recorded[id] = p ? p[shown] : shown;
+    }
+    return recorded;
+};
+
 /**
  * Start (or resume) a quiz attempt. Returns the attempt and the student's own view of
  * the quiz (shuffled per attempt, no answer key).
  */
 const startQuiz = async (userId, quizId) => {
+    if (!isId(quizId)) throw ApiError.badRequest('Invalid quiz id.');
     const quiz = await Quiz.findById(quizId);
     if (!quiz || !quiz.isActive) throw ApiError.notFound('Active quiz not found.');
 
@@ -125,7 +171,7 @@ const startQuiz = async (userId, quizId) => {
     let attempt = await QuizAttempt.findOne({ quiz: quizId, student: userId });
     if (attempt) {
         if (attempt.endTime) throw ApiError.badRequest('You have already completed this quiz.');
-        return { attempt, quiz: buildStudentQuiz(quiz, attempt) }; // Resume in-progress attempt
+        return { attempt: serializeActiveAttempt(attempt, quiz), quiz: buildStudentQuiz(quiz, attempt) }; // Resume in-progress attempt
     }
 
     try {
@@ -144,13 +190,15 @@ const startQuiz = async (userId, quizId) => {
         attempt = await QuizAttempt.findOne({ quiz: quizId, student: userId });
     }
 
-    return { attempt, quiz: buildStudentQuiz(quiz, attempt) };
+    return { attempt: serializeActiveAttempt(attempt, quiz), quiz: buildStudentQuiz(quiz, attempt) };
 };
 
 /**
- * Submit a quiz attempt with answers.
+ * Save in-progress answers while the attempt is open and within the server deadline.
+ * Persisted answers survive page refreshes and are scored automatically if time runs out.
  */
-const submitQuiz = async (userId, quizId, answers) => {
+const saveAnswers = async (userId, quizId, answers) => {
+    if (!isId(quizId)) throw ApiError.badRequest('Invalid quiz id.');
     const attempt = await QuizAttempt.findOne({ quiz: quizId, student: userId });
     if (!attempt) throw ApiError.notFound('Active attempt not found. Please start the quiz first.');
     if (attempt.endTime) throw ApiError.badRequest('Quiz has already been submitted.');
@@ -158,29 +206,61 @@ const submitQuiz = async (userId, quizId, answers) => {
     const quiz = await Quiz.findById(quizId);
     if (!quiz) throw ApiError.notFound('Quiz not found.');
 
-    // Check time limit with a small grace period (2 minutes)
+    const deadline = attempt.startTime.getTime() + quiz.timeLimitMinutes * 60000;
+    if (Date.now() > deadline + SUBMIT_GRACE_MS) {
+        throw ApiError.badRequest('Time limit exceeded.');
+    }
+
+    const mapped = mapSubmittedAnswers(quiz, attempt, answers);
+    const dotSet = {};
+    for (const [qId, origIdx] of Object.entries(mapped)) {
+        dotSet[`answers.${qId}`] = origIdx;
+    }
+    if (Object.keys(dotSet).length) {
+        const updated = await QuizAttempt.findOneAndUpdate(
+            { _id: attempt._id, endTime: null },
+            { $set: dotSet },
+            { new: true }
+        );
+        if (!updated) throw ApiError.badRequest('Quiz has already been submitted.');
+    }
+
+    return { savedAt: new Date().toISOString(), savedCount: Object.keys(mapped).length };
+};
+
+/**
+ * Submit a quiz attempt with answers (atomically guarded against double-submit).
+ * If the server deadline has passed, previously saved answers are scored and finalized.
+ */
+const submitQuiz = async (userId, quizId, answers) => {
+    if (!isId(quizId)) throw ApiError.badRequest('Invalid quiz id.');
+    const attempt = await QuizAttempt.findOne({ quiz: quizId, student: userId });
+    if (!attempt) throw ApiError.notFound('Active attempt not found. Please start the quiz first.');
+    if (attempt.endTime) throw ApiError.badRequest('Quiz has already been submitted.');
+
+    const quiz = await Quiz.findById(quizId);
+    if (!quiz) throw ApiError.notFound('Quiz not found.');
+
+    // Enforce server-authoritative deadline with a short network grace window.
     const now = Date.now();
-    const elapsedTimeMin = (now - attempt.startTime.getTime()) / 60000;
-    if (elapsedTimeMin > quiz.timeLimitMinutes + 2) {
-        attempt.endTime = now;
-        await attempt.save();
-        throw ApiError.badRequest('Time limit exceeded. Your previous answers have been submitted automatically.');
+    const deadline = attempt.startTime.getTime() + quiz.timeLimitMinutes * 60000;
+    const isExpired = now > deadline + SUBMIT_GRACE_MS;
+
+    let recordedAnswers = {};
+    if (isExpired) {
+        // Never accept newly-posted answers after deadline + grace; score what was already saved.
+        const saved = attempt.answers instanceof Map ? Object.fromEntries(attempt.answers) : (attempt.answers || {});
+        for (const q of quiz.questions) {
+            const orig = saved[q._id.toString()];
+            if (Number.isInteger(orig) && orig >= 0 && orig < q.options.length) {
+                recordedAnswers[q._id.toString()] = orig;
+            }
+        }
+    } else {
+        recordedAnswers = mapSubmittedAnswers(quiz, attempt, answers);
     }
 
-    // Calculate score
     let score = 0;
-    const recordedAnswers = {};
-
-    // answers: { questionId: selectedIndex } where the index is the position the student SAW.
-    // Convert back to the original option index so scoring/reports stay in quiz order.
-    const submitted = answers && typeof answers === 'object' ? answers : {};
-    for (const q of quiz.questions) {
-        const shown = submitted[q._id.toString()];
-        if (!Number.isInteger(shown) || shown < 0 || shown >= q.options.length) continue;
-        const p = getOptionOrder(attempt, q);
-        recordedAnswers[q._id.toString()] = p ? p[shown] : shown;
-    }
-
     for (const q of quiz.questions) {
         const answerVal = recordedAnswers[q._id.toString()];
         if (answerVal !== undefined && answerVal === q.correctOptionIndex) {
@@ -188,11 +268,15 @@ const submitQuiz = async (userId, quizId, answers) => {
         }
     }
 
-    attempt.answers = recordedAnswers;
-    attempt.score = score;
-    attempt.endTime = now;
-
-    await attempt.save();
+    const finalEndTime = new Date(isExpired ? Math.min(now, deadline) : now);
+    const finalized = await QuizAttempt.findOneAndUpdate(
+        { _id: attempt._id, endTime: null },
+        { $set: { answers: recordedAnswers, score, endTime: finalEndTime } },
+        { new: true }
+    );
+    if (!finalized) {
+        throw ApiError.badRequest('Quiz has already been submitted.');
+    }
 
     const totalQuestions = quiz.questions.length;
     const percentage = totalQuestions ? Math.round((score / totalQuestions) * 100) : 0;
@@ -212,15 +296,20 @@ const submitQuiz = async (userId, quizId, answers) => {
         console.error('[Quiz] Post-submit notify failed:', e.message);
     }
     // Weak-topic practice nudge (at most once per topic; never fails the submission).
-    await require('./topicInsightsService').nudgeWeakTopics(userId, quiz.course);
+    try {
+        await require('./topicInsightsService').nudgeWeakTopics(userId, quiz.course);
+    } catch (e) {
+        console.error('[Quiz] Weak-topic nudge failed:', e.message);
+    }
 
     return {
         score,
         totalQuestions,
         percentage,
-        attemptId: attempt._id,
-        submittedAt: attempt.endTime,
-        timeTakenSeconds: Math.round((attempt.endTime - attempt.startTime.getTime()) / 1000),
+        expired: isExpired,
+        attemptId: finalized._id,
+        submittedAt: finalized.endTime,
+        timeTakenSeconds: Math.max(0, Math.round((finalized.endTime.getTime() - finalized.startTime.getTime()) / 1000)),
         questions: buildQuestionResults(quiz, recordedAnswers),
     };
 };
@@ -240,11 +329,12 @@ const getMyAttempts = async (userId) => {
  * Get all attempts for a specific quiz (faculty view).
  * Quiz.faculty = User._id — compare directly.
  */
-const getQuizAttemptsForFaculty = async (userId, quizId) => {
+const getQuizAttemptsForFaculty = async (userId, quizId, userRole = 'faculty') => {
+    if (!isId(quizId)) throw ApiError.badRequest('Invalid quiz id.');
     const quiz = await Quiz.findById(quizId);
     if (!quiz) throw ApiError.notFound('Quiz not found.');
-    // Quiz.faculty = User._id — direct comparison
-    if (quiz.faculty.toString() !== userId.toString()) {
+    // Quiz.faculty = User._id — direct comparison; admins may inspect any quiz report.
+    if (userRole !== 'admin' && quiz.faculty.toString() !== userId.toString()) {
         throw ApiError.forbidden('Unauthorized to view this quiz.');
     }
 
@@ -257,8 +347,8 @@ const getQuizAttemptsForFaculty = async (userId, quizId) => {
  * Full class report for the quiz owner: quiz info, every attempt, enrolled students who have
  * not attempted, and summary statistics.
  */
-const getQuizReportForFaculty = async (userId, quizId) => {
-    const attempts = await getQuizAttemptsForFaculty(userId, quizId); // ownership check inside
+const getQuizReportForFaculty = async (userId, quizId, userRole = 'faculty') => {
+    const attempts = await getQuizAttemptsForFaculty(userId, quizId, userRole); // ownership check inside
     const quiz = await Quiz.findById(quizId).select('title course isActive timeLimitMinutes questions createdAt').lean();
     const course = await Course.findById(quiz.course).select('title code').lean();
     const enrolledIds = await Enrollment.distinct('student', { course: quiz.course, status: 'enrolled' });
@@ -298,9 +388,10 @@ const getQuizReportForFaculty = async (userId, quizId) => {
 
 module.exports = {
     startQuiz,
+    saveAnswers,
     submitQuiz,
     getMyAttempts,
     getQuizAttemptsForFaculty,
     getQuizReportForFaculty,
-    _test: { buildQuestionResults, sanitizeAttemptForStudent, buildShuffle, buildStudentQuiz, POSITIONAL_OPTION },
+    _test: { buildQuestionResults, sanitizeAttemptForStudent, buildShuffle, buildStudentQuiz, toShownAnswers, mapSubmittedAnswers, POSITIONAL_OPTION },
 };

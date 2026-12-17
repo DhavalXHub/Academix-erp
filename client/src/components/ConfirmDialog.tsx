@@ -33,24 +33,36 @@ const TONE_ICON: Record<string, string> = { danger: '⚠️', success: '✅', pr
 
 export const ConfirmDialogHost: React.FC = () => {
     const [current, setCurrent] = useState<Pending | null>(null);
+    const activeRef = useRef<Pending | null>(null);
     const queue = useRef<Pending[]>([]);
     const dialogRef = useRef<HTMLDivElement>(null);
     const returnFocus = useRef<HTMLElement | null>(null);
 
-    useEffect(() => {
-        enqueue = (p) => {
-            if (current || queue.current.length) queue.current.push(p);
-            else { returnFocus.current = document.activeElement as HTMLElement; setCurrent(p); }
-        };
-        return () => { enqueue = null; };
-    }, [current]);
-
-    const close = (ok: boolean) => {
-        current?.resolve(ok);
+    const close = useRef<(ok: boolean) => void>(() => {});
+    close.current = (ok: boolean) => {
+        const prev = activeRef.current;
+        if (!prev) return;
         const next = queue.current.shift() || null;
+        activeRef.current = next;
         setCurrent(next);
         if (!next) window.setTimeout(() => returnFocus.current?.focus?.(), 0);
+        // Resolve after activeRef/queue advance so sequential `await confirmDialog(...)` calls never deadlock.
+        prev.resolve(ok);
     };
+
+    // Mount once so `enqueue` never captures a stale `current` closure or unregisters between dialogs.
+    useEffect(() => {
+        enqueue = (p) => {
+            if (activeRef.current || queue.current.length) {
+                queue.current.push(p);
+                return;
+            }
+            returnFocus.current = document.activeElement as HTMLElement | null;
+            activeRef.current = p;
+            setCurrent(p);
+        };
+        return () => { enqueue = null; };
+    }, []);
 
     useEffect(() => {
         if (!current) return;
@@ -58,7 +70,7 @@ export const ConfirmDialogHost: React.FC = () => {
         const sel = current.tone === 'danger' || !current.tone ? '[data-cancel]' : '[data-confirm]';
         dialogRef.current?.querySelector<HTMLButtonElement>(sel)?.focus();
         const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') { e.preventDefault(); close(false); }
+            if (e.key === 'Escape') { e.preventDefault(); close.current(false); }
             if (e.key === 'Tab' && dialogRef.current) {
                 const items = Array.from(dialogRef.current.querySelectorAll<HTMLButtonElement>('button'));
                 const i = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -68,12 +80,12 @@ export const ConfirmDialogHost: React.FC = () => {
         };
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
-    }, [current]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [current]);
 
     if (!current) return null;
     const tone = current.tone || 'danger';
     return (
-        <div style={s.overlay} onClick={() => close(false)}>
+        <div style={s.overlay} onClick={() => close.current(false)}>
             <div
                 ref={dialogRef} role="alertdialog" aria-modal="true"
                 aria-labelledby="confirm-title" aria-describedby={current.message ? 'confirm-msg' : undefined}
@@ -83,10 +95,10 @@ export const ConfirmDialogHost: React.FC = () => {
                 <h2 id="confirm-title" style={s.title}>{current.title}</h2>
                 {current.message && <p id="confirm-msg" style={s.msg}>{current.message}</p>}
                 <div style={s.actions}>
-                    <button type="button" data-cancel style={s.cancel} onClick={() => close(false)}>
+                    <button type="button" data-cancel style={s.cancel} onClick={() => close.current(false)}>
                         {current.cancelLabel || 'Cancel'}
                     </button>
-                    <button type="button" data-confirm style={{ ...s.confirm, background: TONE_BG[tone] }} onClick={() => close(true)}>
+                    <button type="button" data-confirm style={{ ...s.confirm, background: TONE_BG[tone] }} onClick={() => close.current(true)}>
                         {current.confirmLabel || 'Confirm'}
                     </button>
                 </div>

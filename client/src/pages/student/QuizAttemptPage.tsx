@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { startQuiz, submitQuiz, Quiz, QuizAttempt, QuizSubmitResult } from '@/services/quizService';
+import { saveQuizAnswers, startQuiz, submitQuiz, Quiz, QuizAttempt, QuizSubmitResult } from '@/services/quizService';
 import QuizResultSummary from '@/components/QuizResultSummary';
 import { getAiStatus } from '@/services/aiService';
 import QuizRunner from '@/components/QuizRunner';
@@ -46,6 +46,11 @@ const QuizAttemptPage: React.FC = () => {
         initAttempt();
     }, [accessToken, id]);
 
+    const handleSaveProgress = async (answers: Record<string, number>) => {
+        if (!accessToken || !id) return;
+        await saveQuizAnswers(accessToken, id, answers);
+    };
+
     const handleFinalSubmit = async (answers: Record<string, number>) => {
         if (!accessToken || !id) return;
         try {
@@ -53,14 +58,24 @@ const QuizAttemptPage: React.FC = () => {
             setResult(res); // instant result screen
             window.scrollTo(0, 0);
         } catch (e: any) {
-            alert(e.message || 'Error occurred while submitting.');
-            navigate('/student/quizzes');
+            const msg = String(e?.message || 'Error occurred while submitting.');
+            if (/already been submitted|already completed/i.test(msg)) {
+                navigate('/student/quizzes', { state: { tab: 'history' } });
+                return;
+            }
+            // Rethrow so QuizRunner keeps answers on screen and lets the student retry.
+            throw e;
         }
     };
 
     if (result && quiz) {
         return (
             <div style={{ position: 'fixed', inset: 0, background: 'var(--page-bg)', overflowY: 'auto', padding: '40px 16px', zIndex: 9999 }}>
+                {result.expired && (
+                    <div role="status" style={{ maxWidth: 820, margin: '0 auto 14px', padding: '10px 14px', borderRadius: 10, background: '#fef3c7', color: '#92400e', fontSize: 13, fontWeight: 600 }}>
+                        Time limit reached — your previously saved answers were submitted and scored automatically.
+                    </div>
+                )}
                 <QuizResultSummary
                     title={quiz.title}
                     score={result.score}
@@ -87,7 +102,7 @@ const QuizAttemptPage: React.FC = () => {
                 <p style={{ color: 'var(--text-muted)', marginBottom: 24 }}>{error}</p>
                 <button 
                     onClick={() => navigate('/student/quizzes')}
-                    style={{ padding: '10px 20px', background: 'var(--primary)', color:'var(--card-bg)', border: 'none', borderRadius: 8, cursor: 'pointer' }}
+                    style={{ padding: '10px 20px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}
                 >
                     Return to Dashboard
                 </button>
@@ -114,7 +129,8 @@ const QuizAttemptPage: React.FC = () => {
             <QuizRunner 
                 quiz={quiz} 
                 attempt={attempt} 
-                onSubmit={handleFinalSubmit} 
+                onSubmit={handleFinalSubmit}
+                onSaveProgress={handleSaveProgress}
             />
         </div>
     );

@@ -64,6 +64,7 @@ export interface QuizSubmitResult {
     score: number;
     totalQuestions: number;
     percentage: number;
+    expired?: boolean;
     attemptId: string;
     submittedAt: string;
     timeTakenSeconds: number;
@@ -80,6 +81,9 @@ export interface QuizReport {
     };
     questionStats: { number: number; text: string; answered: number; correct: number; correctRate: number }[];
 }
+
+export const saveQuizAnswers = (token: string, quizId: string, answers: Record<string, number>): Promise<{ savedAt: string; savedCount: number }> =>
+    api.patch(`/attempts/${quizId}/answers`, { answers }, token);
 
 export const submitQuiz = (token: string, quizId: string, answers: Record<string, number>): Promise<QuizSubmitResult> =>
     api.post(`/attempts/${quizId}/submit`, { answers }, token);

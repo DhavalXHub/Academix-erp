@@ -120,7 +120,7 @@ export const createAiDraftFromFile = async (token: string, input: Omit<CreateDra
     const fd = new FormData();
     Object.entries(input).forEach(([k, v]) => fd.append(k, String(v)));
     fd.append('file', file);
-    const res = await client.post('/ai/drafts', fd, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await client.post('/ai/drafts', fd, { headers: { Authorization: `Bearer ${token}` }, timeout: 120000 });
     return res.data.data as { draft: AiDraft };
 };
 
@@ -133,12 +133,12 @@ export const saveAiDraftQuestions = (token: string, id: string, questions: AiDra
     api.put<{ draft: AiDraft }>(`/ai/drafts/${id}/questions`, { questions } as unknown as Record<string, unknown>, token);
 
 export const regenerateAiQuestion = (token: string, id: string, questionId: string) =>
-    api.post<{ draft: AiDraft }>(`/ai/drafts/${id}/questions/${questionId}/regenerate`, {}, token);
+    api.post<{ draft: AiDraft }>(`/ai/drafts/${id}/questions/${questionId}/regenerate`, {}, token, 120000);
 
 export const approveAiDraft = (
     token: string, id: string,
     body: { title: string; description: string; timeLimitMinutes: number; confirmReviewed: boolean; publish?: boolean }
-) => api.post<{ quiz: { _id: string; title: string; isActive: boolean } }>(`/ai/drafts/${id}/approve`, body, token);
+) => api.post<{ quiz: { _id: string; title: string; isActive: boolean } }>(`/ai/drafts/${id}/approve`, body, token, 60000);
 
 export const discardAiDraft = (token: string, id: string) => api.delete(`/ai/drafts/${id}`, token);
 
@@ -146,4 +146,4 @@ export const cancelAiDraft = (token: string, id: string) =>
     api.post<{ draft: AiDraft }>(`/ai/drafts/${id}/cancel`, {}, token);
 
 export const askAiTutor = (token: string, courseId: string, question: string, materialId?: string) =>
-    api.post<TutorAnswer>('/ai/tutor/ask', { courseId, question, ...(materialId ? { materialId } : {}) }, token);
+    api.post<TutorAnswer>('/ai/tutor/ask', { courseId, question, ...(materialId ? { materialId } : {}) }, token, 120000);

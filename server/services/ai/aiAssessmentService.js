@@ -558,20 +558,39 @@ const approveDraft = async (userId, draftId, body) => {
         throw ApiError.badRequest('Time limit must be between 1 and 300 minutes.');
     }
 
+    const Quiz = require('../../models/Quiz');
+    const linkExistingQuiz = async (claimedDraft, existingQuiz) => {
+        claimedDraft.quiz = existingQuiz._id;
+        await claimedDraft.save();
+        return { draft: claimedDraft, quiz: existingQuiz };
+    };
+
     // Atomically claim the draft so a double-click cannot create two quizzes.
     const claimed = await AIQuizDraft.findOneAndUpdate(
         { _id: draft._id, status: 'ready' },
         { $set: { status: 'approved', approvedAt: new Date() } },
         { new: true }
     );
-    if (!claimed) throw ApiError.conflict('This draft was already approved.');
+    if (!claimed) {
+        // Recover idempotently if an earlier attempt created the quiz and timed out before returning.
+        const existing = await Quiz.findOne({ sourceDraft: draft._id });
+        if (existing) {
+            const current = await AIQuizDraft.findById(draft._id);
+            if (current && !current.quiz) return linkExistingQuiz(current, existing);
+            return { draft: current || draft, quiz: existing };
+        }
+        throw ApiError.conflict('This draft was already approved.');
+    }
 
     try {
-        const quiz = await quizService.createQuiz(userId, {
+        // Guard against retry after a partial failure where quiz creation succeeded before draft linking failed.
+        const existing = await Quiz.findOne({ sourceDraft: draft._id });
+        const quiz = existing || await quizService.createQuiz(userId, {
             courseId: draft.course.toString(),
             title,
             description: String(body?.description || '').trim().slice(0, 1000),
             timeLimitMinutes,
+            sourceDraft: draft._id,
             // Publishing is the faculty's explicit choice in the approval step (publish: true); otherwise a draft.
             isActive: body?.publish === true,
             questions: draft.questions.map(mapper.toAcademixQuestion),
@@ -579,15 +598,26 @@ const approveDraft = async (userId, draftId, body) => {
         claimed.quiz = quiz._id;
         await claimed.save();
         // Approved questions become reusable bank items. Never blocks approval.
-        try {
-            await require('../questionBankService').addQuestions(userId, draft.course, draft.questions, {
-                origin: 'ai', sourceDraft: draft._id, difficulty: draft.params?.difficulty,
-            });
-        } catch (e) {
-            console.error('[AI] question bank add failed:', e.message);
+        if (!existing) {
+            try {
+                await require('../questionBankService').addQuestions(userId, draft.course, draft.questions, {
+                    origin: 'ai', sourceDraft: draft._id, difficulty: draft.params?.difficulty,
+                });
+            } catch (e) {
+                console.error('[AI] question bank add failed:', e.message);
+            }
         }
         return { draft: claimed, quiz };
     } catch (err) {
+        const existing = await Quiz.findOne({ sourceDraft: draft._id }).catch(() => null);
+        if (existing) {
+            if (err?.code === 11000) {
+                return linkExistingQuiz(claimed, existing);
+            }
+            // Keep draft linked to prevent duplicate quiz creation on retry; retry will return it idempotently.
+            await AIQuizDraft.updateOne({ _id: draft._id }, { $set: { quiz: existing._id } }).catch(() => {});
+            throw err;
+        }
         await AIQuizDraft.updateOne({ _id: draft._id }, { $set: { status: 'ready', approvedAt: null } });
         throw err;
     }

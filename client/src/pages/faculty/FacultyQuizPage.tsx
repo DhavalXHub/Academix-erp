@@ -3,12 +3,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchTeachingCourses, Course } from '@/services/courseService';
 import { fetchQuizzes, deleteQuiz, createQuiz, updateQuiz, Quiz } from '@/services/quizService';
 import QuizBuilder from '@/components/QuizBuilder';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { confirmDialog } from '@/components/ConfirmDialog';
 
 const FacultyQuizPage: React.FC = () => {
     const { accessToken } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
     
     const [courses, setCourses] = useState<Course[]>([]);
     const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -22,8 +23,15 @@ const FacultyQuizPage: React.FC = () => {
 
     useEffect(() => {
         if (!accessToken) return;
-        fetchTeachingCourses(accessToken).then(res => setCourses(res.courses));
+        fetchTeachingCourses(accessToken).then(res => setCourses(res.courses)).catch(() => {});
     }, [accessToken]);
+
+    useEffect(() => {
+        const courseParam = new URLSearchParams(location.search).get('course');
+        if (!courseParam || !courses.length) return;
+        const matched = courses.find(c => c._id === courseParam);
+        if (matched) setSelectedCourse(matched);
+    }, [location.search, courses]);
 
     useEffect(() => {
         if (!accessToken || !selectedCourse) return;
@@ -105,8 +113,9 @@ const FacultyQuizPage: React.FC = () => {
             </div>
             
             <div style={{ marginBottom: 32 }}>
-                <label style={styles.label}>Select Course</label>
+                <label htmlFor="faculty-quiz-course" style={styles.label}>Select Course</label>
                 <select
+                    id="faculty-quiz-course"
                     style={styles.select}
                     value={selectedCourse?._id || ''}
                     onChange={e => {
@@ -183,9 +192,9 @@ const styles: Record<string, React.CSSProperties> = {
     title: { fontSize: 26, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     label: { display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-main)', marginBottom: 8 },
-    select: { padding: '10px 14px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 15, background:'var(--card-bg)', width: '100%', maxWidth: 400 },
+    select: { padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border-color)', fontSize: 15, background: 'var(--card-bg)', color: 'var(--text-main)', width: '100%', maxWidth: 400 },
     
-    createBtn: { padding: '10px 16px', background: 'var(--primary)', color:'var(--card-bg)', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    createBtn: { padding: '10px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
     
     empty: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 12, border: '1px dashed #d1d5db' },
     grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: '1.5rem' },
