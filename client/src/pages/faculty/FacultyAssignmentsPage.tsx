@@ -5,13 +5,22 @@ import type { Course } from '@/services/courseService';
 import {
     createAssignment, updateAssignment, deleteAssignment,
     fetchAssignments, fetchSubmissions, gradeSubmission,
-    type Assignment, type Submission,
-} from '@/services/lmsService';
+    type Assignment, type Submission, ASSIGNMENT_CATEGORY_LABEL, type AssignmentCategory } from '@/services/lmsService';
 import { confirmDialog } from '@/components/ConfirmDialog';
 
 type ModalMode = 'create' | 'edit';
 
-const emptyForm = { title: '', description: '', dueDate: '', maxMarks: 10, attachmentUrl: '' };
+const emptyForm = { title: '', description: '', dueDate: '', maxMarks: 10, attachmentUrl: '', category: 'assignment' as AssignmentCategory };
+
+/** ISO date → value for <input type="datetime-local"> in the browser's timezone. */
+const toLocalInput = (iso?: string) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+/** Default deadline: 7 days from now at 11:59 PM local time. */
+const defaultDue = () => { const d = new Date(Date.now() + 7 * 86400000); d.setHours(23, 59, 0, 0); return toLocalInput(d.toISOString()); };
 
 const FacultyAssignmentsPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -79,19 +88,24 @@ const FacultyAssignmentsPage: React.FC = () => {
         finally { setIsLoadingSubmissions(false); }
     };
 
-    const openCreate = () => setModal({ open: true, mode: 'create', data: emptyForm });
+    const openCreate = () => setModal({ open: true, mode: 'create', data: { ...emptyForm, dueDate: defaultDue() } });
     const openEdit = (a: Assignment) => setModal({
         open: true, mode: 'edit', editId: a._id,
         data: {
             title: a.title, description: a.description || '',
-            dueDate: a.dueDate?.slice(0, 10) || '',
+            dueDate: toLocalInput(a.dueDate),
             maxMarks: a.maxMarks, attachmentUrl: (a as any).attachmentUrl || '',
+            category: (a.category || 'assignment') as AssignmentCategory,
         },
     });
 
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!accessToken || !selectedCourse) return;
+        if (modal.mode === 'create' && new Date(modal.data.dueDate).getTime() <= Date.now()) {
+            showToast('The deadline must be in the future.', false);
+            return;
+        }
         setIsSubmitting(true);
         try {
             if (modal.mode === 'create') {
@@ -99,17 +113,19 @@ const FacultyAssignmentsPage: React.FC = () => {
                     courseId: selectedCourse._id,
                     title: modal.data.title,
                     description: modal.data.description,
-                    dueDate: modal.data.dueDate,
+                    dueDate: new Date(modal.data.dueDate).toISOString(), // local time → absolute instant
                     maxMarks: Number(modal.data.maxMarks),
                     attachmentUrl: modal.data.attachmentUrl || undefined,
+                    category: modal.data.category,
                 });
                 showToast('✅ Assignment created! Students have been notified.');
             } else if (modal.editId) {
                 await updateAssignment(accessToken, modal.editId, {
                     title: modal.data.title,
                     description: modal.data.description,
-                    dueDate: modal.data.dueDate,
+                    dueDate: new Date(modal.data.dueDate).toISOString(),
                     maxMarks: Number(modal.data.maxMarks),
+                    category: modal.data.category,
                 });
                 showToast('✅ Assignment updated! Students have been notified.');
             }
@@ -199,7 +215,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                                                 {a.description && <div style={s.aMeta}>{a.description}</div>}
                                                 <div style={s.aMeta}>
                                                     <span style={{ color: over ? '#ef4444' : '#64748b' }}>
-                                                        {over ? '⚠ Overdue' : '📅 Due'}: {new Date(a.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                        {over ? '⚠ Overdue' : '📅 Due'}: {new Date(a.dueDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
                                                     </span>
                                                     &nbsp;•&nbsp; Max: {a.maxMarks} marks
                                                 </div>
@@ -302,12 +318,19 @@ const FacultyAssignmentsPage: React.FC = () => {
                             <textarea style={{ ...s.input, minHeight: 80, resize: 'vertical' }} placeholder="Instructions / Description"
                                 value={modal.data.description}
                                 onChange={e => setModal(m => ({ ...m, data: { ...m.data, description: e.target.value } }))} />
+                            <div>
+                                <label htmlFor="asg-category" style={{ ...s.label, marginBottom: 4, display: 'block' }}>Type of task</label>
+                                <select id="asg-category" style={s.input} value={modal.data.category}
+                                    onChange={e => setModal(m => ({ ...m, data: { ...m.data, category: e.target.value as AssignmentCategory } }))}>
+                                    {(Object.keys(ASSIGNMENT_CATEGORY_LABEL) as AssignmentCategory[]).map(k => <option key={k} value={k}>{ASSIGNMENT_CATEGORY_LABEL[k]}</option>)}
+                                </select>
+                            </div>
                             <input style={s.input} placeholder="Attachment URL (optional)" value={modal.data.attachmentUrl}
                                 onChange={e => setModal(m => ({ ...m, data: { ...m.data, attachmentUrl: e.target.value } }))} />
                             <div style={{ display: 'flex', gap: 10 }}>
                                 <div style={{ flex: 1 }}>
-                                    <label style={{ ...s.label, marginBottom: 4, display: 'block' }}>Due Date *</label>
-                                    <input style={s.input} required type="date" value={modal.data.dueDate}
+                                    <label htmlFor="asg-due" style={{ ...s.label, marginBottom: 4, display: 'block' }}>Deadline (date &amp; time) *</label>
+                                    <input id="asg-due" style={s.input} required type="datetime-local" value={modal.data.dueDate}
                                         onChange={e => setModal(m => ({ ...m, data: { ...m.data, dueDate: e.target.value } }))} />
                                 </div>
                                 <div style={{ width: 120 }}>
@@ -322,6 +345,9 @@ const FacultyAssignmentsPage: React.FC = () => {
                                     {isSubmitting ? 'Saving…' : modal.mode === 'create' ? 'Create & Notify Students' : 'Save Changes'}
                                 </button>
                             </div>
+                            <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+                                Students are notified now and reminded automatically before the deadline (they can choose their own reminder times). Students who have submitted are not reminded.
+                            </p>
                         </form>
                     </div>
                 </div>

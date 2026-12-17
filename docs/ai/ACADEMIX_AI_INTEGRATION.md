@@ -98,6 +98,16 @@ Small sample — indicative only, not a benchmark.
 
 Notes on honesty: "evidence" is the quote GenQuiz attaches; Academix shows it so faculty can verify, it is **not** proof of correctness. Retrieval is **lexical BM25 + MMR**, not dense/hybrid RAG. `verification_status: source_only` means GenQuiz's automated verifier did not independently confirm the answer.
 
+## Deadline reminders
+
+Assignments, lab work and other tasks get reminders until the student submits:
+
+- Default: 2 days, 24 h, 3 h and 1 h before the deadline (`REMINDER_DEFAULT_OFFSETS=2880,1440,180,60`, minutes).
+- Students choose their own times per task on the Assignments page (e.g. "2 days, 2 hrs and 30 min before"), revert to defaults, or turn them off.
+- Delivered as a bell notification, a live pop-up and (if allowed) a browser desktop notification. Not by email or SMS.
+- Env: `REMINDER_DEFAULT_OFFSETS`, `APP_TIMEZONE` (default `Asia/Kolkata`).
+- Test: `node tests/e2e/reminders.e2e.js` (uses and drops its own `academix_reminder_test` database).
+
 ## Known limitations
 
 - **Groq free-tier rate limits**: after several generations in a minute, calls slow to ~45–50 s (the GenQuiz client retries up to 4× and the SDK honours `retry-after`). Not a failure, but visible latency.
@@ -106,6 +116,8 @@ Notes on honesty: "evidence" is the quote GenQuiz attaches; Academix shows it so
 - Only text PDFs (no OCR), only MCQs are imported (True/False & Short Answer are dropped because the Academix quiz schema is MCQ-only).
 - Duplicate detection is lexical; semantic duplicates need faculty review.
 - Tutor is single-turn (no conversation memory) and limited to the 5 most recent/pinned PDFs per course.
+- Reminders are in-app only (no email/SMS/push). The scheduler lives in the Express process: run one API instance, or move it to a queue before scaling out.
+- Students never see the correct answers after a quiz (by design, so answers do not spread to classmates who have not attempted); they see which of their answers were right or wrong.
 - Background jobs run in the Express process (no queue): a restart marks in-flight jobs as failed; acceptable for single-instance deployments.
 - Pre-existing: Express's CORS list does not include its own origin, so the built client served from `:5000` cannot log in unless `CLIENT_ORIGIN` includes it (normal dev uses Vite on `:5173`). Not changed.
 - GenQuiz README credits the `rank-bm25` package; BM25 is actually implemented in `pdf_processor.calculate_bm25_scores` (package not installed). README left untouched because it has uncommitted user edits.

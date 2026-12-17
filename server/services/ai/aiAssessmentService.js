@@ -83,6 +83,7 @@ const getStatus = async () => {
         tutorEnabled: cfg.tutorEnabled,
         allowCloud: cfg.allowCloud,
         maxQuestions: cfg.maxQuestions,
+        maxPdfMb: Math.round(cfg.maxPdfBytes / (1024 * 1024)),
         serviceOnline: false,
         providers: [],
     };
@@ -417,7 +418,8 @@ const approveDraft = async (userId, draftId, body) => {
             title,
             description: String(body?.description || '').trim().slice(0, 1000),
             timeLimitMinutes,
-            isActive: false, // never auto-publish: faculty publishes from the Quizzes page
+            // Publishing is the faculty's explicit choice in the approval step (publish: true); otherwise a draft.
+            isActive: body?.publish === true,
             questions: draft.questions.map(mapper.toAcademixQuestion),
         });
         claimed.quiz = quiz._id;

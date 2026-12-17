@@ -1,7 +1,7 @@
 const attemptService = require('../services/attemptService');
 
 const ok = (res, code, data, msg = 'Success') => res.status(code).json({ success: true, message: msg, data, error: null });
-const err = (res, e) => res.status(e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
+const err = (res, e) => res.status(e.statusCode || e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
 
 const startQuiz = async (req, res) => {
     try {
@@ -30,8 +30,9 @@ const getMyAttempts = async (req, res) => {
 
 const getQuizAttemptsForFaculty = async (req, res) => {
     try {
-        const attempts = await attemptService.getQuizAttemptsForFaculty(req.user.id, req.params.quizId);
-        return ok(res, 200, { attempts });
+        // Backward compatible: `attempts` as before, plus quiz info, roster and statistics.
+        const report = await attemptService.getQuizReportForFaculty(req.user.id, req.params.quizId);
+        return ok(res, 200, report);
     } catch (e) { return err(res, e); }
 };
 

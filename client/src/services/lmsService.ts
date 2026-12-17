@@ -23,6 +23,11 @@ export interface CourseMaterial {
     createdAt: string;
 }
 
+export type AssignmentCategory = 'assignment' | 'lab' | 'project' | 'homework' | 'presentation' | 'other';
+export const ASSIGNMENT_CATEGORY_LABEL: Record<AssignmentCategory, string> = {
+    assignment: 'Assignment', lab: 'Lab work', project: 'Project', homework: 'Homework', presentation: 'Presentation', other: 'Other task',
+};
+
 export interface Assignment {
     _id: string;
     course: string | Course;
@@ -32,6 +37,7 @@ export interface Assignment {
     dueDate: string;
     maxMarks: number;
     attachmentUrl?: string;
+    category?: AssignmentCategory;
     createdAt: string;
 }
 

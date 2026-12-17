@@ -5,6 +5,21 @@ const Enrollment = require('../models/Enrollment');
 const { notifyCourseStudents } = require('./notificationService');
 const ApiError = require('../utils/ApiError');
 
+/** Notify every enrolled student that a quiz is open (they are the only ones who can take it). */
+const notifyQuizPublished = async (quiz, course) => {
+    try {
+        const c = course || await Course.findById(quiz.course).select('title code').lean();
+        const where = c ? ` in ${c.code ? `${c.code} — ` : ''}${c.title || ''}` : '';
+        await notifyCourseStudents(
+            quiz.course.toString(), 'quiz_created',
+            `📝 New quiz${where}: "${quiz.title}" (${quiz.questions.length} questions, ${quiz.timeLimitMinutes} min). Open Quizzes to attempt it.`,
+            '/student/quizzes', { enrolledOnly: true }
+        );
+    } catch (e) {
+        console.error('[Quiz] Publish notification failed:', e.message); // never block publishing
+    }
+};
+
 /**
  * Get quizzes for a course (role-aware).
  * All refs are now User._id — no Student/Faculty profile lookups needed.
@@ -51,7 +66,7 @@ const createQuiz = async (userId, data) => {
     });
 
     if (quiz.isActive) {
-        await notifyCourseStudents(data.courseId, 'quiz_created', `New Quiz Available: ${quiz.title}`, `/student/quizzes`);
+        await notifyQuizPublished(quiz, course);
     }
 
     return quiz;
@@ -79,7 +94,7 @@ const updateQuiz = async (userId, quizId, data) => {
     if (data.timeLimitMinutes) quiz.timeLimitMinutes = data.timeLimitMinutes;
     if (data.isActive !== undefined) {
         if (!quiz.isActive && data.isActive) {
-            await notifyCourseStudents(quiz.course.toString(), 'quiz_created', `New Quiz Available: ${quiz.title}`, `/student/quizzes`);
+            await notifyQuizPublished(quiz);
         }
         quiz.isActive = data.isActive;
     }

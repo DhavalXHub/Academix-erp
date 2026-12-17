@@ -153,6 +153,7 @@ app.use('/api/v1/ai', require('./routes/aiRoutes'));
 app.use('/api/v1/results', require('./routes/resultRoutes'));
 app.use('/api/v1/messages', require('./routes/messageRoutes'));
 app.use('/api/v1/notifications', require('./routes/notificationRoutes'));
+app.use('/api/v1/reminders', require('./routes/reminderRoutes'));
 app.use('/api/v1/faculty', require('./routes/facultyRoutes'));
 app.use('/api/v1/announcements', require('./routes/announcementsRoutes'));
 app.use('/api/v1/course-announcements', require('./routes/courseAnnouncementRoutes'));
@@ -213,14 +214,7 @@ server.listen(PORT, () => {
     console.log(`🚀 Academix API & Socket Server running at http://localhost:${PORT}`);
     console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);
 
-    // Start assignment deadline reminder scheduler (checks every 5 minutes)
-    setInterval(async () => {
-        try {
-            const { sendDeadlineReminders } = require('./services/notificationService');
-            await sendDeadlineReminders(24);
-            await sendDeadlineReminders(1);
-        } catch (err) {
-            console.error('[DeadlineReminder Scheduler] Error:', err.message);
-        }
-    }, 5 * 60 * 1000);
+    // Assignment deadline reminders: personal schedules + defaults, checked every minute.
+    // (Replaces the old fixed 24h/1h reminders, which also reached students who had already submitted.)
+    require('./services/reminderService').startReminderScheduler();
 });

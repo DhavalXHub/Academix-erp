@@ -6,6 +6,7 @@ import { SocketProvider } from '@/contexts/SocketContext';
 // Layouts & Protection
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { ConfirmDialogHost } from '@/components/ConfirmDialog';
+import NotificationToaster from '@/components/NotificationToaster';
 import StudentLayout from '@/components/layouts/StudentLayout';
 import FacultyLayout from '@/components/layouts/FacultyLayout';
 import AdminLayout from '@/components/layouts/AdminLayout';
@@ -161,6 +162,7 @@ const App: React.FC = () => {
                 </Routes>
                 </Suspense>
                 <ConfirmDialogHost />
+                <NotificationToaster />
                 </SocketProvider>
             </AuthProvider>
         </BrowserRouter>

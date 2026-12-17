@@ -1,6 +1,6 @@
 # AI_IMPLEMENTATION_PROGRESS — Academix AI
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-17 (ERP workflow + reminders)_
 
 ## Status
 
@@ -14,7 +14,9 @@ _Last updated: 2026-12-17_
 | AI Academic Tutor (BM25 retrieval, citations, refusal) | P1 | Done, behind `AI_TUTOR_ENABLED` (default **off**) |
 | AI evaluation (small set) | P1 | Done — `docs/ai/eval_results.json` |
 | UI fixes found along the way | P1 | Duplicate courses in student course pickers, top-bar "Ai/Qr" casing, quiz-load error state, responsive quiz grid |
-| App-wide UI/UX sweep, Lighthouse, screenshots | P1/P2 | **Not done** |
+| App-wide UI/UX sweep, Lighthouse, screenshots | P1/P2 | Done (commit `080448f`) |
+| ERP workflow: PDF upload → generate → approve & publish → live student notification → instant result → live faculty report | P0 | Done, verified in browser + API E2E (30/30) |
+| Deadline reminders: default schedule + per-student custom schedule, skipped once submitted | P0 | Done, verified in browser + `tests/e2e/reminders.e2e.js` (19/19) |
 
 ## Original state (recorded before changes)
 
@@ -70,11 +72,32 @@ $env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWor
 - Accessibility: global `:focus-visible` outline (33 files set `outline: none`); `prefers-reduced-motion`; quiz options are now a keyboard-operable `radiogroup` (arrows/Space/Enter); landing page contrast fixes (muted text, footer).
 - Bugs fixed: QuizRunner timer crashed (TDZ) when resuming an expired attempt → blank page, and auto-submit sent stale answers (closure) → now uses a ref; TopBar showed raw Mongo ids as page titles; student quiz page silently swallowed load errors.
 
+## ERP workflow + deadline reminders (2026-12-17)
+
+**Flaws found and fixed**
+- AI Studio had no PDF upload in the UI (the API supported it) → "Upload a PDF" source added, with type/size checks.
+- Approving an AI quiz always saved it as a draft, so students heard nothing until a separate publish → "Approve & publish" with *Publish now* (default) or *Save as draft*; publish asks for confirmation.
+- Quiz/assignment notifications went to department+semester, not enrolment → `notifyCourseStudents(..., { enrolledOnly: true })` for quizzes and assignments (default behaviour unchanged for other callers).
+- **Security:** `/attempts/my-attempts` returned the answer key (`correctOptionIndex`), even during an in-progress attempt → attempts are sanitised; students see their own answer and correct/incorrect, never the key.
+- After submitting, students got an alert and a redirect → instant result screen (score, %, time, per-question correct/incorrect). "Review my answers" in history.
+- Faculty results page was a bare table with an always-empty Roll No column → stats (submitted/enrolled, average, high/low, pass ≥40%, in progress, not attempted), attempts table, per-question correct rate, not-attempted list, CSV export (formula-injection safe), live refresh via Socket.IO.
+- Assignment deadline was a date-only field saved as UTC midnight → `datetime-local`; task type (assignment/lab/project/homework/presentation/other).
+- Old reminders (24 h and 1 h, every 5 min) also went to students who had submitted → replaced (see below).
+- Controllers mapped `ApiError` to 500 (`e.status` vs `statusCode`) → 403/404/400 now returned correctly.
+- New: global pop-up toaster for live notifications (`NotificationToaster`), student quiz list refreshes live when a quiz is published.
+
+**Reminder design** (`server/services/reminderService.js`)
+- Default schedule for every enrolled student: 2 days, 24 h, 3 h, 1 h before the deadline (`REMINDER_DEFAULT_OFFSETS`, minutes, comma-separated). Times shown in `APP_TIMEZONE` (default Asia/Kolkata).
+- A student can replace it per task (preset chips or custom value, 5 min – 14 days, up to 8), go back to defaults, or turn reminders off. API: `GET /api/v1/reminders/my`, `GET|PUT|DELETE /api/v1/reminders/assignments/:id` (student role + enrolment checked).
+- Scheduler runs every 60 s in the API process. Each (student, task, offset, due date) is claimed once through a unique index in `ReminderLog`, so restarts or overlapping runs never send twice. If several slots are overdue at once (e.g. server was down) only the nearest is sent. Slots that were already past when the task or schedule was set are not sent. A changed deadline gets a fresh schedule. Submitted students get nothing more.
+
+**Browser check (2026-12-17, local dev DB)**: faculty uploaded `bigdata_coursework_report.pdf`, generated with Groq (2 of 4 questions passed GenQuiz's answer verification), approved & published → student tab showed the pop-up and the quiz without reload → student answered (one option chosen with arrow keys) → instant 1/2 (50%) result + result notification → faculty page updated live to 1/10 submitted. Faculty created a lab task due in 68 min → student notified instantly → set a 65-min reminder → reminder pop-up arrived at the scheduled minute → after submitting, the 60-min default slot sent nothing.
+
 ## Remaining / next
 
 1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).
 2. ~50 clickable `<div>`s (cards/rows) across pages are mouse-only; converting them is a per-page change best done with each page's owner.
-3. Keyboard radio behaviour in QuizRunner is typechecked but was not browser-tested (no unattempted quiz was left in the dev DB).
+3. Reminders are in-app only (bell, Socket.IO pop-up, browser desktop notification while a tab is open). There is no email/SMS/mobile push: no mailer or push service is configured. A student with no Academix tab open sees the reminder in the bell next time they sign in.
 4. Express CORS list does not include its own origin when it serves the built client (pre-existing; worked around with `CLIENT_ORIGIN`).
 5. Semantic duplicate detection; dense retrieval would be a separate, measured upgrade.
 6. Queue (e.g. Agenda/BullMQ) if Academix runs multiple instances.

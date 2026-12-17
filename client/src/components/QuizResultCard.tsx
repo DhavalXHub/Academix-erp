@@ -16,7 +16,10 @@ const QuizResultCard: React.FC<QuizResultCardProps> = ({ attempt }) => {
     else if (percentage < 70) gradeColor = '#d97706'; // orange
 
     const timeTakenStr = attempt.endTime 
-        ? `${Math.round((new Date(attempt.endTime).getTime() - new Date(attempt.startTime).getTime()) / 60000)} mins`
+        ? (() => {
+            const secs = Math.max(0, Math.round((new Date(attempt.endTime).getTime() - new Date(attempt.startTime).getTime()) / 1000));
+            return secs < 60 ? `${secs} sec` : `${Math.floor(secs / 60)} min ${secs % 60 ? `${secs % 60} sec` : ''}`.trim();
+        })()
         : 'In Progress';
 
     return (

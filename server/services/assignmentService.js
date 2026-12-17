@@ -4,6 +4,9 @@ const Enrollment = require('../models/Enrollment');
 const { notifyCourseStudents } = require('./notificationService');
 const ApiError = require('../utils/ApiError');
 
+const CATEGORIES = ['assignment', 'lab', 'project', 'homework', 'presentation', 'other'];
+const CATEGORY_LABEL = { assignment: 'Assignment', lab: 'Lab work', project: 'Project', homework: 'Homework', presentation: 'Presentation', other: 'Task' };
+
 /**
  * Check if a user has access to a course's assignments.
  * Since primaryFaculty now stores User._id, no Faculty profile lookup needed.
@@ -55,14 +58,17 @@ const createAssignment = async (userId, courseId, data) => {
         dueDate: data.dueDate,
         maxMarks: data.maxMarks,
         attachmentUrl: data.attachmentUrl,
+        category: CATEGORIES.includes(data.category) ? data.category : 'assignment',
+        dueDateSetAt: new Date(),
     });
 
     // Notify all enrolled students in real-time
     await notifyCourseStudents(
         courseId,
         'assignment_created',
-        `📋 New Assignment: "${data.title}" — due ${new Date(data.dueDate).toLocaleDateString('en-IN')}`,
-        '/student/assignments'
+        `📋 New ${CATEGORY_LABEL[assignment.category] || 'Assignment'}: "${data.title}" — due ${new Date(data.dueDate).toLocaleString('en-IN', { timeZone: process.env.APP_TIMEZONE || 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}. Set your own reminders on the Assignments page.`,
+        '/student/assignments',
+        { enrolledOnly: true }
     );
 
     return assignment;
@@ -78,7 +84,11 @@ const updateAssignment = async (userId, assignmentId, data) => {
 
     if (data.title !== undefined) assignment.title = data.title;
     if (data.description !== undefined) assignment.description = data.description;
-    if (data.dueDate !== undefined) assignment.dueDate = data.dueDate;
+    if (data.dueDate !== undefined && new Date(data.dueDate).getTime() !== new Date(assignment.dueDate).getTime()) {
+        assignment.dueDate = data.dueDate;
+        assignment.dueDateSetAt = new Date(); // re-arms reminders for the new deadline
+    }
+    if (data.category !== undefined && CATEGORIES.includes(data.category)) assignment.category = data.category;
     if (data.maxMarks !== undefined) assignment.maxMarks = data.maxMarks;
     if (data.attachmentUrl !== undefined) assignment.attachmentUrl = data.attachmentUrl;
 
@@ -88,7 +98,8 @@ const updateAssignment = async (userId, assignmentId, data) => {
         assignment.course.toString(),
         'assignment_created',
         `✏️ Assignment Updated: "${assignment.title}" — check the new details.`,
-        '/student/assignments'
+        '/student/assignments',
+        { enrolledOnly: true }
     );
 
     return assignment;

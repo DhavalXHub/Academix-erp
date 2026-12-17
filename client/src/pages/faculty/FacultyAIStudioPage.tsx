@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchTeachingCourses, Course } from '@/services/courseService';
 import {
     AiDraft, AiDraftQuestion, AiMaterial, AiStatus,
-    approveAiDraft, createAiDraft, discardAiDraft, getAiDraft, getAiStatus, getMaterialTopics,
+    approveAiDraft, createAiDraft, createAiDraftFromFile, discardAiDraft, getAiDraft, getAiStatus, getMaterialTopics,
     listAiDrafts, listAiMaterials, regenerateAiQuestion, saveAiDraftQuestions,
 } from '@/services/aiService';
 import Skeleton from '@/components/Skeleton';
@@ -42,6 +42,8 @@ const FacultyAIStudioPage: React.FC = () => {
 
     // Generation form
     const [materialId, setMaterialId] = useState('');
+    const [sourceMode, setSourceMode] = useState<'material' | 'upload'>('material');
+    const [uploadFile, setUploadFile] = useState<File | null>(null);
     const [topics, setTopics] = useState<string[]>([]);
     const [topicsLoading, setTopicsLoading] = useState(false);
     const [topic, setTopic] = useState('');
@@ -114,14 +116,20 @@ const FacultyAIStudioPage: React.FC = () => {
     const onGenerate = async (e: React.FormEvent) => {
         e.preventDefault();
         setFormError('');
-        if (!materialId) return setFormError('Select a PDF material.');
+        if (sourceMode === 'material' && !materialId) return setFormError('Select a PDF material.');
+        if (sourceMode === 'upload') {
+            if (!uploadFile) return setFormError('Choose a PDF file to upload.');
+            if (uploadFile.type !== 'application/pdf' && !/\.pdf$/i.test(uploadFile.name)) return setFormError('Only PDF files are accepted.');
+            if (uploadFile.size > (status?.maxPdfMb || 20) * 1024 * 1024) return setFormError(`The PDF is larger than ${status?.maxPdfMb || 20} MB.`);
+        }
         if (!provider) return setFormError('Select an AI provider.');
         if (selectedProvider?.cloud && !consent) return setFormError('Confirm that this material may be sent to the cloud provider.');
         setSubmitting(true);
         try {
-            const { draft } = await createAiDraft(token, {
-                courseId, materialId, topic: topic.trim(), difficulty, questionCount: count, provider, cloudConsent: consent,
-            });
+            const common = { courseId, topic: topic.trim(), difficulty, questionCount: count, provider, cloudConsent: consent };
+            const { draft } = sourceMode === 'upload' && uploadFile
+                ? await createAiDraftFromFile(token, common, uploadFile)
+                : await createAiDraft(token, { ...common, materialId });
             setDrafts((prev) => [draft, ...(prev || [])]);
             setActiveId(draft._id);
         } catch (err: any) {
@@ -143,7 +151,7 @@ const FacultyAIStudioPage: React.FC = () => {
             <div style={s.headerRow}>
                 <div>
                     <h1 style={s.title}>AI Assessment Studio</h1>
-                    <p style={s.subtitle}>Generate MCQs from your course materials, review every question, then save as a draft quiz.</p>
+                    <p style={s.subtitle}>Upload a PDF or pick a course material, generate MCQs, review every question, then publish the quiz to your students.</p>
                 </div>
                 {status && (
                     <span role="status" style={{ ...s.pill, ...(status.serviceOnline ? s.pillOk : s.pillWarn) }}>
@@ -188,10 +196,27 @@ const FacultyAIStudioPage: React.FC = () => {
                             {!activeId && <form style={{ ...s.card, ...s.formCard }} onSubmit={onGenerate} noValidate aria-labelledby="gen-title">
                                 <h2 id="gen-title" style={s.h2}>Generate questions</h2>
 
-                                <label htmlFor="ai-material" style={s.label}>Learning material (PDF)</label>
-                                {materials === null ? <Skeleton height={40} borderRadius={8} /> : materials.length === 0 ? (
+                                <fieldset style={{ ...s.fieldset, ...s.plainFieldset }}>
+                                    <legend style={s.label}>Source PDF</legend>
+                                    <div role="radiogroup" style={s.segment}>
+                                        {(['material', 'upload'] as const).map((m) => (
+                                            <label key={m} style={{ ...s.segmentBtn, ...(sourceMode === m ? s.segmentOn : {}) }}>
+                                                <input type="radio" name="ai-source" value={m} checked={sourceMode === m} onChange={() => { setSourceMode(m); setFormError(''); }} style={s.srOnly} />
+                                                {m === 'material' ? 'Course material' : 'Upload a PDF'}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </fieldset>
+                                {sourceMode === 'upload' ? (
+                                    <>
+                                        <label htmlFor="ai-file" style={s.label}>PDF file <span style={s.optional}>(max {status.maxPdfMb || 20} MB)</span></label>
+                                        <input id="ai-file" type="file" accept="application/pdf,.pdf" style={s.input}
+                                            onChange={(e) => { setUploadFile(e.target.files?.[0] || null); setFormError(''); }} />
+                                        {uploadFile && <p style={s.hint}>{uploadFile.name} · {(uploadFile.size / 1024 / 1024).toFixed(2)} MB. Used only to generate this quiz; it is not added to course materials.</p>}
+                                    </>
+                                ) : materials === null ? <Skeleton height={40} borderRadius={8} /> : materials.length === 0 ? (
                                     <p style={s.mutedBox}>
-                                        This course has no PDF materials yet. Upload one from the{' '}
+                                        This course has no PDF materials yet. Choose <strong>Upload a PDF</strong> above, or add one from the{' '}
                                         <Link to={`/faculty/courses/${courseId}`}>course page</Link>.
                                     </p>
                                 ) : (
@@ -248,10 +273,10 @@ const FacultyAIStudioPage: React.FC = () => {
                                 )}
 
                                 {formError && <p role="alert" style={s.errorText}>{formError}</p>}
-                                <button type="submit" style={{ ...s.primaryBtn, width: '100%', marginTop: 16, opacity: submitting ? 0.7 : 1 }} disabled={submitting || !materials?.length}>
+                                <button type="submit" style={{ ...s.primaryBtn, width: '100%', marginTop: 16, opacity: submitting ? 0.7 : 1 }} disabled={submitting || (sourceMode === 'material' && !materials?.length)}>
                                     {submitting ? 'Starting…' : 'Generate questions'}
                                 </button>
-                                <p style={s.hint}>Nothing is shown to students until you approve the set and publish the quiz.</p>
+                                <p style={s.hint}>Nothing is shown to students until you review and approve the questions.</p>
                             </form>}
 
                             {/* ── Drafts + review ── */}
@@ -313,6 +338,7 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
     const [timeLimit, setTimeLimit] = useState(15);
     const [description, setDescription] = useState('');
     const [reviewed, setReviewed] = useState(false);
+    const [publishNow, setPublishNow] = useState(true);
     const pollRef = useRef<number | null>(null);
     const [elapsed, setElapsed] = useState(0);
 
@@ -415,7 +441,12 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
         if (!reviewed) return setError('Tick the confirmation that you have reviewed every question.');
         setBusy('approve');
         try {
-            await approveAiDraft(token, draftId, { title: title.trim(), description, timeLimitMinutes: timeLimit, confirmReviewed: true });
+            if (publishNow && !(await confirmDialog({
+                title: `Publish "${title.trim()}" now?`,
+                message: 'Every enrolled student is notified immediately and can attempt it.',
+                confirmLabel: 'Approve & publish', tone: 'success',
+            }))) { setBusy(null); return; }
+            await approveAiDraft(token, draftId, { title: title.trim(), description, timeLimitMinutes: timeLimit, confirmReviewed: true, publish: publishNow });
             await load();
         } catch (err: any) {
             setError(err.message || 'Approval failed.');
@@ -470,11 +501,22 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
                 )}
                 {draft.status === 'approved' && (
                     <div style={s.success}>
-                        <strong>Approved and saved as an unpublished quiz{draft.quiz ? `: “${draft.quiz.title}”` : ''}.</strong>
-                        <p style={{ margin: '6px 0 0' }}>
-                            Students cannot see it yet. Publish it from <Link to="/faculty/quizzes">Quiz Management</Link> when you are ready.
-                            {draft.quiz?.isActive ? ' (This quiz is now published.)' : ''}
-                        </p>
+                        {draft.quiz?.isActive ? (
+                            <>
+                                <strong>Published{draft.quiz ? `: “${draft.quiz.title}”` : ''}.</strong>
+                                <p style={{ margin: '6px 0 0' }}>
+                                    Enrolled students have been notified and can attempt it now. Results appear live in{' '}
+                                    {draft.quiz?._id ? <Link to={`/faculty/quizzes/${draft.quiz._id}/attempts`}>the quiz results</Link> : <Link to="/faculty/quizzes">Quiz Management</Link>}.
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <strong>Approved and saved as an unpublished quiz{draft.quiz ? `: “${draft.quiz.title}”` : ''}.</strong>
+                                <p style={{ margin: '6px 0 0' }}>
+                                    Students cannot see it yet. Publish it from <Link to="/faculty/quizzes">Quiz Management</Link> when you are ready.
+                                </p>
+                            </>
+                        )}
                     </div>
                 )}
                 {notice && <p style={s.okText}>{notice}</p>}
@@ -517,7 +559,7 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
                     </div>
 
                     <form style={s.approveBox} onSubmit={approve} aria-labelledby="approve-title">
-                        <h3 id="approve-title" style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--text-main)' }}>Approve &amp; save as quiz</h3>
+                        <h3 id="approve-title" style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--text-main)' }}>Approve &amp; publish</h3>
                         <div style={s.row2}>
                             <div>
                                 <label htmlFor="q-title" style={s.label}>Quiz title</label>
@@ -535,11 +577,21 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
                             <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
                             <span>I have reviewed every question, its options and the answer key.</span>
                         </label>
+                        <fieldset style={{ ...s.fieldset, marginTop: 12 }}>
+                            <legend style={s.label}>After approval</legend>
+                            <label style={s.consent}>
+                                <input type="radio" name="publish-mode" checked={publishNow} onChange={() => setPublishNow(true)} />
+                                <span><strong>Publish now</strong> — enrolled students are notified and can attempt it immediately.</span>
+                            </label>
+                            <label style={s.consent}>
+                                <input type="radio" name="publish-mode" checked={!publishNow} onChange={() => setPublishNow(false)} />
+                                <span><strong>Save as draft</strong> — publish later from Quiz Management.</span>
+                            </label>
+                        </fieldset>
                         {invalidCount > 0 && <p style={s.errorText}>{invalidCount} question(s) need fixing before approval.</p>}
                         <button type="submit" style={{ ...s.primaryBtn, marginTop: 12 }} disabled={!!busy || invalidCount > 0 || questions.length === 0}>
-                            {busy === 'approve' ? 'Saving…' : `Approve ${questions.length} question${questions.length === 1 ? '' : 's'}`}
+                            {busy === 'approve' ? (publishNow ? 'Publishing…' : 'Saving…') : `${publishNow ? 'Approve & publish' : 'Approve & save'} ${questions.length} question${questions.length === 1 ? '' : 's'}`}
                         </button>
-                        <p style={s.hint}>Saves an <strong>unpublished</strong> quiz. Publishing stays a separate step in Quiz Management.</p>
                     </form>
                 </>
             )}
@@ -702,6 +754,10 @@ const s: Record<string, React.CSSProperties> = {
     issueList: { margin: '10px 0 0', paddingLeft: 18, color: '#dc2626', fontSize: 12 },
     qActions: { display: 'flex', gap: 16, justifyContent: 'flex-end', marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border-color)' },
     toolbar: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 16 },
+    plainFieldset: { border: 'none', padding: 0, margin: 0, minWidth: 0 },
+    segment: { display: 'flex', gap: 4, padding: 4, borderRadius: 10, background: 'var(--page-bg)', border: '1px solid var(--border-color)' },
+    segmentBtn: { flex: 1, textAlign: 'center', padding: '8px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer', color: 'var(--text-muted)' },
+    segmentOn: { background: 'var(--card-bg)', color: 'var(--primary)', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' },
     approveBox: { marginTop: 20, padding: 16, borderRadius: 10, background: 'var(--page-bg)', border: '1px solid var(--border-color)' },
     srOnly: { position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 },
 };

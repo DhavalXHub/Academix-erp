@@ -5,8 +5,10 @@ import { fetchMyEnrollments } from '@/services/courseService';
 import type { Course } from '@/services/courseService';
 import {
     fetchAssignments, fetchMySubmission, fetchAllMySubmissions,
-    submitAssignment, type Assignment, type Submission,
+    submitAssignment, type Assignment, type Submission, ASSIGNMENT_CATEGORY_LABEL,
 } from '@/services/lmsService';
+import ReminderSettings from '@/components/ReminderSettings';
+import { fetchMyReminders, timeUntil, type ReminderSettings as ReminderInfo } from '@/services/reminderService';
 
 type StatusFilter = 'all' | 'pending' | 'submitted' | 'graded';
 
@@ -38,6 +40,15 @@ const StudentAssignmentsPage: React.FC = () => {
 
     const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(''), 3500); };
 
+    // Upcoming deadlines across every enrolled course (with each task's reminder status).
+    const [upcoming, setUpcoming] = useState<ReminderInfo[] | null>(null);
+    const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
+    const loadUpcoming = useCallback(() => {
+        if (!accessToken) return;
+        fetchMyReminders(accessToken).then((r) => setUpcoming(r.reminders)).catch(() => setUpcoming([]));
+    }, [accessToken]);
+    useEffect(() => { loadUpcoming(); }, [loadUpcoming]);
+
     // Map of assignment._id -> my submission
     const submissionMap = Object.fromEntries(allSubmissions.map(s => [
         typeof s.assignment === 'string' ? s.assignment : (s.assignment as any)?._id,
@@ -64,6 +75,7 @@ const StudentAssignmentsPage: React.FC = () => {
     useEffect(() => {
         if (!lastNotifId || !accessToken) return;
         fetchAllMySubmissions(accessToken).then(r => setAllSubmissions(r.submissions || [])).catch(() => {});
+        loadUpcoming();
         if (selectedCourse) {
             fetchAssignments(accessToken, selectedCourse._id).then(r => setAssignments(r.assignments || [])).catch(() => {});
         }
@@ -76,6 +88,11 @@ const StudentAssignmentsPage: React.FC = () => {
         try {
             const r = await fetchAssignments(accessToken, courseId);
             setAssignments(r.assignments || []);
+            if (pendingOpenId) {
+                const target = (r.assignments || []).find((a: Assignment) => a._id === pendingOpenId);
+                setPendingOpenId(null);
+                if (target) openAssignment(target);
+            }
         } finally { setIsLoadingAssignments(false); }
     };
 
@@ -109,6 +126,7 @@ const StudentAssignmentsPage: React.FC = () => {
             ]);
             setMySubmission(r2.submission);
             setAllSubmissions(subs.submissions || []);
+            loadUpcoming(); // reminders stop once submitted
         } catch (e: any) { setSubmitError(e?.message || 'Submission failed.'); }
         finally { setIsSubmitting(false); }
     };
@@ -159,10 +177,45 @@ const StudentAssignmentsPage: React.FC = () => {
                     ]).map(({ label, val, bg }) => (
                         <div key={label} style={{ ...s.statCard, background: bg }}>
                             <div style={{ fontSize: 22, fontWeight: 800 }}>{val}</div>
-                            <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>{label}</div>
+                            <div style={{ fontSize: 12, color: '#4b5563', fontWeight: 600 }}>{label}</div>
                         </div>
                     ))}
                 </div>
+            )}
+
+            {/* Upcoming deadlines across all courses */}
+            {upcoming && upcoming.filter(u => !u.submitted).length > 0 && (
+                <section style={s.upcoming} aria-labelledby="upcoming-title">
+                    <h2 id="upcoming-title" style={s.upTitle}>Upcoming deadlines</h2>
+                    <ul style={s.upList}>
+                        {upcoming.filter(u => !u.submitted).slice(0, 6).map(u => {
+                            const course = typeof u.course === 'object' ? u.course : null;
+                            const hoursLeft = (new Date(u.dueDate).getTime() - Date.now()) / 3600000;
+                            return (
+                                <li key={u.assignmentId}>
+                                    <button type="button" style={s.upItem} onClick={() => {
+                                        const c = courses.find(x => x._id === (course?._id || u.course));
+                                        if (!c) return;
+                                        if (selectedCourse?._id === c._id) {
+                                            const a = assignments.find(x => x._id === u.assignmentId);
+                                            if (a) openAssignment(a);
+                                        } else {
+                                            setPendingOpenId(u.assignmentId);
+                                            setSelectedCourse(c);
+                                        }
+                                    }}>
+                                        <span style={{ ...s.upDue, ...(hoursLeft <= 24 ? s.upDueUrgent : {}) }}>Due in {timeUntil(u.dueDate)}</span>
+                                        <span style={s.upName}>{u.title}</span>
+                                        <span style={s.upMeta}>
+                                            {ASSIGNMENT_CATEGORY_LABEL[u.category] || 'Assignment'}{course?.code ? ` · ${course.code}` : ''}
+                                            {' · '}{u.muted ? '🔕 Reminders off' : u.nextReminderAt ? `🔔 Next reminder in ${timeUntil(u.nextReminderAt)}` : '🔔 No more reminders'}
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
             )}
 
             {/* Course selector + filter */}
@@ -207,11 +260,14 @@ const StudentAssignmentsPage: React.FC = () => {
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                                             <span style={{ ...s.badge, ...statusBadge[status] }}>{statusLabel[status]}</span>
+                                            {a.category && a.category !== 'assignment' && <span style={{ ...s.badge, ...s.catBadge }}>{ASSIGNMENT_CATEGORY_LABEL[a.category]}</span>}
                                         </div>
                                         <div style={s.aTitle}>{a.title}</div>
                                         {a.description && <div style={{ ...s.aMeta, marginTop: 2 }}>{a.description.slice(0, 80)}{a.description.length > 80 ? '…' : ''}</div>}
                                         <div className="responsive-meta-row" style={s.aMeta}>
-                                            📅 Due: {new Date(a.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} &nbsp;•&nbsp; Max: {a.maxMarks} marks
+                                            📅 Due: {new Date(a.dueDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                                            {status === 'pending' && <strong style={{ color: (new Date(a.dueDate).getTime() - Date.now()) <= 86400000 ? '#b45309' : 'var(--text-main)' }}> ({timeUntil(a.dueDate)} left)</strong>}
+                                            &nbsp;•&nbsp; Max: {a.maxMarks} marks
                                         </div>
                                         {status === 'graded' && sub && (
                                             <div style={{ marginTop: 4, fontWeight: 700, color: '#059669', fontSize: 13 }}>
@@ -235,7 +291,9 @@ const StudentAssignmentsPage: React.FC = () => {
                             <>
                                 <div style={{ marginBottom: 16 }}>
                                     <h3 style={{ ...s.cardTitle, marginBottom: 4 }}>{activeAssignment.title}</h3>
-                                    <div style={s.aMeta}>Max: {activeAssignment.maxMarks} marks &nbsp;•&nbsp; Due: {new Date(activeAssignment.dueDate).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+                                    <div style={s.aMeta}>
+                                        {ASSIGNMENT_CATEGORY_LABEL[activeAssignment.category || 'assignment']} &nbsp;•&nbsp; Max: {activeAssignment.maxMarks} marks &nbsp;•&nbsp; Due: {new Date(activeAssignment.dueDate).toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                                    </div>
                                     {(activeAssignment as any).attachmentUrl && (
                                         <a href={getSecureUrl((activeAssignment as any).attachmentUrl)} target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontSize: 13, display: 'block', marginTop: 6 }}>
                                             📎 View Assignment File
@@ -260,7 +318,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                                 <strong>Faculty Feedback:</strong> {mySubmission.feedback}
                                             </div>
                                         )}
-                                        <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)' }}>
+                                        <div style={{ marginTop: 10, fontSize: 12, color: '#475569' }}>
                                             Submitted: {new Date(mySubmission.submittedAt).toLocaleString('en-IN')}
                                         </div>
                                     </div>
@@ -271,7 +329,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                     <div style={s.submittedBox}>
                                         <div style={{ fontSize: 24 }}>📤</div>
                                         <div style={{ fontWeight: 700, fontSize: 15, marginTop: 6 }}>Submitted!</div>
-                                        <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Awaiting faculty review.</div>
+                                        <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>Awaiting faculty review.</div>
                                         <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
                                             {new Date(mySubmission.submittedAt).toLocaleString('en-IN')}
                                         </div>
@@ -297,6 +355,11 @@ const StudentAssignmentsPage: React.FC = () => {
                                             {isSubmitting ? 'Submitting…' : '📤 Submit Assignment'}
                                         </button>
                                     </form>
+                                )}
+
+                                {/* Reminder settings: only while the task is still open */}
+                                {!mySubmission && accessToken && new Date(activeAssignment.dueDate).getTime() > Date.now() && (
+                                    <ReminderSettings token={accessToken} assignmentId={activeAssignment._id} dueDate={activeAssignment.dueDate} onChanged={loadUpcoming} refreshKey={lastNotifId} />
                                 )}
                             </>
                         )}
@@ -335,12 +398,21 @@ const StudentAssignmentsPage: React.FC = () => {
 };
 
 const s: Record<string, React.CSSProperties> = {
+    upcoming: { marginBottom: 20, padding: 16, borderRadius: 14, background: 'var(--card-bg)', border: '1px solid var(--border-color)' },
+    upTitle: { margin: '0 0 10px', fontSize: 15, fontWeight: 700, color: 'var(--text-main)' },
+    upList: { listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 },
+    upItem: { width: '100%', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 3, padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--page-bg)', cursor: 'pointer', fontFamily: 'inherit' },
+    upDue: { fontSize: 12, fontWeight: 700, color: 'var(--primary)' },
+    upDueUrgent: { color: '#b45309' },
+    upName: { fontSize: 14, fontWeight: 600, color: 'var(--text-main)' },
+    upMeta: { fontSize: 12, color: 'var(--text-muted)' },
+    catBadge: { background: 'rgba(var(--primary-rgb), 0.12)', color: 'var(--primary)' },
     page: { padding: '2rem', maxWidth: 1200, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
     header: { marginBottom: '1rem' },
     title: { fontSize: 26, fontWeight: 800, color: 'var(--text-main)', margin: 0 },
     sub: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     statsRow: { display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' },
-    statCard: { flex: 1, minWidth: 80, padding: '12px 16px', borderRadius: 12, textAlign: 'center', border: '1px solid var(--border-color)' },
+    statCard: { flex: 1, minWidth: 80, padding: '12px 16px', borderRadius: 12, textAlign: 'center', border: '1px solid var(--border-color)', color: '#1f2937' }, // pastel fills need dark text in both themes
     label: { fontSize: 13, fontWeight: 700, color: 'var(--text-main)', marginBottom: 6, display: 'block' },
     select: { padding: '10px 14px', borderRadius: 10, border: '1px solid #d1d5db', background: 'var(--card-bg)', fontSize: 14, minWidth: 280 },
     filterBtn: { padding: '7px 14px', borderRadius: 8, border: '1px solid #d1d5db', background: 'var(--card-bg)', color: 'var(--text-muted)', fontWeight: 600, cursor: 'pointer', fontSize: 13 },
@@ -353,13 +425,13 @@ const s: Record<string, React.CSSProperties> = {
     stateSm: { padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--page-bg)', borderRadius: 10, border: '1px dashed #d1d5db', fontSize: 14 },
     badge: { fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, textTransform: 'uppercase' as const, letterSpacing: '0.04em' },
     aCard: { display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--border-color)', borderRadius: 10, padding: 12, cursor: 'pointer', marginBottom: 10, transition: 'all 0.15s', background: 'var(--card-bg)' },
-    aCardActive: { borderColor: '#6366f1', background: '#eef2ff' },
+    aCardActive: { borderColor: 'var(--primary)', background: 'var(--active-menu-bg)' }, // theme-aware (was a light-only fill)
     aTitle: { fontSize: 14, fontWeight: 700, color: 'var(--text-main)' },
     aMeta: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
     input: { width: '100%', padding: '10px 12px', border: '1px solid #d1d5db', borderRadius: 10, fontSize: 14, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' as const },
     btnSubmit: { padding: '12px', borderRadius: 10, border: 'none', background: 'var(--primary)', color: '#fff', fontWeight: 800, cursor: 'pointer', fontSize: 15 },
-    gradeResult: { padding: 20, background: '#f0fdf4', border: '2px solid #86efac', borderRadius: 14, textAlign: 'center', marginBottom: 16 },
-    submittedBox: { padding: 20, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 14, textAlign: 'center', marginBottom: 16 },
+    gradeResult: { padding: 20, background: '#f0fdf4', border: '2px solid #86efac', borderRadius: 14, textAlign: 'center', marginBottom: 16, color: '#065f46' },
+    submittedBox: { padding: 20, background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 14, textAlign: 'center', marginBottom: 16, color: '#1e3a8a' }, // light fill → dark text in both themes
     toast: { position: 'fixed', top: 20, right: 20, padding: '12px 20px', borderRadius: 12, background: '#d1fae5', color: '#065f46', border: '1px solid #6ee7b7', fontSize: 14, fontWeight: 700, zIndex: 9999, boxShadow: '0 4px 16px rgba(0,0,0,0.1)' },
 };
 

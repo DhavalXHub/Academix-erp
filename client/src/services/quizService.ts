@@ -29,6 +29,7 @@ export interface QuizAttempt {
     score: number;
     startTime: string;
     endTime: string | null;
+    totalQuestions?: number;
 }
 
 // ── Quizzes (Faculty) ───────────────────────────────────────────────────────
@@ -48,11 +49,41 @@ export const deleteQuiz = (token: string, id: string): Promise<void> =>
 export const startQuiz = (token: string, quizId: string): Promise<{ attempt: QuizAttempt }> =>
     api.post(`/attempts/${quizId}/start`, {}, token);
 
-export const submitQuiz = (token: string, quizId: string, answers: Record<string, number>): Promise<{ score: number; totalQuestions: number; attemptId: string }> =>
+export interface QuestionResult {
+    number: number;
+    questionId: string;
+    text: string;
+    options: string[];
+    selectedIndex: number | null;
+    isCorrect: boolean;
+}
+
+export interface QuizSubmitResult {
+    score: number;
+    totalQuestions: number;
+    percentage: number;
+    attemptId: string;
+    submittedAt: string;
+    timeTakenSeconds: number;
+    questions: QuestionResult[];
+}
+
+export interface QuizReport {
+    quiz: { _id: string; title: string; isActive: boolean; timeLimitMinutes: number; totalQuestions: number; course?: { title?: string; code?: string } };
+    attempts: QuizAttempt[];
+    notAttempted: { _id: string; name: string; email: string }[];
+    stats: {
+        enrolled: number; submitted: number; inProgress: number; notAttempted: number;
+        averageScore: number; averagePercentage: number; highestScore: number; lowestScore: number; passCount: number;
+    };
+    questionStats: { number: number; text: string; answered: number; correct: number; correctRate: number }[];
+}
+
+export const submitQuiz = (token: string, quizId: string, answers: Record<string, number>): Promise<QuizSubmitResult> =>
     api.post(`/attempts/${quizId}/submit`, { answers }, token);
 
 export const fetchMyAttempts = (token: string): Promise<{ attempts: QuizAttempt[] }> =>
     api.get('/attempts/my-attempts', token);
 
-export const fetchQuizAttemptsForFaculty = (token: string, quizId: string): Promise<{ attempts: QuizAttempt[] }> =>
+export const fetchQuizAttemptsForFaculty = (token: string, quizId: string): Promise<QuizReport> =>
     api.get(`/attempts/quiz/${quizId}`, token);

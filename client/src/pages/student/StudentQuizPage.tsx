@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchMyEnrollments, Course } from '@/services/courseService';
 import { fetchQuizzes, fetchMyAttempts, startQuiz, Quiz, QuizAttempt } from '@/services/quizService';
 import { useNavigate, useLocation } from 'react-router-dom';
 import QuizResultCard from '@/components/QuizResultCard';
 import { confirmDialog } from '@/components/ConfirmDialog';
+import QuizResultSummary from '@/components/QuizResultSummary';
+import { useSocket } from '@/contexts/SocketContext';
 
 const StudentQuizPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -32,6 +34,26 @@ const StudentQuizPage: React.FC = () => {
         fetchMyAttempts(accessToken).then(res => setMyAttempts(res.attempts)).catch(console.error);
     }, [accessToken]);
 
+    const [reviewing, setReviewing] = useState<QuizAttempt | null>(null);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const { socket } = useSocket();
+
+    const reloadAttempts = useCallback(() => {
+        if (!accessToken) return;
+        fetchMyAttempts(accessToken).then(res => setMyAttempts(res.attempts)).catch(() => {});
+    }, [accessToken]);
+
+    // Live updates: a newly published quiz appears without a page refresh; results refresh after a submission.
+    useEffect(() => {
+        if (!socket) return;
+        const onNotif = (n: { type?: string }) => {
+            if (n?.type === 'quiz_created') setRefreshKey(k => k + 1);
+            if (n?.type === 'quiz_result' || n?.type === 'quiz_created') reloadAttempts();
+        };
+        socket.on('newNotification', onNotif);
+        return () => { socket.off('newNotification', onNotif); };
+    }, [socket, reloadAttempts]);
+
     // Fetch active quizzes when course changes
     useEffect(() => {
         if (!accessToken || !selectedCourse) {
@@ -43,7 +65,7 @@ const StudentQuizPage: React.FC = () => {
             .then(res => setQuizzes(res.quizzes))
             .catch(() => { setQuizzes([]); alert('Could not load quizzes for this course. Please try again.'); })
             .finally(() => setIsLoading(false));
-    }, [accessToken, selectedCourse]);
+    }, [accessToken, selectedCourse, refreshKey]);
 
     const handleStartQuiz = async (quiz: Quiz) => {
         if (!accessToken) return;
@@ -136,12 +158,36 @@ const StudentQuizPage: React.FC = () => {
                 </div>
             )}
 
+            {reviewing && typeof reviewing.quiz === 'object' && (
+                <div role="dialog" aria-modal="true" aria-label="Quiz result" style={styles.reviewOverlay} onClick={(e) => { if (e.target === e.currentTarget) setReviewing(null); }}>
+                    <div style={{ width: '100%', maxWidth: 820, maxHeight: '90vh', overflowY: 'auto' }}>
+                        <QuizResultSummary
+                            title={(reviewing.quiz as Quiz).title}
+                            score={reviewing.score}
+                            totalQuestions={(reviewing.quiz as Quiz).questions.length}
+                            timeTakenSeconds={reviewing.endTime ? Math.round((new Date(reviewing.endTime).getTime() - new Date(reviewing.startTime).getTime()) / 1000) : undefined}
+                            questions={(reviewing.quiz as Quiz).questions.map((q: any, i: number) => ({
+                                number: q.number || i + 1, questionId: q._id, text: q.text, options: q.options,
+                                selectedIndex: q.selectedIndex ?? null, isCorrect: !!q.isCorrect,
+                            }))}
+                            onDone={() => setReviewing(null)}
+                            doneLabel="Close"
+                        />
+                    </div>
+                </div>
+            )}
+
             {tab === 'history' && (
                 <div style={styles.grid}>
                     {myAttempts.length === 0 ? (
                         <div style={{ ...styles.empty, gridColumn: '1 / -1' }}>You have not completed any quizzes yet.</div>
                     ) : myAttempts.map(attempt => (
-                        <QuizResultCard key={attempt._id} attempt={attempt} />
+                        <div key={attempt._id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <QuizResultCard attempt={attempt} />
+                            {attempt.endTime && typeof attempt.quiz === 'object' && (attempt.quiz as any)?.questions?.length > 0 && (
+                                <button type="button" style={styles.reviewBtn} onClick={() => setReviewing(attempt)}>Review my answers</button>
+                            )}
+                        </div>
                     ))}
                 </div>
             )}
@@ -153,6 +199,8 @@ const StudentQuizPage: React.FC = () => {
 const styles: Record<string, React.CSSProperties> = {
     page: { padding: '2rem', maxWidth: 1000, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
     headerRow: { marginBottom: 32 },
+    reviewBtn: { alignSelf: 'flex-start', padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--card-bg)', color: 'var(--primary)', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
+    reviewOverlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 1000 },
     title: { fontSize: 26, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     

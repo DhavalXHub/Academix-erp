@@ -222,6 +222,17 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
         assert.equal(r.status, 200);
         assert.equal(r.data.data.quiz.isActive, true);
     });
+    await check('publishing notifies enrolled students only (bell notification names the quiz)', async () => {
+        const Notification = require('../../server/models/Notification');
+        const title = 'AI E2E: Attention Mechanisms';
+        const mine = await Notification.findOne({ recipient: enrollment.student._id, type: 'quiz_created', message: { $regex: title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') } }).sort({ createdAt: -1 }).lean();
+        assert.ok(mine, 'enrolled student has no quiz_created notification');
+        assert.ok(Date.now() - new Date(mine.createdAt).getTime() < 60000, 'notification is not from this publish');
+        if (notEnrolled) {
+            const theirs = await Notification.findOne({ recipient: notEnrolled._id, type: 'quiz_created', createdAt: { $gte: new Date(Date.now() - 60000) } }).lean();
+            assert.ok(!theirs, 'non-enrolled student was notified');
+        }
+    });
     let studentQuiz;
     await check('enrolled student sees the published quiz without answer keys', async () => {
         const r = await student.req('GET', `/api/v1/quizzes/course/${course._id}`);
@@ -237,6 +248,11 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
     await check('student attempts and is scored by the existing engine', async () => {
         const s = await student.req('POST', `/api/v1/attempts/${quizId}/start`);
         assert.ok([200, 201].includes(s.status), JSON.stringify(s.data?.error));
+        // Security: an in-progress attempt must not leak the answer key through the history endpoint.
+        const mine = await student.req('GET', '/api/v1/attempts/my-attempts');
+        const inProgress = (mine.data.data.attempts || []).find((a) => String(a.quiz?._id) === quizId);
+        assert.ok(inProgress, 'in-progress attempt not listed');
+        assert.ok(inProgress.quiz.questions.every((q) => q.correctOptionIndex === undefined), 'answer key leaked via my-attempts');
         const dbQuiz = await require('../../server/models/Quiz').findById(quizId).lean();
         const answers = {};
         dbQuiz.questions.forEach((q, i) => { answers[String(q._id)] = i === 0 ? (q.correctOptionIndex + 1) % q.options.length : q.correctOptionIndex; });
@@ -245,10 +261,20 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
         const attempt = r.data.data.attempt || r.data.data;
         console.log('   score:', attempt.score, '/', attempt.totalQuestions ?? attempt.maxScore ?? dbQuiz.questions.length);
         assert.equal(attempt.score, dbQuiz.questions.length - 1);
+        // Instant result: per-question outcome without revealing the correct option.
+        assert.equal(attempt.questions.length, dbQuiz.questions.length);
+        assert.equal(attempt.questions.filter((q) => q.isCorrect).length, attempt.score);
+        assert.ok(attempt.questions.every((q) => q.correctOptionIndex === undefined));
+        assert.equal(attempt.percentage, Math.round((attempt.score / dbQuiz.questions.length) * 100));
+    });
+    await check('student gets a result notification', async () => {
+        const Notification = require('../../server/models/Notification');
+        const n = await Notification.findOne({ recipient: enrollment.student._id, type: 'quiz_result', createdAt: { $gte: new Date(Date.now() - 120000) } }).lean();
+        assert.ok(n && /scored/.test(n.message));
     });
     await check('one-attempt restriction still enforced', async () => {
         const r = await student.req('POST', `/api/v1/attempts/${quizId}/start`);
-        assert.ok(r.status >= 400, `second start returned ${r.status}`);
+        assert.equal(r.status, 400, `second start returned ${r.status}`);
     });
     await check('result persisted in student attempts', async () => {
         const r = await student.req('GET', '/api/v1/attempts/my-attempts');
@@ -259,6 +285,35 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
     await check('faculty sees the attempt', async () => {
         const r = await faculty.req('GET', `/api/v1/attempts/quiz/${quizId}`);
         assert.equal(r.status, 200);
+        const rep = r.data.data;
+        assert.ok(rep.attempts.length >= 1);
+        assert.ok(rep.stats.submitted >= 1 && rep.stats.enrolled >= rep.stats.submitted);
+        assert.equal(rep.stats.notAttempted, rep.notAttempted.length);
+        assert.equal(rep.questionStats.length, rep.quiz.totalQuestions);
+    });
+    await check('another faculty member cannot read the class results (403)', async () => {
+        const r = await otherFaculty.req('GET', `/api/v1/attempts/quiz/${quizId}`);
+        assert.equal(r.status, 403);
+    });
+    await check('faculty uploads a PDF directly, approves and publishes in one step', async () => {
+        const fs = require('fs');
+        const fd = new FormData();
+        fd.append('courseId', String(course._id));
+        fd.append('difficulty', 'easy');
+        fd.append('questionCount', '2');
+        fd.append('provider', PROVIDER);
+        fd.append('cloudConsent', 'true');
+        fd.append('file', new Blob([fs.readFileSync(SAMPLE_PDF)], { type: 'application/pdf' }), 'uploaded-notes.pdf');
+        const c = await faculty.req('POST', '/api/v1/ai/drafts', { form: fd });
+        assert.equal(c.status, 202, JSON.stringify(c.data?.error));
+        const d = (await waitForDraft(faculty, c.data.data.draft._id)).data.data.draft;
+        assert.equal(d.status, 'ready', d.error);
+        assert.ok(d.questions.length >= 1);
+        const r = await faculty.req('POST', `/api/v1/ai/drafts/${d._id}/approve`, { json: { title: 'AI E2E: Uploaded PDF quiz', timeLimitMinutes: 5, confirmReviewed: true, publish: true } });
+        assert.equal(r.status, 201, JSON.stringify(r.data?.error));
+        assert.equal(r.data.data.quiz.isActive, true);
+        const list = await student.req('GET', `/api/v1/quizzes/course/${course._id}`);
+        assert.ok(list.data.data.quizzes.some((q) => q._id === r.data.data.quiz._id), 'student cannot see the published quiz');
     });
 
     // ── Tutor ──

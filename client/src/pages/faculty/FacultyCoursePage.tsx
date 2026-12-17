@@ -218,7 +218,7 @@ const FacultyCoursePage: React.FC = () => {
                 courseId: selectedCourse._id,
                 title: aTitle,
                 description: aDesc,
-                dueDate: aDueDate,
+                dueDate: new Date(aDueDate).toISOString(), // local time → absolute instant
                 maxMarks: Number(aMaxMarks),
                 attachmentUrl: aUrl
             });

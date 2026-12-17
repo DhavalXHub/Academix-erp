@@ -89,20 +89,23 @@ const broadcastAnnouncement = async (title, content, targetAudience = 'all', pos
     return inserted;
 };
 
-const notifyCourseStudents = async (courseId, type, message, linkAction = '') => {
+const notifyCourseStudents = async (courseId, type, message, linkAction = '', options = {}) => {
     const Course = require('../models/Course');
     const Student = require('../models/Student');
 
     const course = await Course.findById(courseId);
     if (!course) return;
 
-    // Find all students whose department and semester match this course
-    const studentProfiles = await Student.find({
-        department: course.department,
-        semester: course.semester
-    });
-
-    const studentUserIdsSet = new Set(studentProfiles.map(s => s.user.toString()));
+    const studentUserIdsSet = new Set();
+    // enrolledOnly: only students who can actually open the item (quizzes, assignments are enrollment-gated).
+    if (!options.enrolledOnly) {
+        // Find all students whose department and semester match this course
+        const studentProfiles = await Student.find({
+            department: course.department,
+            semester: course.semester
+        });
+        studentProfiles.forEach(s => studentUserIdsSet.add(s.user.toString()));
+    }
 
     // Also look up any manual/legacy enrollments for this course
     const enrollments = await Enrollment.find({ course: courseId, status: 'enrolled' });

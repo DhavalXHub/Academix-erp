@@ -3,7 +3,7 @@ const assignmentService = require('../services/assignmentService');
 const ok = (res, code, data, msg = 'Success') =>
     res.status(code).json({ success: true, message: msg, data, error: null });
 const err = (res, e) =>
-    res.status(e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
+    res.status(e.statusCode || e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
 
 const getAssignmentsByCourse = async (req, res) => {
     try {
@@ -14,11 +14,11 @@ const getAssignmentsByCourse = async (req, res) => {
 
 const createAssignment = async (req, res) => {
     try {
-        const { courseId, title, description, dueDate, maxMarks, attachmentUrl } = req.body;
+        const { courseId, title, description, dueDate, maxMarks, attachmentUrl, category } = req.body;
         if (!courseId || !title || !dueDate || !maxMarks) {
             return res.status(400).json({ success: false, error: { code: 'MISSING_FIELDS', message: 'courseId, title, dueDate, maxMarks required.' } });
         }
-        const assignment = await assignmentService.createAssignment(req.user.id, courseId, { title, description, dueDate, maxMarks, attachmentUrl });
+        const assignment = await assignmentService.createAssignment(req.user.id, courseId, { title, description, dueDate, maxMarks, attachmentUrl, category });
         return ok(res, 201, { assignment }, 'Assignment created successfully.');
     } catch (e) { return err(res, e); }
 };

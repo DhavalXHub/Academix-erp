@@ -1,7 +1,7 @@
 const analyticsService = require('../services/analyticsService');
 
 const ok = (res, code, data, msg = 'Success') => res.status(code).json({ success: true, message: msg, data, error: null });
-const err = (res, e) => res.status(e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
+const err = (res, e) => res.status(e.statusCode || e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
 
 const getStudentAnalytics = async (req, res) => {
     try {

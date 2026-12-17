@@ -3,7 +3,7 @@ const enrollmentService = require('../services/enrollmentService');
 const ok = (res, code, data, msg = 'Success') =>
     res.status(code).json({ success: true, message: msg, data, error: null });
 const err = (res, e) =>
-    res.status(e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
+    res.status(e.statusCode || e.status || 500).json({ success: false, data: null, error: { code: e.code || 'SERVER_ERROR', message: e.message } });
 
 // POST /api/v1/enrollments  — Student enrolls in a course
 const enrollInCourse = async (req, res) => {

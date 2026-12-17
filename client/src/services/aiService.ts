@@ -13,6 +13,7 @@ export interface AiStatus {
     allowCloud: boolean;
     serviceOnline: boolean;
     maxQuestions: number;
+    maxPdfMb?: number;
     providers: AiProvider[];
 }
 
@@ -111,7 +112,7 @@ export const regenerateAiQuestion = (token: string, id: string, questionId: stri
 
 export const approveAiDraft = (
     token: string, id: string,
-    body: { title: string; description: string; timeLimitMinutes: number; confirmReviewed: boolean }
+    body: { title: string; description: string; timeLimitMinutes: number; confirmReviewed: boolean; publish?: boolean }
 ) => api.post<{ quiz: { _id: string; title: string; isActive: boolean } }>(`/ai/drafts/${id}/approve`, body, token);
 
 export const discardAiDraft = (token: string, id: string) => api.delete(`/ai/drafts/${id}`, token);

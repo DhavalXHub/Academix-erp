@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { startQuiz, submitQuiz, Quiz, QuizAttempt } from '@/services/quizService';
+import { startQuiz, submitQuiz, Quiz, QuizAttempt, QuizSubmitResult } from '@/services/quizService';
+import QuizResultSummary from '@/components/QuizResultSummary';
 import QuizRunner from '@/components/QuizRunner';
 import { confirmDialog } from '@/components/ConfirmDialog';
 
@@ -15,6 +16,7 @@ const QuizAttemptPage: React.FC = () => {
     const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [result, setResult] = useState<QuizSubmitResult | null>(null);
 
     useEffect(() => {
         if (!accessToken || !id) return;
@@ -46,14 +48,30 @@ const QuizAttemptPage: React.FC = () => {
     const handleFinalSubmit = async (answers: Record<string, number>) => {
         if (!accessToken || !id) return;
         try {
-            await submitQuiz(accessToken, id, answers);
-            alert('Quiz submitted successfully!');
-            navigate('/student/quizzes', { state: { tab: 'history' } });
+            const res = await submitQuiz(accessToken, id, answers);
+            setResult(res); // instant result screen
+            window.scrollTo(0, 0);
         } catch (e: any) {
             alert(e.message || 'Error occurred while submitting.');
             navigate('/student/quizzes');
         }
     };
+
+    if (result && quiz) {
+        return (
+            <div style={{ position: 'fixed', inset: 0, background: 'var(--page-bg)', overflowY: 'auto', padding: '40px 16px', zIndex: 9999 }}>
+                <QuizResultSummary
+                    title={quiz.title}
+                    score={result.score}
+                    totalQuestions={result.totalQuestions}
+                    timeTakenSeconds={result.timeTakenSeconds}
+                    questions={result.questions || []}
+                    onDone={() => navigate('/student/quizzes', { state: { tab: 'history' } })}
+                    doneLabel="Go to my quiz history"
+                />
+            </div>
+        );
+    }
 
     if (isLoading) {
         return <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: 18 }}>Setting up your exam environment...</div>;

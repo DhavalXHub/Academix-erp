@@ -35,6 +35,17 @@ const assignmentSchema = new mongoose.Schema(
             type: String,
             default: null, // Optional assignment prompt/file
         },
+        // Kind of task, shown to students (lab work, project, ...). Optional; defaults keep old documents valid.
+        category: {
+            type: String,
+            enum: ['assignment', 'lab', 'project', 'homework', 'presentation', 'other'],
+            default: 'assignment',
+        },
+        // When the current due date was set; reminders scheduled before this moment are not back-filled.
+        dueDateSetAt: {
+            type: Date,
+            default: null,
+        },
         notified1Day: {
             type: Boolean,
             default: false,
