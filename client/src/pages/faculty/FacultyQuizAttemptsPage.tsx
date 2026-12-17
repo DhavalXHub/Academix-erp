@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSocket } from '@/contexts/SocketContext';
-import { fetchQuizAttemptsForFaculty, QuizReport } from '@/services/quizService';
+import { fetchQuizAttemptsForFaculty, QuizAttempt, QuizReport } from '@/services/quizService';
 
 const fmtDuration = (start: string, end: string | null) => {
     if (!end) return 'In progress';
@@ -27,6 +27,14 @@ const FacultyQuizAttemptsPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [lastUpdate, setLastUpdate] = useState<string | null>(null);
+    const [selectedAttempt, setSelectedAttempt] = useState<QuizAttempt | null>(null);
+
+    useEffect(() => {
+        if (!selectedAttempt) return;
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedAttempt(null); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [selectedAttempt]);
 
     const load = useCallback(async () => {
         if (!accessToken || !quizId) return;
@@ -66,16 +74,22 @@ const FacultyQuizAttemptsPage: React.FC = () => {
 
     const exportCsv = () => {
         if (!report) return;
-        const rows = [['Name', 'Email', 'Status', 'Score', 'Out of', 'Percentage', 'Time taken', 'Submitted at']];
+        const rows = [['Name', 'Email', 'Status', 'Submission Mode', 'Score', 'Out of', 'Percentage', 'Correct', 'Incorrect', 'Unanswered', 'Time taken', 'Started at', 'Submitted at']];
         report.attempts.forEach((a) => {
             const st = a.student as any;
+            const modeLabel = !a.endTime ? 'In progress' : a.submittedAuto ? 'Auto-submitted (expired)' : 'Manual';
             rows.push([
-                st?.name, st?.email, a.endTime ? 'Completed' : 'In progress', String(a.score), String(total),
-                total ? `${Math.round((a.score / total) * 100)}%` : '', fmtDuration(a.startTime, a.endTime),
+                st?.name, st?.email, a.endTime ? 'Completed' : 'In progress', modeLabel,
+                String(a.score), String(total), total ? `${Math.round((a.score / total) * 100)}%` : '',
+                a.endTime ? String(a.correctCount ?? a.score) : '',
+                a.endTime ? String(a.incorrectCount ?? '') : '',
+                a.endTime ? String(a.unansweredCount ?? '') : '',
+                fmtDuration(a.startTime, a.endTime),
+                a.startTime ? new Date(a.startTime).toLocaleString() : '',
                 a.endTime ? new Date(a.endTime).toLocaleString() : '',
             ]);
         });
-        report.notAttempted.forEach((st) => rows.push([st.name, st.email, 'Not attempted', '', String(total), '', '', '']));
+        report.notAttempted.forEach((st) => rows.push([st.name, st.email, 'Not attempted', '', '', String(total), '', '', '', '', '', '', '']));
         const blob = new Blob([rows.map((r) => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -135,21 +149,42 @@ const FacultyQuizAttemptsPage: React.FC = () => {
                                         <th style={styles.th}>Email</th>
                                         <th style={styles.th}>Status</th>
                                         <th style={styles.th}>Time taken</th>
+                                        <th style={styles.th}>Correct / Wrong / Skipped</th>
+                                        <th style={styles.th}>Submitted at</th>
                                         <th style={styles.th}>Score</th>
+                                        <th style={styles.th}>Details</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {report.attempts.map((a) => {
                                         const stu = a.student as any;
                                         const done = !!a.endTime;
+                                        const corr = a.correctCount ?? a.score;
+                                        const unans = a.unansweredCount ?? 0;
+                                        const wrong = a.incorrectCount ?? Math.max(0, total - corr - unans);
                                         return (
                                             <tr key={a._id} style={styles.tr}>
                                                 <td style={{ ...styles.td, fontWeight: 600 }}>{stu?.name || 'Student'}</td>
                                                 <td style={{ ...styles.td, color: 'var(--text-muted)' }}>{stu?.email || '—'}</td>
-                                                <td style={styles.td}><span style={done ? styles.badgeDone : styles.badgeRunning}>{done ? 'Completed' : 'In progress'}</span></td>
+                                                <td style={styles.td}>
+                                                    <span style={done ? styles.badgeDone : styles.badgeRunning}>
+                                                        {!done ? 'In progress' : a.submittedAuto ? 'Auto-submitted' : 'Completed'}
+                                                    </span>
+                                                </td>
                                                 <td style={styles.td}>{fmtDuration(a.startTime, a.endTime)}</td>
+                                                <td style={styles.td}>{done ? `${corr} / ${wrong} / ${unans}` : '—'}</td>
+                                                <td style={{ ...styles.td, color: 'var(--text-muted)', fontSize: 12 }}>
+                                                    {done && a.endTime ? new Date(a.endTime).toLocaleString() : '—'}
+                                                </td>
                                                 <td style={{ ...styles.td, fontWeight: 700, color: done ? gradeColor(a.score) : 'var(--text-muted)' }}>
                                                     {done ? `${a.score} / ${total} (${total ? Math.round((a.score / total) * 100) : 0}%)` : '—'}
+                                                </td>
+                                                <td style={styles.td}>
+                                                    {done && a.questionResults?.length ? (
+                                                        <button type="button" style={styles.reviewBtn} onClick={() => setSelectedAttempt(a)}>Review answers</button>
+                                                    ) : (
+                                                        <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>
+                                                    )}
                                                 </td>
                                             </tr>
                                         );
@@ -184,6 +219,82 @@ const FacultyQuizAttemptsPage: React.FC = () => {
                         </>
                     )}
                 </>
+            )}
+
+            {selectedAttempt && report && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="attempt-review-title"
+                    style={styles.modalOverlay}
+                    onClick={(e) => { if (e.target === e.currentTarget) setSelectedAttempt(null); }}
+                >
+                    <div style={styles.modalCard}>
+                        <div style={styles.modalHead}>
+                            <div>
+                                <h2 id="attempt-review-title" style={styles.modalTitle}>
+                                    {(selectedAttempt.student as any)?.name || 'Student'} — {report.quiz.title}
+                                </h2>
+                                <p style={styles.modalMeta}>
+                                    {(selectedAttempt.student as any)?.email || ''}
+                                    {report.quiz.course?.code ? ` · ${report.quiz.course.code} — ${report.quiz.course.title || ''}` : ''}
+                                </p>
+                            </div>
+                            <button type="button" style={styles.backBtn} onClick={() => setSelectedAttempt(null)}>Close</button>
+                        </div>
+
+                        <dl style={styles.modalStats}>
+                            <div style={styles.stat}><dt style={styles.dt}>Score</dt><dd style={{ ...styles.dd, color: gradeColor(selectedAttempt.score) }}>{selectedAttempt.score} / {total} ({selectedAttempt.percentage ?? (total ? Math.round((selectedAttempt.score / total) * 100) : 0)}%)</dd></div>
+                            <div style={styles.stat}><dt style={styles.dt}>Correct</dt><dd style={{ ...styles.dd, color: '#047857' }}>{selectedAttempt.correctCount ?? selectedAttempt.score}</dd></div>
+                            <div style={styles.stat}><dt style={styles.dt}>Incorrect</dt><dd style={{ ...styles.dd, color: '#dc2626' }}>{selectedAttempt.incorrectCount ?? 0}</dd></div>
+                            <div style={styles.stat}><dt style={styles.dt}>Unanswered</dt><dd style={styles.dd}>{selectedAttempt.unansweredCount ?? 0}</dd></div>
+                            <div style={styles.stat}><dt style={styles.dt}>Mode</dt><dd style={{ ...styles.dd, fontSize: 14 }}>{selectedAttempt.submittedAuto ? 'Auto-submitted (expired)' : 'Manual submission'}</dd></div>
+                            <div style={styles.stat}><dt style={styles.dt}>Time taken</dt><dd style={{ ...styles.dd, fontSize: 14 }}>{fmtDuration(selectedAttempt.startTime, selectedAttempt.endTime)}</dd></div>
+                        </dl>
+
+                        <p style={styles.timingRow}>
+                            Started: {new Date(selectedAttempt.startTime).toLocaleString()}
+                            {selectedAttempt.endTime ? ` · Submitted: ${new Date(selectedAttempt.endTime).toLocaleString()}` : ''}
+                        </p>
+
+                        <ol style={styles.reviewList}>
+                            {(selectedAttempt.questionResults || []).map((q) => {
+                                const statusLabel = q.selectedIndex === null ? 'Unanswered' : q.isCorrect ? 'Correct' : 'Incorrect';
+                                const statusColor = q.selectedIndex === null ? 'var(--text-muted)' : q.isCorrect ? '#047857' : '#dc2626';
+                                return (
+                                    <li key={q.questionId} style={styles.reviewItem}>
+                                        <div style={styles.reviewItemHead}>
+                                            <span style={styles.reviewQText}>{q.number}. {q.text}</span>
+                                            <span style={{ fontSize: 12, fontWeight: 700, color: statusColor, flexShrink: 0 }}>{statusLabel}</span>
+                                        </div>
+                                        {q.topic && <p style={styles.reviewTopic}>Topic: {q.topic}</p>}
+                                        <ul style={styles.optList}>
+                                            {q.options.map((opt, idx) => {
+                                                const isChosen = q.selectedIndex === idx;
+                                                const isKey = q.correctOptionIndex === idx;
+                                                return (
+                                                    <li
+                                                        key={idx}
+                                                        style={{
+                                                            ...styles.optRow,
+                                                            ...(isKey ? styles.optCorrect : isChosen ? styles.optWrong : {}),
+                                                        }}
+                                                    >
+                                                        <span>{String.fromCharCode(65 + idx)}. {opt}</span>
+                                                        <span style={styles.optTags}>
+                                                            {isChosen && <span style={styles.tagChoice}>Student answer</span>}
+                                                            {isKey && <span style={styles.tagKey}>Correct answer</span>}
+                                                        </span>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </div>
+                </div>
             )}
         </div>
     );
@@ -226,6 +337,26 @@ const styles: Record<string, React.CSSProperties> = {
 
     chips: { listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexWrap: 'wrap', gap: 8 },
     chip: { padding: '6px 12px', borderRadius: 999, background: 'var(--card-bg)', border: '1px solid var(--border-color)', fontSize: 13, color: 'var(--text-main)' },
+    reviewBtn: { padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--page-bg)', color: 'var(--primary)', fontWeight: 600, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' },
+    modalOverlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 1000 },
+    modalCard: { width: '100%', maxWidth: 820, maxHeight: '90vh', overflowY: 'auto', background: 'var(--card-bg)', borderRadius: 16, border: '1px solid var(--border-color)', padding: 24, boxShadow: '0 24px 60px rgba(0,0,0,0.3)' },
+    modalHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 },
+    modalTitle: { margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--text-main)' },
+    modalMeta: { margin: '4px 0 0', fontSize: 13, color: 'var(--text-muted)' },
+    modalStats: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, margin: '0 0 12px' },
+    timingRow: { margin: '0 0 16px', fontSize: 12, color: 'var(--text-muted)' },
+    reviewList: { listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 12 },
+    reviewItem: { padding: 14, borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--page-bg)' },
+    reviewItemHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
+    reviewQText: { fontSize: 14, fontWeight: 600, color: 'var(--text-main)', lineHeight: 1.45 },
+    reviewTopic: { margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' },
+    optList: { listStyle: 'none', padding: 0, margin: '10px 0 0', display: 'flex', flexDirection: 'column', gap: 6 },
+    optRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '7px 10px', borderRadius: 8, fontSize: 13, background: 'var(--card-bg)', border: '1px solid var(--border-color)', color: 'var(--text-main)' },
+    optCorrect: { borderColor: '#10b981', background: 'rgba(16, 185, 129, 0.12)' },
+    optWrong: { borderColor: '#ef4444', background: 'rgba(239, 68, 68, 0.12)' },
+    optTags: { display: 'flex', gap: 6, flexWrap: 'wrap' },
+    tagChoice: { padding: '2px 7px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: 'var(--active-menu-bg)', color: 'var(--primary)' },
+    tagKey: { padding: '2px 7px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: '#d1fae5', color: '#047857' },
 };
 
 export default FacultyQuizAttemptsPage;

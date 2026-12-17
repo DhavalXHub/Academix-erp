@@ -21,6 +21,10 @@ export interface Quiz {
     createdAt: string;
 }
 
+export interface FacultyAttemptQuestionResult extends QuestionResult {
+    correctOptionIndex: number;
+}
+
 export interface QuizAttempt {
     _id: string;
     quiz: string | Quiz;
@@ -30,6 +34,15 @@ export interface QuizAttempt {
     startTime: string;
     endTime: string | null;
     totalQuestions?: number;
+    maxMarks?: number;
+    percentage?: number;
+    correctCount?: number;
+    incorrectCount?: number;
+    unansweredCount?: number;
+    submittedAuto?: boolean;
+    submissionMode?: 'manual' | 'auto_expired' | 'in_progress';
+    timeTakenSeconds?: number | null;
+    questionResults?: FacultyAttemptQuestionResult[];
 }
 
 // ── Quizzes (Faculty) ───────────────────────────────────────────────────────
@@ -62,9 +75,11 @@ export interface QuestionResult {
 
 export interface QuizSubmitResult {
     score: number;
+    maxMarks?: number;
     totalQuestions: number;
     percentage: number;
     expired?: boolean;
+    submittedAuto?: boolean;
     attemptId: string;
     submittedAt: string;
     timeTakenSeconds: number;
@@ -72,7 +87,7 @@ export interface QuizSubmitResult {
 }
 
 export interface QuizReport {
-    quiz: { _id: string; title: string; isActive: boolean; timeLimitMinutes: number; totalQuestions: number; course?: { title?: string; code?: string } };
+    quiz: { _id: string; title: string; isActive: boolean; timeLimitMinutes: number; totalQuestions: number; maxMarks?: number; course?: { title?: string; code?: string } };
     attempts: QuizAttempt[];
     notAttempted: { _id: string; name: string; email: string }[];
     stats: {
@@ -85,8 +100,8 @@ export interface QuizReport {
 export const saveQuizAnswers = (token: string, quizId: string, answers: Record<string, number>): Promise<{ savedAt: string; savedCount: number }> =>
     api.patch(`/attempts/${quizId}/answers`, { answers }, token);
 
-export const submitQuiz = (token: string, quizId: string, answers: Record<string, number>): Promise<QuizSubmitResult> =>
-    api.post(`/attempts/${quizId}/submit`, { answers }, token);
+export const submitQuiz = (token: string, quizId: string, answers: Record<string, number>, autoSubmit = false): Promise<QuizSubmitResult> =>
+    api.post(`/attempts/${quizId}/submit`, { answers, ...(autoSubmit ? { autoSubmit: true } : {}) }, token);
 
 export const fetchMyAttempts = (token: string): Promise<{ attempts: QuizAttempt[] }> =>
     api.get('/attempts/my-attempts', token);

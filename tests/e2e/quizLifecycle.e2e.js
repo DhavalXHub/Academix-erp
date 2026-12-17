@@ -257,10 +257,19 @@ const waitForDraft = async (client, id, timeoutMs = 30000) => {
         assert.equal(okRes.data.data.totalQuestions, 5);
         assert.equal(await QuizAttempt.countDocuments({ quiz: publishedQuizId, student: studentUser._id }), 1);
 
-        // Faculty and Admin can both view the report
+        // Faculty and Admin can both view the complete report including per-question student breakdown & correct keys
         const facReport = await faculty.req('GET', `/api/v1/attempts/quiz/${publishedQuizId}`);
         assert.equal(facReport.status, 200);
         assert.equal(facReport.data.data.stats.submitted, 1);
+        assert.equal(facReport.data.data.quiz.maxMarks, 5);
+        const facAttempt = facReport.data.data.attempts.find((a) => String(a.student?._id) === String(studentUser._id));
+        assert.ok(facAttempt, 'Submitted attempt missing from faculty report');
+        assert.equal(facAttempt.correctCount, expectedScore);
+        assert.equal(facAttempt.incorrectCount, 5 - expectedScore);
+        assert.equal(facAttempt.unansweredCount, 0);
+        assert.equal(facAttempt.submissionMode, 'manual');
+        assert.equal(facAttempt.questionResults.length, 5);
+        assert.ok(facAttempt.questionResults.every((q) => Number.isInteger(q.correctOptionIndex)), 'Faculty review must include correctOptionIndex');
         if (adminUser) {
             const admReport = await admin.req('GET', `/api/v1/attempts/quiz/${publishedQuizId}`);
             assert.equal(admReport.status, 200, `admin report returned ${admReport.status}`);
@@ -329,8 +338,14 @@ const waitForDraft = async (client, id, timeoutMs = 30000) => {
         const late = await student.req('POST', `/api/v1/attempts/${expiryQuizId}/submit`, { json: { answers: { [q1View._id]: right1, [q2View._id]: right2 } } });
         assert.equal(late.status, 200, JSON.stringify(late.data));
         assert.equal(late.data.data.expired, true);
+        assert.equal(late.data.data.submittedAuto, true);
         assert.equal(late.data.data.score, 1);
         assert.equal(late.data.data.timeTakenSeconds, 60);
+
+        const expRep = await faculty.req('GET', `/api/v1/attempts/quiz/${expiryQuizId}`);
+        assert.equal(expRep.status, 200);
+        assert.equal(expRep.data.data.attempts[0].submissionMode, 'auto_expired');
+        assert.equal(expRep.data.data.attempts[0].unansweredCount, 1);
     });
 
     // Scenario 5: Authorization checks

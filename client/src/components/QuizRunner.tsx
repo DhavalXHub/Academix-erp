@@ -5,7 +5,7 @@ import { confirmDialog } from '@/components/ConfirmDialog';
 interface QuizRunnerProps {
     quiz: Quiz;
     attempt: QuizAttempt;
-    onSubmit: (answers: Record<string, number>) => Promise<void>;
+    onSubmit: (answers: Record<string, number>, autoSubmit?: boolean) => Promise<void>;
     onSaveProgress?: (answers: Record<string, number>) => Promise<void>;
 }
 
@@ -43,7 +43,7 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit, onSave
                 if (interval) clearInterval(interval);
                 if (!autoSubmittedRef.current) {
                     autoSubmittedRef.current = true;
-                    handleFinalSubmit(answersRef.current);
+                    handleFinalSubmit(answersRef.current, true);
                 }
                 return true;
             }
@@ -79,14 +79,14 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit, onSave
         });
     };
 
-    const handleFinalSubmit = async (finalAnswers: Record<string, number> = answersRef.current) => {
+    const handleFinalSubmit = async (finalAnswers: Record<string, number> = answersRef.current, autoSubmit = false) => {
         if (submittingRef.current) return;
         if (saveTimerRef.current) { clearTimeout(saveTimerRef.current); saveTimerRef.current = null; }
         submittingRef.current = true;
         setIsSubmitting(true);
         setSubmitError('');
         try {
-            await onSubmit(finalAnswers);
+            await onSubmit(finalAnswers, autoSubmit);
         } catch (e: any) {
             setSubmitError(e?.message || 'Submission failed. Your answers are still here — please try again.');
             submittingRef.current = false;

@@ -10,12 +10,12 @@ const Course = require('../server/models/Course');
 const Enrollment = require('../server/models/Enrollment');
 const Notification = require('../server/models/Notification');
 const AIQuizDraft = require('../server/models/AIQuizDraft');
+const User = require('../server/models/User');
 const quizService = require('../server/services/quizService');
 const attemptService = require('../server/services/attemptService');
 const aiAssessmentService = require('../server/services/ai/aiAssessmentService');
 const notificationService = require('../server/services/notificationService');
 const topicInsightsService = require('../server/services/topicInsightsService');
-const User = require('../server/models/User');
 
 const stub = (obj, key, fn) => {
     const orig = obj[key];
@@ -224,12 +224,94 @@ test('attemptService.submitQuiz scores saved answers on expiry and prevents doub
         // Post-expiry body tries to sneak in q2=0, which must be IGNORED; saved q1=1 must still score 1/2.
         const res = await attemptService.submitQuiz(userId, quizId, { [String(q1Id)]: 1, [String(q2Id)]: 0 });
         assert.equal(res.expired, true);
+        assert.equal(res.submittedAuto, true);
         assert.equal(res.score, 1);
+        assert.equal(res.maxMarks, 2);
         assert.equal(res.totalQuestions, 2);
         assert.equal(res.timeTakenSeconds, 120); // clamped to 2-minute deadline
 
         // Second submission is rejected cleanly.
         await assert.rejects(() => attemptService.submitQuiz(userId, quizId, {}), /already been submitted/i);
+    } finally {
+        restores.reverse().forEach((r) => r());
+    }
+});
+
+test('attemptService.getQuizReportForFaculty includes counts, submission mode, and per-question review with correct keys', async () => {
+    const quizId = new mongoose.Types.ObjectId();
+    const courseId = new mongoose.Types.ObjectId();
+    const facultyId = new mongoose.Types.ObjectId();
+    const student1Id = new mongoose.Types.ObjectId();
+    const q1Id = new mongoose.Types.ObjectId();
+    const q2Id = new mongoose.Types.ObjectId();
+    const q3Id = new mongoose.Types.ObjectId();
+    const tStart = new Date(Date.now() - 90000);
+    const tEnd = new Date();
+
+    const quizDoc = {
+        _id: quizId,
+        course: courseId,
+        faculty: facultyId,
+        title: 'Report Quiz',
+        isActive: true,
+        timeLimitMinutes: 15,
+        questions: [
+            { _id: q1Id, text: 'Q1', options: ['a', 'b'], correctOptionIndex: 1, topic: 'T1' },
+            { _id: q2Id, text: 'Q2', options: ['c', 'd'], correctOptionIndex: 0, topic: 'T2' },
+            { _id: q3Id, text: 'Q3', options: ['e', 'f'], correctOptionIndex: 0, topic: 'T3' },
+        ],
+    };
+    const attemptRow = {
+        _id: new mongoose.Types.ObjectId(),
+        quiz: quizId,
+        student: { _id: student1Id, name: 'Alice', email: 'alice@test.edu' },
+        answers: new Map([[String(q1Id), 1], [String(q2Id), 1]]), // q1 right, q2 wrong, q3 skipped
+        score: 1,
+        startTime: tStart,
+        endTime: tEnd,
+        submittedAuto: true,
+        toObject() {
+            return {
+                _id: this._id,
+                quiz: this.quiz,
+                student: this.student,
+                answers: Object.fromEntries(this.answers),
+                score: this.score,
+                startTime: this.startTime,
+                endTime: this.endTime,
+                submittedAuto: this.submittedAuto,
+            };
+        },
+    };
+
+    const restores = [
+        stub(Quiz, 'findById', (id) => {
+            assert.equal(String(id), String(quizId));
+            return {
+                then: (resolve) => resolve(quizDoc),
+                select: () => ({ lean: async () => quizDoc }),
+            };
+        }),
+        stub(QuizAttempt, 'find', () => ({ populate: () => ({ sort: async () => [attemptRow] }) })),
+        stub(Course, 'findById', () => ({ select: () => ({ lean: async () => ({ code: 'CS101', title: 'DSA' }) }) })),
+        stub(Enrollment, 'distinct', async () => [student1Id]),
+        stub(User, 'find', () => ({ select: () => ({ sort: () => ({ lean: async () => [] }) }) })),
+    ];
+    try {
+        const rep = await attemptService.getQuizReportForFaculty(facultyId, quizId, 'faculty');
+        assert.equal(rep.quiz.maxMarks, 3);
+        assert.equal(rep.attempts.length, 1);
+        const a = rep.attempts[0];
+        assert.equal(a.correctCount, 1);
+        assert.equal(a.incorrectCount, 1);
+        assert.equal(a.unansweredCount, 1);
+        assert.equal(a.percentage, 33);
+        assert.equal(a.submittedAuto, true);
+        assert.equal(a.submissionMode, 'auto_expired');
+        assert.equal(a.questionResults.length, 3);
+        assert.equal(a.questionResults[0].correctOptionIndex, 1);
+        assert.equal(a.questionResults[1].isCorrect, false);
+        assert.equal(a.questionResults[2].selectedIndex, null);
     } finally {
         restores.reverse().forEach((r) => r());
     }

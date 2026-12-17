@@ -232,7 +232,7 @@ const saveAnswers = async (userId, quizId, answers) => {
  * Submit a quiz attempt with answers (atomically guarded against double-submit).
  * If the server deadline has passed, previously saved answers are scored and finalized.
  */
-const submitQuiz = async (userId, quizId, answers) => {
+const submitQuiz = async (userId, quizId, answers, opts = {}) => {
     if (!isId(quizId)) throw ApiError.badRequest('Invalid quiz id.');
     const attempt = await QuizAttempt.findOne({ quiz: quizId, student: userId });
     if (!attempt) throw ApiError.notFound('Active attempt not found. Please start the quiz first.');
@@ -268,10 +268,11 @@ const submitQuiz = async (userId, quizId, answers) => {
         }
     }
 
+    const submittedAuto = Boolean(isExpired || opts.autoSubmit);
     const finalEndTime = new Date(isExpired ? Math.min(now, deadline) : now);
     const finalized = await QuizAttempt.findOneAndUpdate(
         { _id: attempt._id, endTime: null },
-        { $set: { answers: recordedAnswers, score, endTime: finalEndTime } },
+        { $set: { answers: recordedAnswers, score, endTime: finalEndTime, submittedAuto } },
         { new: true }
     );
     if (!finalized) {
@@ -304,9 +305,11 @@ const submitQuiz = async (userId, quizId, answers) => {
 
     return {
         score,
+        maxMarks: totalQuestions,
         totalQuestions,
         percentage,
         expired: isExpired,
+        submittedAuto,
         attemptId: finalized._id,
         submittedAt: finalized.endTime,
         timeTakenSeconds: Math.max(0, Math.round((finalized.endTime.getTime() - finalized.startTime.getTime()) / 1000)),
@@ -343,32 +346,81 @@ const getQuizAttemptsForFaculty = async (userId, quizId, userRole = 'faculty') =
         .sort({ score: -1 });
 };
 
+const answersMapToObj = (a) => (a?.answers instanceof Map ? Object.fromEntries(a.answers) : (a?.answers || {}));
+
 /**
- * Full class report for the quiz owner: quiz info, every attempt, enrolled students who have
- * not attempted, and summary statistics.
+ * Full class report for the quiz owner: quiz info, every attempt (with score/counts and
+ * per-question breakdown including correct answers for faculty review), enrolled students
+ * who have not attempted, and summary statistics.
  */
 const getQuizReportForFaculty = async (userId, quizId, userRole = 'faculty') => {
-    const attempts = await getQuizAttemptsForFaculty(userId, quizId, userRole); // ownership check inside
+    const rawAttempts = await getQuizAttemptsForFaculty(userId, quizId, userRole); // ownership check inside
     const quiz = await Quiz.findById(quizId).select('title course isActive timeLimitMinutes questions createdAt').lean();
     const course = await Course.findById(quiz.course).select('title code').lean();
     const enrolledIds = await Enrollment.distinct('student', { course: quiz.course, status: 'enrolled' });
-    const attemptedIds = new Set(attempts.map((a) => String(a.student?._id || a.student)));
+    const attemptedIds = new Set(rawAttempts.map((a) => String(a.student?._id || a.student)));
     const notAttempted = await User.find({ _id: { $in: enrolledIds.filter((id) => !attemptedIds.has(String(id))) } })
         .select('name email').sort({ name: 1 }).lean();
 
     const total = quiz.questions.length;
+    const attempts = rawAttempts.map((doc) => {
+        const plain = doc.toObject ? doc.toObject({ flattenMaps: true }) : { ...doc };
+        const ans = answersMapToObj(doc);
+        const done = !!plain.endTime;
+        const autoSubmitted = Boolean(plain.submittedAuto);
+        let correctCount = 0;
+        let incorrectCount = 0;
+        let unansweredCount = 0;
+        const questionResults = quiz.questions.map((q, i) => {
+            const rawSel = ans[String(q._id)];
+            const selectedIndex = Number.isInteger(rawSel) ? rawSel : null;
+            const isCorrect = selectedIndex !== null && selectedIndex === q.correctOptionIndex;
+            if (selectedIndex === null) unansweredCount += 1;
+            else if (isCorrect) correctCount += 1;
+            else incorrectCount += 1;
+            return {
+                number: i + 1,
+                questionId: String(q._id),
+                text: q.text,
+                options: q.options,
+                topic: q.topic || '',
+                selectedIndex,
+                correctOptionIndex: q.correctOptionIndex,
+                isCorrect,
+            };
+        });
+        const score = done ? plain.score : correctCount;
+        const timeTakenSeconds = done
+            ? Math.max(0, Math.round((new Date(plain.endTime).getTime() - new Date(plain.startTime).getTime()) / 1000))
+            : null;
+        return {
+            ...plain,
+            answers: ans,
+            maxMarks: total,
+            totalQuestions: total,
+            percentage: done && total ? Math.round((score / total) * 100) : 0,
+            correctCount: done ? correctCount : 0,
+            incorrectCount: done ? incorrectCount : 0,
+            unansweredCount: done ? unansweredCount : total - Object.keys(ans).length,
+            submittedAuto: autoSubmitted,
+            submissionMode: !done ? 'in_progress' : autoSubmitted ? 'auto_expired' : 'manual',
+            timeTakenSeconds,
+            ...(done ? { questionResults } : {}),
+        };
+    });
+
     const done = attempts.filter((a) => a.endTime);
     const scores = done.map((a) => a.score);
     const avg = scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : 0;
     // Per-question correctness helps faculty spot confusing or wrongly keyed questions.
     const questionStats = quiz.questions.map((q, i) => {
-        const answered = done.filter((a) => a.answers && a.answers.get && a.answers.get(String(q._id)) !== undefined);
-        const correct = answered.filter((a) => a.answers.get(String(q._id)) === q.correctOptionIndex).length;
+        const answered = done.filter((a) => a.answers[String(q._id)] !== undefined);
+        const correct = answered.filter((a) => a.answers[String(q._id)] === q.correctOptionIndex).length;
         return { number: i + 1, text: q.text, answered: answered.length, correct, correctRate: done.length ? Math.round((correct / done.length) * 100) : 0 };
     });
 
     return {
-        quiz: { _id: quiz._id, title: quiz.title, isActive: quiz.isActive, timeLimitMinutes: quiz.timeLimitMinutes, totalQuestions: total, course },
+        quiz: { _id: quiz._id, title: quiz.title, isActive: quiz.isActive, timeLimitMinutes: quiz.timeLimitMinutes, totalQuestions: total, maxMarks: total, course },
         attempts,
         notAttempted,
         stats: {

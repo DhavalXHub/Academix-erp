@@ -33,6 +33,10 @@ const quizAttemptSchema = new mongoose.Schema({
         type: Date,
         default: null
     },
+    submittedAuto: {
+        type: Boolean,
+        default: false
+    },
     // Order this student sees: question _id strings. Empty = quiz order (older attempts).
     questionOrder: { type: [String], default: undefined },
     // questionId -> permutation: displayed option i is original option perm[i]. Missing = no shuffle.

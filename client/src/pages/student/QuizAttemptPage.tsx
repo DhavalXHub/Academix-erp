@@ -51,10 +51,10 @@ const QuizAttemptPage: React.FC = () => {
         await saveQuizAnswers(accessToken, id, answers);
     };
 
-    const handleFinalSubmit = async (answers: Record<string, number>) => {
+    const handleFinalSubmit = async (answers: Record<string, number>, autoSubmit = false) => {
         if (!accessToken || !id) return;
         try {
-            const res = await submitQuiz(accessToken, id, answers);
+            const res = await submitQuiz(accessToken, id, answers, autoSubmit);
             setResult(res); // instant result screen
             window.scrollTo(0, 0);
         } catch (e: any) {
@@ -71,9 +71,9 @@ const QuizAttemptPage: React.FC = () => {
     if (result && quiz) {
         return (
             <div style={{ position: 'fixed', inset: 0, background: 'var(--page-bg)', overflowY: 'auto', padding: '40px 16px', zIndex: 9999 }}>
-                {result.expired && (
+                {(result.expired || result.submittedAuto) && (
                     <div role="status" style={{ maxWidth: 820, margin: '0 auto 14px', padding: '10px 14px', borderRadius: 10, background: '#fef3c7', color: '#92400e', fontSize: 13, fontWeight: 600 }}>
-                        Time limit reached — your previously saved answers were submitted and scored automatically.
+                        Time limit reached — your answers were submitted and scored automatically.
                     </div>
                 )}
                 <QuizResultSummary

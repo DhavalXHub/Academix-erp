@@ -247,6 +247,7 @@ const StudentQuizPage: React.FC = () => {
                             <div style={styles.instructionsStats}>
                                 <div style={styles.instructionStat}><strong>{pendingQuiz.timeLimitMinutes} min</strong><span>Time limit</span></div>
                                 <div style={styles.instructionStat}><strong>{pendingQuiz.questions?.length || 0}</strong><span>Questions</span></div>
+                                <div style={styles.instructionStat}><strong>{pendingQuiz.questions?.length || 0}</strong><span>Total marks</span></div>
                                 <div style={styles.instructionStat}><strong>1</strong><span>Attempt allowed</span></div>
                             </div>
                             <p style={styles.instructionsDesc}>{pendingQuiz.description || 'Read each question carefully and choose the best option.'}</p>
@@ -339,7 +340,7 @@ const styles: Record<string, React.CSSProperties> = {
     instructionsCard: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 28, width: '100%', maxWidth: 500, boxShadow: '0 24px 60px rgba(0,0,0,0.3)' },
     instructionsTitle: { margin: 0, fontSize: 22, fontWeight: 700, color: 'var(--text-main)' },
     instructionsCourse: { margin: '6px 0 16px', fontSize: 13, fontWeight: 600, color: 'var(--primary)' },
-    instructionsStats: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, margin: '16px 0' },
+    instructionsStats: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 10, margin: '16px 0' },
     instructionStat: { display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '10px 8px', borderRadius: 10, background: 'var(--page-bg)', border: '1px solid var(--border-color)', color: 'var(--text-main)', fontSize: 14 },
     instructionsDesc: { margin: '0 0 12px', fontSize: 14, color: 'var(--text-main)', lineHeight: 1.5 },
     instructionsList: { margin: '0 0 20px', paddingLeft: 20, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.65 },

@@ -23,11 +23,11 @@ const saveAnswers = async (req, res) => {
 
 const submitQuiz = async (req, res) => {
     try {
-        const { answers } = req.body;
+        const { answers, autoSubmit } = req.body;
         if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
             return res.status(400).json({ success: false, error: { code: 'BAD_REQUEST', message: 'Answers payload missing or invalid.' } });
         }
-        const result = await attemptService.submitQuiz(req.user.id, req.params.id, answers);
+        const result = await attemptService.submitQuiz(req.user.id, req.params.id, answers, { autoSubmit: Boolean(autoSubmit) });
         return ok(res, 200, result, result.expired ? 'Time expired. Your saved answers were scored.' : 'Quiz submitted successfully.');
     } catch (e) { return err(res, e); }
 };

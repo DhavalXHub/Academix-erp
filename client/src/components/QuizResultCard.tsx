@@ -49,7 +49,7 @@ const QuizResultCard: React.FC<QuizResultCardProps> = ({ attempt }) => {
                 <div style={styles.statBox}>
                     <span style={styles.statLabel}>Status</span>
                     <span style={{ ...styles.statValue, color: attempt.endTime ? '#047857' : '#d97706' }}>
-                        {attempt.endTime ? 'Completed' : 'Running'}
+                        {!attempt.endTime ? 'Running' : attempt.submittedAuto ? 'Auto-submitted' : 'Completed'}
                     </span>
                 </div>
             </div>
