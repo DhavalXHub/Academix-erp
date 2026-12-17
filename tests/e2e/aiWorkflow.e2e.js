@@ -317,6 +317,27 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
     });
 
     // ── Tutor ──
+    await check('faculty can stop a running generation; others cannot', async () => {
+        const r = await faculty.req('POST', '/api/v1/ai/drafts', {
+            json: { courseId: course._id, materialId: material._id, provider: 'local', questionCount: 2 },
+        });
+        assert.equal(r.status, 202, JSON.stringify(r.data?.error));
+        const id = r.data.data.draft._id;
+        const other = await otherFaculty.req('POST', `/api/v1/ai/drafts/${id}/cancel`);
+        assert.equal(other.status, 403);
+        const stop = await faculty.req('POST', `/api/v1/ai/drafts/${id}/cancel`);
+        assert.equal(stop.status, 200, JSON.stringify(stop.data?.error));
+        assert.equal(stop.data.data.draft.status, 'failed');
+        assert.match(stop.data.data.draft.error, /Stopped by you/);
+        const again = await faculty.req('POST', `/api/v1/ai/drafts/${id}/cancel`);
+        assert.equal(again.status, 400);
+        // A late result from the AI service must not overwrite the stop.
+        await new Promise((res) => setTimeout(res, 3000));
+        const after = await faculty.req('GET', `/api/v1/ai/drafts/${id}`);
+        assert.equal(after.data.data.draft.status, 'failed');
+        const del = await faculty.req('DELETE', `/api/v1/ai/drafts/${id}`);
+        assert.equal(del.status, 200);
+    });
     await check('tutor answers from course material with page citations', async () => {
         const r = await student.req('POST', '/api/v1/ai/tutor/ask', { json: { courseId: course._id, question: 'Why is the dot product scaled by the square root of d_k?' } });
         assert.equal(r.status, 200, JSON.stringify(r.data?.error));

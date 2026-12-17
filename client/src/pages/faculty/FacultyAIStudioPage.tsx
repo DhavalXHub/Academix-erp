@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchTeachingCourses, Course } from '@/services/courseService';
 import {
     AiDraft, AiDraftQuestion, AiMaterial, AiStatus,
-    approveAiDraft, createAiDraft, createAiDraftFromFile, discardAiDraft, getAiDraft, getAiStatus, getMaterialTopics,
+    approveAiDraft, cancelAiDraft, createAiDraft, createAiDraftFromFile, discardAiDraft, getAiDraft, getAiStatus, getMaterialTopics,
     listAiDrafts, listAiMaterials, regenerateAiQuestion, saveAiDraftQuestions,
 } from '@/services/aiService';
 import Skeleton from '@/components/Skeleton';
@@ -263,7 +263,12 @@ const FacultyAIStudioPage: React.FC = () => {
                                         </option>
                                     ))}
                                 </select>
-                                {provider === 'local' && <p style={s.hint}>Runs on the institution's server; nothing leaves it. Can be slow without a GPU.</p>}
+                                {provider === 'local' && (
+                                    <p style={s.hint}>
+                                        Runs on the institution's server; nothing leaves it. Can be slow without a GPU
+                                        {count > 5 ? `: ${count} questions may take 10 minutes or more on CPU, so start with 3–5.` : '.'}
+                                    </p>
+                                )}
                                 {provider === 'demo' && <p style={s.hint}>Uses prewritten sample questions — not generated from your PDF.</p>}
                                 {selectedProvider?.cloud && (
                                     <label style={s.consent}>
@@ -286,6 +291,7 @@ const FacultyAIStudioPage: React.FC = () => {
                                         key={activeId} token={token} draftId={activeId}
                                         onBack={() => { setActiveId(null); loadCourseData(); }}
                                         onChanged={onDraftChanged}
+                                        timeoutMin={status?.generationTimeoutMin}
                                     />
                                 ) : (
                                     <div style={s.card}>
@@ -322,12 +328,18 @@ const FacultyAIStudioPage: React.FC = () => {
     );
 };
 
+const formatElapsed = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const r = sec % 60;
+    return m ? `${m} min ${String(r).padStart(2, '0')} s` : `${r} s`;
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Draft review & approval
 // ─────────────────────────────────────────────────────────────────────────────
-interface ReviewProps { token: string; draftId: string; onBack: () => void; onChanged: (d: AiDraft) => void }
+interface ReviewProps { token: string; draftId: string; onBack: () => void; onChanged: (d: AiDraft) => void; timeoutMin?: number }
 
-const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged }) => {
+const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged, timeoutMin }) => {
     const [draft, setDraft] = useState<AiDraft | null>(null);
     const [questions, setQuestions] = useState<AiDraftQuestion[]>([]);
     const [dirty, setDirty] = useState(false);
@@ -372,12 +384,35 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
         return () => { cancelled = true; if (pollRef.current) window.clearTimeout(pollRef.current); };
     }, [load]);
 
+    // Elapsed time since the job started on the server (survives reloads and navigation).
+    const startedAt = draft?.generation?.startedAt || draft?.createdAt;
     useEffect(() => {
-        if (draft?.status !== 'generating') return;
-        const start = Date.now();
-        const t = window.setInterval(() => setElapsed(Math.round((Date.now() - start) / 1000)), 1000);
+        if (draft?.status !== 'generating' || !startedAt) return;
+        const start = new Date(startedAt).getTime();
+        const update = () => setElapsed(Math.max(0, Math.round((Date.now() - start) / 1000)));
+        update();
+        const t = window.setInterval(update, 1000);
         return () => window.clearInterval(t);
-    }, [draft?.status]);
+    }, [draft?.status, startedAt]);
+
+    const stopGeneration = async () => {
+        if (!(await confirmDialog({
+            title: 'Stop generating?',
+            message: 'Nothing will be saved from this run. You can start a new one with fewer questions or another provider.',
+            confirmLabel: 'Stop generation',
+        }))) return;
+        setBusy('cancel');
+        setError('');
+        try {
+            const { draft: d } = await cancelAiDraft(token, draftId);
+            apply(d);
+        } catch (e: any) {
+            setError(e.message || 'Could not stop the generation.');
+            await load();
+        } finally {
+            setBusy(null);
+        }
+    };
 
     // Warn before leaving with unsaved edits.
     useEffect(() => {
@@ -485,17 +520,27 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged 
                 {draft.status === 'generating' && (
                     <div style={s.progress}>
                         <div style={s.spinner} aria-hidden />
-                        <div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
                             <strong>Generating {draft.params.questionCount} questions…</strong>
                             <p style={{ margin: '4px 0 0', fontSize: 13 }}>
-                                {elapsed}s elapsed. Cloud providers usually take 5–60 s; the local model can take several minutes on CPU. You can leave this page and come back.
+                                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatElapsed(elapsed)}</span> elapsed
+                                {timeoutMin ? ` · stops automatically after ${timeoutMin} min` : ''}.
+                                {' '}Cloud providers usually take 5–60 s; the local model can take several minutes on CPU. You can leave this page and come back.
                             </p>
+                            {draft.params.provider === 'local' && elapsed >= 120 && (
+                                <p style={{ margin: '6px 0 0', fontSize: 13 }}>
+                                    Taking long? Stop it and try fewer questions (e.g. 3–5), or the cloud provider if this material may be sent outside.
+                                </p>
+                            )}
                         </div>
+                        <button type="button" style={s.dangerBtn} onClick={stopGeneration} disabled={busy === 'cancel'}>
+                            {busy === 'cancel' ? 'Stopping…' : 'Stop generation'}
+                        </button>
                     </div>
                 )}
                 {draft.status === 'failed' && (
                     <div style={s.notice} role="alert">
-                        <strong>Generation failed.</strong>
+                        <strong>{draft.error?.startsWith('Stopped by you') ? 'Generation stopped.' : 'Generation failed.'}</strong>
                         <p style={{ margin: '6px 0 0' }}>{draft.error}</p>
                     </div>
                 )}
@@ -722,7 +767,7 @@ const s: Record<string, React.CSSProperties> = {
     mutedBox: { fontSize: 13, color: 'var(--text-muted)', padding: 12, borderRadius: 8, background: 'var(--page-bg)', margin: 0 },
     notice: { padding: 14, borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 14, margin: '12px 0' },
     success: { padding: 14, borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: 14, margin: '12px 0' },
-    progress: { display: 'flex', gap: 14, alignItems: 'center', padding: 16, borderRadius: 10, background: 'var(--active-menu-bg)', color: 'var(--text-main)', margin: '12px 0' },
+    progress: { display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', padding: 16, borderRadius: 10, background: 'var(--active-menu-bg)', color: 'var(--text-main)', margin: '12px 0' },
     spinner: { width: 24, height: 24, flexShrink: 0, borderRadius: '50%', border: '3px solid rgba(var(--primary-rgb),0.25)', borderTopColor: 'var(--primary)', animation: 'spin 0.9s linear infinite' },
     warnText: { fontSize: 13, color: '#92400e', margin: '10px 0 0' },
     errorText: { fontSize: 13, color: '#dc2626', margin: '10px 0 0', fontWeight: 500 },

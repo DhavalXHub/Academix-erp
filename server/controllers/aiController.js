@@ -44,6 +44,11 @@ const approveDraft = asyncHandler(async (req, res) => {
     return ApiResponse.success(res, 201, result, 'Approved and saved as an unpublished quiz.');
 });
 
+const cancelDraft = asyncHandler(async (req, res) => {
+    const draft = await ai.cancelDraft(req.user.id, req.params.id);
+    return ApiResponse.success(res, 200, { draft }, 'Generation stopped.');
+});
+
 const discardDraft = asyncHandler(async (req, res) => {
     await ai.discardDraft(req.user.id, req.params.id);
     return ApiResponse.success(res, 200, null, 'Draft discarded.');
@@ -56,5 +61,5 @@ const askTutor = asyncHandler(async (req, res) => {
 
 module.exports = {
     getStatus, listMaterials, getMaterialTopics, createDraft, listDrafts, getDraft,
-    updateQuestions, regenerateQuestion, approveDraft, discardDraft, askTutor,
+    updateQuestions, regenerateQuestion, approveDraft, discardDraft, cancelDraft, askTutor,
 };

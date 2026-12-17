@@ -84,6 +84,7 @@ const getStatus = async () => {
         allowCloud: cfg.allowCloud,
         maxQuestions: cfg.maxQuestions,
         maxPdfMb: Math.round(cfg.maxPdfBytes / (1024 * 1024)),
+        generationTimeoutMin: Math.round(cfg.generationTimeoutMs / 60000),
         serviceOnline: false,
         providers: [],
     };
@@ -192,11 +193,16 @@ const buildGenerationPayload = (documentId, params, count) => ({
     ...(params.topic ? { topic: params.topic } : {}),
 });
 
+/** In-flight generations in this process, so faculty can stop them. draftId → AbortController */
+const runningJobs = new Map();
+
 /** Run generation for an existing draft (background). Never throws. */
 const runGeneration = async (draftId, pdfBuffer, filename) => {
     const cfg = getAiConfig();
     const draft = await AIQuizDraft.findById(draftId);
     if (!draft) return;
+    const controller = new AbortController();
+    runningJobs.set(String(draftId), controller);
     try {
         let documentId = draft.genquizDocumentId;
         if (!documentId) {
@@ -214,7 +220,8 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
 
         const result = await genquiz.generateQuiz(
             buildGenerationPayload(documentId, draft.params, draft.params.questionCount),
-            cfg.generationTimeoutMs
+            cfg.generationTimeoutMs,
+            controller.signal
         );
         const all = Array.isArray(result?.questions) ? result.questions : [];
         const mapped = all.map(mapper.fromGenQuiz).filter(Boolean);
@@ -253,7 +260,12 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
         draft.error = err?.isOperational ? err.message : 'AI generation failed unexpectedly.';
         draft.generation.finishedAt = new Date();
         if (!err?.isOperational) console.error('[AI] generation error', err);
+    } finally {
+        runningJobs.delete(String(draftId));
     }
+    // Faculty may have stopped this job while it ran: never overwrite that.
+    const current = await AIQuizDraft.findById(draftId).select('status').lean();
+    if (!current || current.status !== 'generating') return;
     await draft.save();
 };
 
@@ -431,6 +443,19 @@ const approveDraft = async (userId, draftId, body) => {
     }
 };
 
+/** Stop a running generation. The draft becomes 'failed' with a clear reason. */
+const cancelDraft = async (userId, draftId) => {
+    const draft = await loadOwnedDraft(userId, draftId);
+    if (draft.status !== 'generating') throw ApiError.badRequest('This question set is not generating.');
+    const res = await AIQuizDraft.updateOne(
+        { _id: draft._id, status: 'generating' },
+        { $set: { status: 'failed', error: 'Stopped by you before it finished.', 'generation.finishedAt': new Date() } }
+    );
+    if (!res.modifiedCount) throw ApiError.badRequest('This question set already finished.');
+    runningJobs.get(String(draft._id))?.abort();
+    return getDraft(userId, draftId);
+};
+
 const discardDraft = async (userId, draftId) => {
     const draft = await loadOwnedDraft(userId, draftId);
     if (draft.status === 'approved') throw ApiError.badRequest('Approved drafts are kept for audit and cannot be discarded.');
@@ -508,6 +533,7 @@ module.exports = {
     regenerateQuestion,
     approveDraft,
     discardDraft,
+    cancelDraft,
     askTutor,
     expireStaleJobs,
     _test: { parseParams, assertProviderAllowed, buildGenerationPayload },

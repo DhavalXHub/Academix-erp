@@ -6,11 +6,35 @@
  * messages that are safe to show to faculty (no stack traces, no secrets).
  */
 const ApiError = require('../../utils/ApiError');
+const http = require('http');
+const https = require('https');
 const { getAiConfig } = require('../../config/aiConfig');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, retries = 0 } = {}) => {
+/**
+ * JSON/GET requests go through node:http(s) rather than global fetch: Node's built-in
+ * fetch (undici) silently gives up after 300 s waiting for response headers and reports
+ * it as a network error. Local-model generation on CPU routinely takes longer than that,
+ * so only our own timeout (and the caller's cancel signal) may end a request.
+ */
+const nodeRequest = (url, { method, headers, body, signal }) => new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const lib = u.protocol === 'https:' ? https : http;
+    const req = lib.request(u, { method, headers, signal }, (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }));
+        res.on('error', reject);
+    });
+    req.on('error', reject);
+    if (body) req.write(body);
+    req.end();
+});
+
+const cancelledError = () => new ApiError(409, 'Generation was stopped.', 'AI_CANCELLED');
+
+const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, retries = 0, signal, retry5xxWithinMs = Infinity } = {}) => {
     const cfg = getAiConfig();
     if (!cfg.configured) {
         throw new ApiError(503, 'AI service is not configured on this server.', 'AI_NOT_CONFIGURED');
@@ -18,53 +42,75 @@ const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, r
 
     let lastErr;
     for (let attempt = 0; attempt <= retries; attempt += 1) {
+        if (signal?.aborted) throw cancelledError();
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        let timedOut = false;
+        const attemptStart = Date.now();
+        const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+        const onCancel = () => controller.abort();
+        signal?.addEventListener('abort', onCancel, { once: true });
         try {
             const headers = { 'X-Service-Token': cfg.serviceToken };
-            let body;
-            if (json !== undefined) {
-                headers['Content-Type'] = 'application/json';
-                body = JSON.stringify(json);
-            } else if (formData) {
-                body = formData;
+            let status;
+            let text;
+            if (formData) {
+                const res = await fetch(`${cfg.serviceUrl}${path}`, {
+                    method, headers, body: formData, signal: controller.signal, redirect: 'error',
+                });
+                status = res.status;
+                text = await res.text();
+            } else {
+                let body;
+                if (json !== undefined) {
+                    body = Buffer.from(JSON.stringify(json));
+                    headers['Content-Type'] = 'application/json';
+                    headers['Content-Length'] = body.length;
+                }
+                ({ status, text } = await nodeRequest(`${cfg.serviceUrl}${path}`, {
+                    method, headers, body, signal: controller.signal,
+                }));
             }
-            const res = await fetch(`${cfg.serviceUrl}${path}`, {
-                method, headers, body, signal: controller.signal, redirect: 'error',
-            });
-            const text = await res.text();
             let data = null;
             try { data = text ? JSON.parse(text) : null; } catch (_) { data = null; }
 
-            if (!res.ok) {
+            if (status < 200 || status >= 300) {
                 const detail = typeof data?.detail === 'string'
                     ? data.detail
-                    : Array.isArray(data?.detail) ? data.detail.map((d) => d.msg).join('; ') : `HTTP ${res.status}`;
+                    : Array.isArray(data?.detail) ? data.detail.map((d) => d.msg).join('; ') : `HTTP ${status}`;
                 // Retry only on transient upstream failures.
-                if (res.status >= 500 && attempt < retries) {
+                // ...but never after a slow failure, which would repeat minutes of model work.
+                if (status >= 500 && attempt < retries && Date.now() - attemptStart < retry5xxWithinMs) {
                     lastErr = new ApiError(502, detail, 'AI_UPSTREAM_ERROR');
                     await sleep(800 * (attempt + 1));
                     continue;
                 }
-                if (res.status === 401 || res.status === 503) {
+                if (status === 401 || status === 503) {
                     throw new ApiError(503, 'AI service rejected the gateway credentials.', 'AI_AUTH_FAILED');
                 }
-                const status = res.status === 404 ? 404 : res.status === 400 || res.status === 422 ? 400 : 502;
-                throw new ApiError(status, `AI service: ${String(detail).slice(0, 400)}`, 'AI_UPSTREAM_ERROR');
+                const mapped = status === 404 ? 404 : status === 400 || status === 422 ? 400 : 502;
+                throw new ApiError(mapped, `AI service: ${String(detail).slice(0, 400)}`, 'AI_UPSTREAM_ERROR');
             }
             return data;
         } catch (err) {
             if (err instanceof ApiError) throw err;
-            lastErr = err.name === 'AbortError'
-                ? new ApiError(504, 'AI service timed out.', 'AI_TIMEOUT')
-                : new ApiError(503, 'AI service is unreachable. Is GenQuiz running?', 'AI_UNAVAILABLE');
-            if (attempt < retries && err.name !== 'AbortError') {
+            const aborted = err.name === 'AbortError' || err.code === 'ABORT_ERR';
+            if (aborted && signal?.aborted && !timedOut) throw cancelledError();
+            if (aborted) {
+                const mins = Math.round(timeoutMs / 60000);
+                throw new ApiError(504, mins >= 1
+                    ? `The AI service did not finish within ${mins} minute${mins === 1 ? '' : 's'}. The local model is slow on CPU: try fewer questions or a cloud provider.`
+                    : 'AI service timed out.', 'AI_TIMEOUT');
+            }
+            lastErr = new ApiError(503, 'AI service is unreachable. Is GenQuiz running?', 'AI_UNAVAILABLE');
+            // Retry only when nothing could have started upstream (connection refused).
+            if (attempt < retries && err.code === 'ECONNREFUSED') {
                 await sleep(800 * (attempt + 1));
                 continue;
             }
             throw lastErr;
         } finally {
             clearTimeout(timer);
+            signal?.removeEventListener('abort', onCancel);
         }
     }
     throw lastErr;
@@ -79,12 +125,14 @@ const uploadPdf = (buffer, filename) => {
     return call('/api/documents/upload', { method: 'POST', formData: fd, timeoutMs: 120000, retries: 1 });
 };
 
-const generateQuiz = (payload, timeoutMs) => call('/api/quizzes/generate', {
-    method: 'POST', json: payload, timeoutMs, retries: 1,
+// A quick upstream failure (e.g. malformed LLM output) is retried once; a slow one is
+// not, since that would run the whole (possibly many-minute) generation again.
+const generateQuiz = (payload, timeoutMs, signal) => call('/api/quizzes/generate', {
+    method: 'POST', json: payload, timeoutMs, retries: 1, signal, retry5xxWithinMs: 60000,
 });
 
 const tutorAsk = (payload) => call('/api/integration/tutor/ask', {
     method: 'POST', json: payload, timeoutMs: 120000,
 });
 
-module.exports = { health, providers, uploadPdf, generateQuiz, tutorAsk };
+module.exports = { health, providers, uploadPdf, generateQuiz, tutorAsk, _call: call };

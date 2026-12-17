@@ -37,6 +37,7 @@ router.put('/drafts/:id/questions', authorize('faculty'), c.updateQuestions);
 router.post('/drafts/:id/questions/:questionId/regenerate', authorize('faculty'), aiLimiter, c.regenerateQuestion);
 router.post('/drafts/:id/approve', authorize('faculty'), c.approveDraft);
 router.delete('/drafts/:id', authorize('faculty'), c.discardDraft);
+router.post('/drafts/:id/cancel', authorize('faculty'), c.cancelDraft);
 
 // AI Academic Tutor (behind AI_TUTOR_ENABLED)
 router.post('/tutor/ask', authorize('student', 'faculty'), aiLimiter, c.askTutor);

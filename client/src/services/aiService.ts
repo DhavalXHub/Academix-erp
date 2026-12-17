@@ -14,6 +14,7 @@ export interface AiStatus {
     serviceOnline: boolean;
     maxQuestions: number;
     maxPdfMb?: number;
+    generationTimeoutMin?: number;
     providers: AiProvider[];
 }
 
@@ -53,6 +54,7 @@ export interface AiDraft {
     error: string | null;
     questions: AiDraftQuestion[];
     generation?: {
+        startedAt?: string | null; finishedAt?: string | null;
         model: string | null; provider: string | null; durationSeconds: number | null;
         requested: number | null; delivered: number | null; duplicates: number | null; notes: string[];
     };
@@ -116,6 +118,9 @@ export const approveAiDraft = (
 ) => api.post<{ quiz: { _id: string; title: string; isActive: boolean } }>(`/ai/drafts/${id}/approve`, body, token);
 
 export const discardAiDraft = (token: string, id: string) => api.delete(`/ai/drafts/${id}`, token);
+
+export const cancelAiDraft = (token: string, id: string) =>
+    api.post<{ draft: AiDraft }>(`/ai/drafts/${id}/cancel`, {}, token);
 
 export const askAiTutor = (token: string, courseId: string, question: string, materialId?: string) =>
     api.post<TutorAnswer>('/ai/tutor/ask', { courseId, question, ...(materialId ? { materialId } : {}) }, token);

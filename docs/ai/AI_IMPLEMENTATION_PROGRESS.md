@@ -93,6 +93,13 @@ $env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWor
 
 **Browser check (2026-12-17, local dev DB)**: faculty uploaded `bigdata_coursework_report.pdf`, generated with Groq (2 of 4 questions passed GenQuiz's answer verification), approved & published → student tab showed the pop-up and the quiz without reload → student answered (one option chosen with arrow keys) → instant 1/2 (50%) result + result notification → faculty page updated live to 1/10 submitted. Faculty created a lab task due in 68 min → student notified instantly → set a 65-min reminder → reminder pop-up arrived at the scheduled minute → after submitting, the 60-min default slot sent nothing.
 
+## Stuck "Generating…" with the local model (2026-12-17)
+
+- **Cause:** Node's built-in `fetch` (undici) stops waiting for response headers after 300 s and throws a network error. The gateway reported it as "AI service is unreachable", retried, and so ran the whole local CPU generation a second time; at 10 min the job was marked failed. GenQuiz's result arrived afterwards and was discarded.
+- **Fix:** JSON calls to GenQuiz use `node:http`, so only `AI_GENERATION_TIMEOUT_MS` (default 10 min) limits a generation. A timeout now says so. A 500 is retried only if it came back within 60 s (bad LLM output), never after a slow run. Verified with a stand-in server: a 310 s response succeeds, cancel aborts in ~1 s, quick 500 retried once, slow 500 not retried.
+- **Stop button:** `POST /api/v1/ai/drafts/:id/cancel` (owner only). The draft becomes "Stopped by you before it finished."; a late result never overwrites it. Elapsed time is computed from the server start time (it used to restart at 0 on every page load), and the time limit is shown. The form warns that more than 5 local questions can take 10+ minutes on CPU.
+- **Limitation:** GenQuiz has no cancel endpoint, so a stopped *local* generation keeps using CPU in GenQuiz until that run ends; its output is simply ignored.
+
 ## Remaining / next
 
 1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).
