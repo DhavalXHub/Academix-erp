@@ -18,6 +18,7 @@ const ApiError = require('../../utils/ApiError');
 const { getAiConfig, isCloudProvider } = require('../../config/aiConfig');
 const genquiz = require('./genquizClient');
 const { fetchMaterialPdf, assertPdf, isPdfMaterial } = require('./materialSource');
+const quizExport = require('./quizExport');
 const mapper = require('./questionMapper');
 
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
@@ -758,6 +759,24 @@ const explainQuestion = async (user, body) => {
     }
 };
 
+/**
+ * Download a question set as PDF or Word for printing/offline use (owner only).
+ * Uses the last saved questions; the answer key is included only when asked for.
+ */
+const exportDraft = async (userId, draftId, format, includeAnswers) => {
+    if (!Object.prototype.hasOwnProperty.call(quizExport.FORMATS, format)) {
+        throw ApiError.badRequest('Format must be "pdf" or "docx".', 'EXPORT_FORMAT');
+    }
+    const draft = await loadOwnedDraft(userId, draftId);
+    if (draft.status === 'generating' || draft.status === 'discarded') {
+        throw ApiError.badRequest(`This question set cannot be downloaded while it is ${draft.status}.`, 'EXPORT_NOT_READY');
+    }
+    await draft.populate({ path: 'course', select: 'code title' });
+    const file = await quizExport.exportDraft(draft.toObject(), format, { includeAnswers });
+    if (!file.questionCount) throw ApiError.badRequest('This question set has no questions to download.', 'EXPORT_EMPTY');
+    return file;
+};
+
 module.exports = {
     getStatus,
     listPdfMaterials,
@@ -773,5 +792,6 @@ module.exports = {
     askTutor,
     explainQuestion,
     expireStaleJobs,
+    exportDraft,
     _test: { parseParams, assertProviderAllowed, buildGenerationPayload, runGeneration, applyEvidenceCheck, isDocMissingError },
 };

@@ -124,6 +124,44 @@ export const createAiDraftFromFile = async (token: string, input: Omit<CreateDra
     return res.data.data as { draft: AiDraft };
 };
 
+export type DraftExportFormat = 'pdf' | 'docx';
+
+/** Downloads a question set as a PDF or Word file (faculty owner only). */
+export const downloadAiDraft = async (token: string, id: string, format: DraftExportFormat, includeAnswers: boolean) => {
+    try {
+        const res = await client.get(`/ai/drafts/${id}/export`, {
+            params: { format, answers: includeAnswers ? 1 : 0 },
+            responseType: 'blob',
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 60000,
+        });
+        const disposition = String(res.headers['content-disposition'] || '');
+        const name = /filename="([^"]+)"/.exec(disposition)?.[1] || `question_set.${format}`;
+        const url = window.URL.createObjectURL(res.data as Blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        return name;
+    } catch (e: any) {
+        // Error bodies arrive as a Blob because of responseType: 'blob'.
+        const data = e?.response?.data;
+        if (data instanceof Blob) {
+            try {
+                const parsed = JSON.parse(await data.text());
+                throw new Error(parsed?.error?.message || parsed?.message || 'Download failed.');
+            } catch (inner: any) {
+                if (inner instanceof SyntaxError) throw new Error('Download failed.');
+                throw inner;
+            }
+        }
+        throw new Error(e?.message || 'Download failed.');
+    }
+};
+
 export const listAiDrafts = (token: string, courseId?: string) =>
     api.get<{ drafts: AiDraft[] }>(`/ai/drafts${courseId ? `?courseId=${encodeURIComponent(courseId)}` : ''}`, token);
 

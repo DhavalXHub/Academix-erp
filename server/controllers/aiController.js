@@ -67,8 +67,19 @@ const explainQuestion = asyncHandler(async (req, res) => {
     return ApiResponse.success(res, 200, answer);
 });
 
+const exportDraft = asyncHandler(async (req, res) => {
+    const format = String(req.query.format || '').toLowerCase();
+    const includeAnswers = !['0', 'false', 'no'].includes(String(req.query.answers ?? '1').toLowerCase());
+    const file = await ai.exportDraft(req.user.id, req.params.id, format, includeAnswers);
+    res.setHeader('Content-Type', file.mime);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    res.setHeader('Content-Length', file.buffer.length);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send(file.buffer);
+});
+
 module.exports = {
-    explainQuestion,
+    explainQuestion, exportDraft,
     getStatus, listMaterials, getMaterialTopics, createDraft, listDrafts, getDraft,
     updateQuestions, regenerateQuestion, approveDraft, discardDraft, cancelDraft, askTutor,
 };

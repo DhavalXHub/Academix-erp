@@ -3,9 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchTeachingCourses, Course } from '@/services/courseService';
 import {
-    AiDraft, AiDraftQuestion, AiMaterial, AiStatus,
+    AiDraft, AiDraftQuestion, AiMaterial, AiStatus, DraftExportFormat,
     approveAiDraft, cancelAiDraft, createAiDraft, createAiDraftFromFile, discardAiDraft, getAiDraft, getAiStatus, getMaterialTopics,
-    listAiDrafts, listAiMaterials, regenerateAiQuestion, saveAiDraftQuestions,
+    listAiDrafts, listAiMaterials, regenerateAiQuestion, saveAiDraftQuestions, downloadAiDraft,
 } from '@/services/aiService';
 import Skeleton from '@/components/Skeleton';
 import { confirmDialog } from '@/components/ConfirmDialog';
@@ -376,6 +376,7 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
     const [description, setDescription] = useState('');
     const [reviewed, setReviewed] = useState(false);
     const [publishNow, setPublishNow] = useState(true);
+    const [includeKey, setIncludeKey] = useState(true);
     const pollRef = useRef<number | null>(null);
     const [elapsed, setElapsed] = useState(0);
     const approveLockRef = useRef(false);
@@ -472,6 +473,18 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
         } catch (e: any) {
             setError(e.message || 'Could not save changes.');
             return false;
+        } finally { setBusy(null); }
+    };
+
+    // Download as Word/PDF. Unsaved edits are saved first so the file matches the screen.
+    const download = async (format: DraftExportFormat) => {
+        if (dirty && !(await save())) return;
+        setBusy(`download-${format}`); setError(''); setNotice('');
+        try {
+            const name = await downloadAiDraft(token, draftId, format, includeKey);
+            setNotice(`Downloaded ${name}${includeKey ? ' (with answer key)' : ''}.`);
+        } catch (e: any) {
+            setError(e.message || 'Download failed.');
         } finally { setBusy(null); }
     };
 
@@ -650,6 +663,24 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
                         />
                     ))}
                 </ol>
+            )}
+
+            {questions.length > 0 && (draft.status === 'ready' || draft.status === 'approved') && (
+                <div style={s.downloadBar} role="group" aria-label="Download question set">
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-main)' }}>Download</span>
+                    <label style={s.downloadCheck}>
+                        <input type="checkbox" checked={includeKey} onChange={(e) => setIncludeKey(e.target.checked)} />
+                        Include answer key
+                    </label>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginLeft: 'auto' }}>
+                        <button type="button" style={s.secondaryBtn} onClick={() => download('docx')} disabled={!!busy}>
+                            {busy === 'download-docx' ? 'Preparing…' : 'Word (.docx)'}
+                        </button>
+                        <button type="button" style={s.secondaryBtn} onClick={() => download('pdf')} disabled={!!busy}>
+                            {busy === 'download-pdf' ? 'Preparing…' : 'PDF'}
+                        </button>
+                    </div>
+                </div>
             )}
 
             {editable && (
@@ -831,6 +862,8 @@ const s: Record<string, React.CSSProperties> = {
     hint: { fontSize: 12, color: 'var(--text-muted)', margin: '6px 0 0', lineHeight: 1.5 },
     consent: { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: 'var(--text-main)', marginTop: 12, padding: 10, borderRadius: 8, background: 'var(--page-bg)', border: '1px solid var(--border-color)', lineHeight: 1.5, cursor: 'pointer' },
     primaryBtn: { padding: '10px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
+    downloadBar: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 16, padding: '10px 12px', border: '1px solid var(--border-color)', borderRadius: 10, background: 'var(--card-bg)' },
+    downloadCheck: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-main)', cursor: 'pointer' },
     secondaryBtn: { padding: '8px 14px', background: 'var(--card-bg)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     dangerBtn: { padding: '8px 14px', background: 'var(--card-bg)', color: '#ef4444', border: '1px solid #fecaca', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' },
     linkBtn: { background: 'none', border: 'none', padding: '4px 0', color: 'var(--primary)', fontSize: 13, fontWeight: 600, cursor: 'pointer' },

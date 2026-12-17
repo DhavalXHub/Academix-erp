@@ -33,6 +33,7 @@ const singlePdf = (req, res, next) => pdfUpload.single('file')(req, res, (err) =
 });
 router.post('/drafts', authorize('faculty'), aiLimiter, singlePdf, c.createDraft);
 router.get('/drafts/:id', authorize('faculty'), c.getDraft);
+router.get('/drafts/:id/export', authorize('faculty'), c.exportDraft);
 router.put('/drafts/:id/questions', authorize('faculty'), c.updateQuestions);
 router.post('/drafts/:id/questions/:questionId/regenerate', authorize('faculty'), aiLimiter, c.regenerateQuestion);
 router.post('/drafts/:id/approve', authorize('faculty'), c.approveDraft);
