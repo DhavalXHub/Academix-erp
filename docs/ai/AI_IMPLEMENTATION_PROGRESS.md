@@ -266,3 +266,27 @@ $env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf;D:/Sem 7/C
 1. Start GenQuiz with `GENQUIZ_SERVICE_TOKEN` set: `python -m uvicorn backend.app.integration_main:app --host 127.0.0.1 --port 8002`.
 2. Start Academix with `GENQUIZ_SERVICE_URL=http://127.0.0.1:8002`, the same token, and `MONGO_URI` set to the dev DB: `node server/server.js`.
 3. Re-run `tests/e2e/aiWorkflow.e2e.js` in a fresh Groq window, then run the eval halves A/B and `compareEval.js`.
+
+## Finalization & production-quality pass (2026-12-17)
+
+- **44-question PDF audit (`docs/ai/eval/MANUAL_REVIEW_after-batching.md`):** checked all 44 items against original CCM Unit 1–3 PDFs. Found **Q29** defective (self-comparison, placeholder, fake page 0 -> p. 20, spliced quote), **Q6** misquoted/typos ("business name" / "profuring" vs "domain name" / "profiting"), and **Q42/Q44** as a previously missed **within-quiz duplicate** in run 6. 42/44 keys supported by cited PDFs (31 clean, 11 minor caveats incl. Q27 syllabus claim). Historical eval JSONs untouched; owner sign-off checkboxes left open.
+- **Reliability & security fixes:**
+  - `questionMapper.js`: `isDuplicatePair` now catches Q42/Q44-style same-evidence + overlapping-answer/stem duplicates without false positives; `fromGenQuiz` repairs minor `question_type`/option-key casing slips; `resolveAnswerIndex` no longer maps plain prose starting with `"A "` to option A; `toOptionIndex` rejects `null`/`""`/`false` instead of coercing to `0` (also applied in `questionBankService.js`, plus `toSourcePage`).
+  - `aiAssessmentService.js`: `regenerateQuestion` rejects reworded duplicates via `isDuplicatePair`; `askTutor` uses `toSourcePage` on source pages.
+  - `aiController.js`: `approveDraft` returns accurate published vs unpublished confirmation message.
+  - `server.js`: non-production CORS now allows `http://localhost:${PORT}` and `http://127.0.0.1:${PORT}` automatically.
+  - `opsMiddleware.js`: case-insensitive redaction of sensitive audit fields and bounded memory pruning on in-memory rate limiter `hits` Map.
+  - `.env.example`: documented `AI_GENERATION_BATCH_SIZE`, `AI_LOCAL_ACCELERATED`, `REMINDER_DEFAULT_OFFSETS`, and `APP_TIMEZONE`.
+  - GenQuiz `backend/app/integration_main.py`: `tutor_ask` returns HTTP `429` (instead of `502`) on provider rate-limit errors.
+- **UI/UX, dark-mode & responsive fixes (verified in browser on `localhost:5055`):**
+  - `LandingPage.tsx` + `Footer.tsx` + `landing.css`: fixed heading hierarchy (`h1 -> h2 -> h3`, 0 `h4`) and dark-mode footer heading contrast (`#f9fafb`).
+  - `TopBar.tsx` + `index.css`: fixed dark-mode avatar contrast (`#fff`), replaced mock CS101/MA201/PH101 search suggestions with role-aware pages (incl. AI Studio, Question Bank, AI Tutor), converted `SearchResultItem` to `<button>`, added Escape & `aria-expanded`/`aria-haspopup`, and fixed `390px` mobile TopBar clipping.
+  - `NotificationBell.tsx` & `FacultyMessagesPage.tsx`: fixed dark-mode badge/avatar text contrast (`#fff`) + Escape/`aria-expanded` on bell.
+  - `FacultyLayout.tsx` & `StudentLayout.tsx`: distinct nav icons (`ClipboardList`, `QrCode`, `Award`).
+  - `FacultyDashboard.tsx`: fixed 404 `/timetable/my-schedule` -> `/timetable/faculty/:id` (200 OK), dark-mode timetable/rapid-action card backgrounds (`var(--page-bg)`), `htmlFor` label, and responsive KPI/chart/main grids (`786px` verified).
+  - `FacultyAIStudioPage.tsx`: `aria-label` on `#ai-material`, partial-success banner, uncontrolled `<details>`, styled `<dt>/<dd>` stat cards, responsive `row2`, transient poll retries (3x), smoother `ai-count` input.
+  - `StudentAITutorPage.tsx`: offline banner when `serviceOnline === false` + `validSourcePage` on citations.
+  - `StudentQuizPage.tsx`: Escape closes review modal + responsive `clamp` padding.
+- **Tests run:** Academix `npm test` **45/45**, client `tsc -b && vite build` **pass**, GenQuiz `backend/tests` **98/98**, `reminders.e2e.js` **19/19**, `questionBank.e2e.js` **15/15**, `learningLoop.e2e.js` **9/10** (`AI_NO_MATERIALS` on fresh seed DB without PDFs), RBAC/CSRF/CORS/null-key/non-AI-quiz smoke checks **pass**, browser verification on fresh build **pass** (all 4 live issues re-verified fixed).
+- **Groq quota:** single 1-token probe showed **39/100 requests/day left** (reset in ~14h 38m); large eval halves A/B were intentionally skipped to avoid exhausting quota.
+- **ESLint:** verified `typescript-eslint` is not installed (`@eslint/js` is); left unconfigured to avoid adding new dev packages.

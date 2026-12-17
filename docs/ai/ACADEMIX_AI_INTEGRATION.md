@@ -76,18 +76,19 @@ The standalone GenQuiz app still runs as before: `uvicorn backend.app.main:app -
 
 ## Tests
 
-Last results: 2026-12-17, final pass.
+Last results: 2026-12-17, finalization pass.
 
 | Command | What it covers | Result |
 |---|---|---|
-| `npm test` (Academix) | Unit tests: answer-key mapping, validation, duplicates (exact + reworded), malformed questions, page handling, verification labels, quota line, rate-limit handling (stub GenQuiz), evidence check, SSRF allowlist, PDF magic, provider/consent policy, shuffle mapping, bank keys, topic scores. | 41/41 |
-| `MONGO_URI=mongodb://127.0.0.1:27017/academix_ai_dev node tests/e2e/aiWorkflow.e2e.js` | Live end-to-end run with **Groq**: 401/403 paths, consent, generation, edit, regenerate, approval, publish, student view without keys, shuffled attempt and scoring, one-attempt rule, results, tutor, and cleanup (unpublishes the quizzes it created). | 29/32: the three failures were Groq's daily token limit (TPD 200k, 198.7k used), reported immediately with "try again in about 4 minutes". The other 29 passed, including generation, publishing, scoring and cleanup. Earlier the same day: 31/31. |
-| `... node tests/e2e/questionBank.e2e.js` | Bank add/edit/retire, duplicate 409, owner-only 403s, quiz from bank, two students scored in their own option orders, reports. No Groq. | 15/15 |
-| `... node tests/e2e/learningLoop.e2e.js` | Topic percentages, no cross-student visibility, class view and 403s, nudge fires once, Explain access rules. | 10/10 |
-| `node tests/e2e/reminders.e2e.js` | Deadline reminders (own `academix_reminder_test` DB). | 19/19 |
-| `python -m pytest -q -o asyncio_mode=auto backend/tests` (GenQuiz) | 77 original backend tests + gateway + guard/evidence tests. | 97/97 |
-| `python -m pytest -q tests/` (GenQuiz, original suite) | GenQuiz's own Streamlit/verifier tests (not touched by this work). | 726 passed, 9 failed. Pre-existing: 6 from Streamlit 1.49 rejecting `altair_chart(width=...)` in `diagnostic_ui.py`; 3 from the owner's uncommitted `answer_verifier.py` vs its tests. |
-| `cd client; npx tsc -b; npm run build` | Client type check and production build. | pass |
+| `npm test` (Academix) | Unit tests: answer-key mapping (incl. formatting repair & prose rejection), `null`/`""`/`false` option-index guard, validation, duplicates (exact + reworded + same-evidence Q42/Q44), malformed questions, page handling, verification labels, quota line, rate-limit handling (stub GenQuiz), evidence check, SSRF allowlist, PDF magic, provider/consent policy, shuffle mapping, bank keys, topic scores, `approveDraft` published/unpublished messages. | **45/45** |
+| `MONGO_URI=mongodb://127.0.0.1:27017/academix_ai_dev node tests/e2e/aiWorkflow.e2e.js` | Live end-to-end run with **Groq** (not re-run in finalization pass to preserve remaining quota: 39/100 requests left today, reset ~14h 38m). | Prior run: 29/32 (3 Groq daily TPD refusals; earlier same day: 31/31). |
+| `... node tests/e2e/questionBank.e2e.js` | Bank add/edit/retire, duplicate 409, owner-only 403s, quiz from bank, two students scored in their own option orders, reports. Isolated local MongoDB 8.2 (`27018`). No Groq. | **15/15** |
+| `... node tests/e2e/learningLoop.e2e.js` | Topic percentages, no cross-student visibility, class view and 403s, nudge fires once, Explain access rules. Isolated fresh seed DB (`27018`, no PDF uploaded, GenQuiz intentionally offline). | **9/10** (check 10 returned `AI_NO_MATERIALS` — expected on a fresh seed DB without PDFs). Prior run on seeded dev DB with PDF: 10/10. |
+| `node tests/e2e/reminders.e2e.js` | Deadline reminders (isolated throwaway `academix_reminder_test` DB on `27018`). | **19/19** |
+| `python -m pytest -q -o asyncio_mode=auto backend/tests` (GenQuiz) | 77 original backend tests + gateway (incl. new 429 rate-limit test) + guard/evidence tests. | **98/98** |
+| `python -m pytest -q tests/` (GenQuiz, original suite) | GenQuiz's own Streamlit/verifier tests (not touched; prior result). | 726 passed, 9 failed (pre-existing: 6 Streamlit 1.49 `altair_chart(width=...)`; 3 owner's uncommitted `answer_verifier.py` vs tests). |
+| `cd client; npx tsc -b; npm run build` | Client type check and production build. | **pass** |
+| Browser verification (`http://localhost:5055`, fresh build) | Landing heading order (`h1->h2->h3`, 0 `h4`), dark-mode contrast (TopBar, NotificationBell, Footer, FacultyDashboard timetable/rapid actions), TopBar search (real role-aware pages, Escape), distinct sidebar icons, tablet `786px` KPI wrap, mobile `390px` TopBar fit, AI Studio & AI Tutor offline states, zero 404/console errors on Faculty Dashboard (`/timetable/faculty/:id -> 200`). | **pass** (note: minor Recharts hover tooltip title contrast in dark mode observed). |
 
 The seed script (`MONGO_URI=... node server/seedERP.js`) **wipes** the target database; only run it against a dev DB.
 
@@ -109,12 +110,12 @@ How the after-batching figures were worked out (raw data: `docs/ai/eval/after-ba
 
 Batching gets nearly every requested question delivered, but it takes much longer: up to 10 minutes for 10 questions on the free tier.
 
-**Automatic checks on the 44 delivered questions** (`docs/ai/eval/AUTO_FLAGS_after-batching.md`; these are not correctness labels):
-- Evidence quotes: 40 exact in the PDF, 3 close (extraction noise), **1 not in the PDF (Q6)**.
-- Page references: 0 wrong; 1 missing (Q29, previously stored as page 0).
-- Malformed: **1 (Q29)**, a term compared with itself and "the other term" in the key.
-- Duplicates inside one quiz: **0**. The three near-duplicate groups on the older sheet were the same stock wording about different terms. Across separate runs on the same PDF there are 6 genuine repeats (e.g. Q16/Q21), which do not appear in a single quiz.
-- Answer-key correctness: **not measured yet.** It needs your judgment on the review sheet (`MANUAL_REVIEW_after-batching.md`).
+**Automatic checks & verified PDF audit on the 44 delivered questions** (`docs/ai/eval/AUTO_FLAGS_after-batching.md`, `docs/ai/eval/MANUAL_REVIEW_after-batching.md`):
+- Evidence quotes: 40 exact in the PDF, 3 close (extraction/PDF typo noise: Q27, Q39), **1 not in the PDF (Q6)**.
+- Page references: 0 wrong; 1 missing (Q29, previously stored as page 0; real page CCM_Unit2 p. 20).
+- Malformed: **1 (Q29)**, a term compared with itself, placeholder wording ("the other term"), and spliced Car Whisperer evidence.
+- Duplicates inside one quiz: **1 pair (Q42 / Q44 in run 6, CCM_Unit3 p. 14)** — exact same evidence sentence, reworded question & key. Previously missed by the older `AUTO_FLAGS_after-batching.md` and `questionMapper.isDuplicatePair`; now caught by the updated `isDuplicatePair`. The earlier heuristic's Q6/Q9, Q37/Q41, Q37/Q43, Q41/Q43 flags were false positives.
+- PDF content audit: **42/44** answer keys supported by the cited PDF (31 clean, 11 minor caveats incl. Q2/Q10/Q15/Q17/Q19/Q22/Q24/Q27/Q33/Q39/Q40), **1 misquoted/typo (Q6: "business name" / "profuring" vs "domain name" / "profiting")**, **1 defective (Q29)**. Owner sign-off checkboxes remain open in `MANUAL_REVIEW_after-batching.md` for final scoring policy and Q27 syllabus caveat.
 
 **Final re-run: not run, to avoid wasting quota.** Measured on 2026-12-17 from Groq's own responses, this account allows 100 requests/day, **200,000 tokens/day (TPD)**, 8,000 tokens/minute and **1,000 output tokens/minute (OTPM)**. TPD is the binding limit. The 8-run eval needs roughly 220k tokens, so it cannot finish inside one day's allowance; run it in two halves (commands below), each in a fresh quota window.
 
@@ -187,9 +188,9 @@ Assignments, lab work and other tasks get reminders until the student submits:
 - Students never see the correct answers after a quiz (by design, so answers do not spread to classmates who have not attempted); they see which of their answers were right or wrong.
 - Background jobs run in the Express process (no queue): a restart marks in-flight jobs as failed; acceptable for single-instance deployments.
 - When the daily limit is used up, generation and the LLM tutor fail straight away with "daily rate limit … try again in …" (Explain falls back to cited passages).
-- Pre-existing: `npm run lint` in `client/` fails because ESLint 9 is installed without an `eslint.config.js`. This was never set up (not on `main` either). A fix needs new dev packages (`typescript-eslint`, `@eslint/js`), a flat `eslint.config.js`, and removing `--ext` from the lint script. Its first run will probably report existing-code warnings that `--max-warnings 0` turns into failures. Not changed in the final pass either: `typescript-eslint` is not installed and would have to be downloaded. `tsc` and the build pass.
-- Automatic checks catch self-comparisons, placeholders and quotes that are not in the PDF; they do not prove an answer key is right. Faculty review before publishing is required, not optional.
-- Pre-existing: Express's CORS list does not include its own origin, so the built client served from `:5000` cannot log in unless `CLIENT_ORIGIN` includes it (normal dev uses Vite on `:5173`). Not changed.
+- Pre-existing: `npm run lint` in `client/` fails because ESLint 9 is installed without an `eslint.config.js` (and `typescript-eslint` is not installed). Kept unchanged to avoid adding unnecessary dev dependencies or risking widespread unrelated lint edits; `tsc -b` and `vite build` pass.
+- Automatic checks catch self-comparisons, placeholders, duplicate rewordings (incl. Q42/Q44), and quotes that are not in the PDF; they do not prove an answer key is right. Faculty review before publishing is required, not optional.
+- Express's CORS list now includes `http://localhost:${PORT}` and `http://127.0.0.1:${PORT}` automatically when `NODE_ENV !== 'production'` (production still requires explicit `CLIENT_ORIGIN` / `RENDER_EXTERNAL_URL`).
 - GenQuiz README credits the `rank-bm25` package; BM25 is actually implemented in `pdf_processor.calculate_bm25_scores` (package not installed). README left untouched because it has uncommitted user edits.
 
 ## Rollback

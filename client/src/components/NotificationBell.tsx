@@ -19,15 +19,22 @@ const NotificationBell: React.FC = () => {
         }).catch(console.error);
     }, [accessToken, setNotifications]);
 
-    // Close on outside click
+    // Close on outside click or Escape
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
             }
         };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setIsOpen(false);
+        };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', onKey);
+        };
     }, []);
 
     const handleMarkRead = async (id: string) => {
@@ -55,6 +62,7 @@ const NotificationBell: React.FC = () => {
     return (
         <div style={styles.container} ref={containerRef}>
             <button
+                type="button"
                 onClick={() => setIsOpen(!isOpen)}
                 style={{
                     ...styles.bellBtn,
@@ -64,6 +72,8 @@ const NotificationBell: React.FC = () => {
                 onMouseLeave={() => setHovered(false)}
                 title="Notifications"
                 aria-label="Notifications"
+                aria-expanded={isOpen}
+                aria-haspopup="true"
             >
                 <Bell size={19} />
                 {unreadCount > 0 && (
@@ -115,7 +125,7 @@ const styles: Record<string, React.CSSProperties> = {
         top: -4,
         right: -4,
         background: '#ef4444',
-        color: 'var(--card-bg)',
+        color: '#fff',
         fontSize: 9,
         fontWeight: 800,
         width: 17,

@@ -15,7 +15,7 @@ const Footer: React.FC = () => {
                     </p>
                 </div>
                 <div className="lp-footer-col">
-                    <h4>Platform</h4>
+                    <h3>Platform</h3>
                     <ul>
                         <li><a href="#features">Features</a></li>
                         <li><a href="#roles">Portals</a></li>
@@ -24,7 +24,7 @@ const Footer: React.FC = () => {
                     </ul>
                 </div>
                 <div className="lp-footer-col">
-                    <h4>Legal</h4>
+                    <h3>Legal</h3>
                     <ul>
                         <li><a href="#">Privacy Policy</a></li>
                         <li><a href="#">Terms of Service</a></li>

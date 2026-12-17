@@ -44,6 +44,12 @@ const StudentQuizPage: React.FC = () => {
     }, [accessToken]);
 
     const [reviewing, setReviewing] = useState<QuizAttempt | null>(null);
+    useEffect(() => {
+        if (!reviewing) return;
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setReviewing(null); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [reviewing]);
     const [refreshKey, setRefreshKey] = useState(0);
     const { socket } = useSocket();
 
@@ -211,7 +217,7 @@ const StudentQuizPage: React.FC = () => {
 };
 
 const styles: Record<string, React.CSSProperties> = {
-    page: { padding: '2rem', maxWidth: 1000, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
+    page: { padding: 'clamp(1rem, 3vw, 2rem)', maxWidth: 1000, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
     headerRow: { marginBottom: 32 },
     reviewBtn: { alignSelf: 'flex-start', padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--card-bg)', color: 'var(--primary)', fontWeight: 600, fontSize: 13, cursor: 'pointer' },
     reviewOverlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, zIndex: 1000 },

@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
     LayoutDashboard, Library, BookOpen, CheckSquare, Edit3,
-    Calendar, MessageSquare, User, FileCheck2,
+    Calendar, MessageSquare, User, FileCheck2, QrCode, ClipboardList, Award,
     Megaphone, HelpCircle, Briefcase, Users, Sparkles,
 } from 'lucide-react';
 import TopBar from '@/components/TopBar';
@@ -14,12 +14,12 @@ const navItems = [
     { icon: Megaphone,       label: 'Announcements',   path: '/faculty/announcements' },
     { icon: BookOpen,        label: 'Courses',          path: '/faculty/courses' },
     { icon: CheckSquare,     label: 'Attendance',       path: '/faculty/attendance' },
-    { icon: CheckSquare,     label: 'QR Attendance',    path: '/faculty/qr-attendance' },
+    { icon: QrCode,          label: 'QR Attendance',    path: '/faculty/qr-attendance' },
     { icon: Edit3,           label: 'Assignments',      path: '/faculty/assignments' },
-    { icon: Calendar,        label: 'Quizzes',          path: '/faculty/quizzes' },
+    { icon: ClipboardList,   label: 'Quizzes',          path: '/faculty/quizzes' },
     { icon: Sparkles,        label: 'AI Studio',        path: '/faculty/ai-studio' },
     { icon: Library,         label: 'Question Bank',    path: '/faculty/question-bank' },
-    { icon: LayoutDashboard, label: 'Gradebook',        path: '/faculty/gradebook' },
+    { icon: Award,           label: 'Gradebook',        path: '/faculty/gradebook' },
     { icon: FileCheck2,      label: 'Results',          path: '/faculty/results' },
     { icon: Briefcase,       label: 'Leave Requests',   path: '/faculty/leaves' },
     { icon: HelpCircle,      label: 'Doubt Solver',     path: '/faculty/doubts' },

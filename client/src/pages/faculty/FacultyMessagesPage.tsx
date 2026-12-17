@@ -190,7 +190,7 @@ const styles: Record<string, React.CSSProperties> = {
     contactItemActive: { background: '#eef2ff' },
     contactAvatar: {
         width: 40, height: 40, borderRadius: '50%', background: 'linear-gradient(135deg, var(--primary), var(--primary-light))',
-        color: 'var(--card-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontSize: 16, fontWeight: 700, flexShrink: 0,
     },
     contactInfo: { display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden', minWidth: 0 },

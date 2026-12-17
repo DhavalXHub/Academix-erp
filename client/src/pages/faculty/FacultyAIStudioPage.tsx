@@ -50,6 +50,7 @@ const FacultyAIStudioPage: React.FC = () => {
     const [topic, setTopic] = useState('');
     const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
     const [count, setCount] = useState(5);
+    const [countText, setCountText] = useState('5');
     const [provider, setProvider] = useState('');
     const [consent, setConsent] = useState(false);
     const [formError, setFormError] = useState('');
@@ -147,7 +148,7 @@ const FacultyAIStudioPage: React.FC = () => {
     };
 
     const onDraftChanged = useCallback((d: AiDraft) => {
-        setDrafts((prev) => (prev || []).map((x) => (x._id === d._id ? { ...x, status: d.status, questions: d.questions, quiz: d.quiz, error: d.error } : x)));
+        setDrafts((prev) => (prev || []).map((x) => (x._id === d._id ? { ...x, status: d.status, questions: d.questions, quiz: d.quiz, error: d.error, generation: d.generation } : x)));
     }, []);
 
     // ── Render ──────────────────────────────────────────────────────────────
@@ -227,7 +228,7 @@ const FacultyAIStudioPage: React.FC = () => {
                                         <Link to={`/faculty/courses/${courseId}`}>course page</Link>.
                                     </p>
                                 ) : (
-                                    <select id="ai-material" style={s.select} value={materialId} onChange={(e) => onMaterialChange(e.target.value)}>
+                                    <select id="ai-material" aria-label="Course material PDF" style={s.select} value={materialId} onChange={(e) => onMaterialChange(e.target.value)}>
                                         <option value="">— Choose a PDF —</option>
                                         {materials.map((m) => (
                                             <option key={m._id} value={m._id}>{m.title}{m.module && m.module !== 'General' ? ` · ${m.module}` : ''}</option>
@@ -256,8 +257,19 @@ const FacultyAIStudioPage: React.FC = () => {
                                     <div>
                                         <label htmlFor="ai-count" style={s.label}>Questions</label>
                                         <input
-                                            id="ai-count" type="number" style={s.input} min={1} max={status.maxQuestions} value={count}
-                                            onChange={(e) => setCount(Math.max(1, Math.min(status.maxQuestions, Number(e.target.value) || 1)))}
+                                            id="ai-count" type="number" style={s.input} min={1} max={status.maxQuestions} value={countText}
+                                            onChange={(e) => {
+                                                const v = e.target.value;
+                                                setCountText(v);
+                                                const n = parseInt(v, 10);
+                                                if (Number.isInteger(n) && n >= 1) setCount(Math.min(status.maxQuestions, n));
+                                            }}
+                                            onBlur={() => {
+                                                const n = parseInt(countText, 10);
+                                                const clamped = Math.max(1, Math.min(status.maxQuestions, Number.isInteger(n) ? n : 1));
+                                                setCount(clamped);
+                                                setCountText(String(clamped));
+                                            }}
                                         />
                                     </div>
                                 </div>
@@ -386,12 +398,20 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
         }
     }, [token, draftId, apply]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Lightweight polling while generation runs.
+    // Lightweight polling while generation runs (retries transient errors up to 3 times).
     useEffect(() => {
         let cancelled = false;
+        let transientErrors = 0;
         const tick = async () => {
             const d = await load();
-            if (!cancelled && d?.status === 'generating') pollRef.current = window.setTimeout(tick, 2500);
+            if (cancelled) return;
+            if (d?.status === 'generating') {
+                transientErrors = 0;
+                pollRef.current = window.setTimeout(tick, 2500);
+            } else if (!d && transientErrors < 3) {
+                transientErrors += 1;
+                pollRef.current = window.setTimeout(tick, 2500 * transientErrors);
+            }
         };
         tick();
         return () => { cancelled = true; if (pollRef.current) window.clearTimeout(pollRef.current); };
@@ -594,12 +614,20 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
 
             {g && draft.status !== 'generating' && draft.status !== 'failed' && (
                 <dl style={s.stats}>
-                    <div><dt>Delivered</dt><dd>{g.delivered ?? questions.length} / {g.requested ?? draft.params.questionCount}</dd></div>
-                    <div><dt>Time</dt><dd>{g.durationSeconds != null ? `${g.durationSeconds.toFixed(1)} s` : '—'}</dd></div>
-                    <div><dt>With page reference</dt><dd>{questions.filter((q) => validSourcePage(q.source?.page) != null).length} / {questions.length}</dd></div>
-                    <div><dt>Unverified</dt><dd style={unverifiedCount ? { color: '#92400e' } : undefined}>{unverifiedCount} / {questions.length}</dd></div>
-                    <div><dt>Duplicates removed</dt><dd>{g.duplicates ?? 0}</dd></div>
+                    <div style={s.statItem}><dt style={s.statTerm}>Delivered</dt><dd style={s.statVal}>{g.delivered ?? questions.length} / {g.requested ?? draft.params.questionCount}</dd></div>
+                    <div style={s.statItem}><dt style={s.statTerm}>Time</dt><dd style={s.statVal}>{g.durationSeconds != null ? `${g.durationSeconds.toFixed(1)} s` : '—'}</dd></div>
+                    <div style={s.statItem}><dt style={s.statTerm}>With page reference</dt><dd style={s.statVal}>{questions.filter((q) => validSourcePage(q.source?.page) != null).length} / {questions.length}</dd></div>
+                    <div style={s.statItem}><dt style={s.statTerm}>Unverified</dt><dd style={{ ...s.statVal, ...(unverifiedCount ? { color: '#92400e' } : {}) }}>{unverifiedCount} / {questions.length}</dd></div>
+                    <div style={s.statItem}><dt style={s.statTerm}>Duplicates removed</dt><dd style={s.statVal}>{g.duplicates ?? 0}</dd></div>
                 </dl>
+            )}
+            {editable && questions.length < draft.params.questionCount && (
+                <p role="status" style={s.partialWarn}>
+                    Partial delivery: {questions.length} of {draft.params.questionCount} requested questions are ready.
+                    {g?.notes?.find((n) => /rate limit|Top-up stopped/i.test(n))
+                        ? ` ${g.notes.find((n) => /rate limit|Top-up stopped/i.test(n))}`
+                        : ' You can review and approve these, or add more questions manually.'}
+                </p>
             )}
             {g?.notes?.length ? (
                 <ul style={s.notes}>{g.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
@@ -738,7 +766,7 @@ const QuestionEditor: React.FC<QEProps> = ({ q, index, editable, busy, onChange,
             </fieldset>
 
             {(q.explanation || editable) && (
-                <details style={s.details} open={!!q.source?.evidence && editable ? false : undefined}>
+                <details style={s.details}>
                     <summary style={s.summary}>Explanation{q.source?.evidence ? ' & source evidence' : ''}</summary>
                     {editable ? (
                         <textarea style={{ ...s.input, minHeight: 50 }} aria-label="Explanation" value={q.explanation || ''} maxLength={2000}
@@ -791,7 +819,7 @@ const s: Record<string, React.CSSProperties> = {
     optional: { fontWeight: 500, color: 'var(--text-muted)' },
     select: { padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border-color)', fontSize: 14, background: 'var(--card-bg)', color: 'var(--text-main)', width: '100%' },
     input: { padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-color)', fontSize: 14, background: 'var(--card-bg)', color: 'var(--text-main)', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' },
-    row2: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 },
+    row2: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 },
     hint: { fontSize: 12, color: 'var(--text-muted)', margin: '6px 0 0', lineHeight: 1.5 },
     consent: { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, color: 'var(--text-main)', marginTop: 12, padding: 10, borderRadius: 8, background: 'var(--page-bg)', border: '1px solid var(--border-color)', lineHeight: 1.5, cursor: 'pointer' },
     primaryBtn: { padding: '10px 16px', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: 'pointer' },
@@ -814,7 +842,11 @@ const s: Record<string, React.CSSProperties> = {
     draftMeta: { display: 'block', fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
     badge: { padding: '4px 10px', fontSize: 12, fontWeight: 700, borderRadius: 99, whiteSpace: 'nowrap' },
     reviewHead: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-    stats: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, margin: '14px 0', fontSize: 12, color: 'var(--text-muted)' },
+    stats: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 10, margin: '14px 0', fontSize: 12, color: 'var(--text-muted)' },
+    statItem: { padding: '8px 10px', borderRadius: 8, background: 'var(--page-bg)', border: '1px solid var(--border-color)' },
+    statTerm: { fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', margin: 0 },
+    statVal: { fontSize: 14, fontWeight: 700, color: 'var(--text-main)', margin: '2px 0 0', fontVariantNumeric: 'tabular-nums' },
+    partialWarn: { margin: '0 0 12px', padding: '10px 12px', borderRadius: 8, background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: 13, lineHeight: 1.5 },
     notes: { fontSize: 12, color: 'var(--text-muted)', margin: '0 0 12px', paddingLeft: 18 },
     qList: { listStyle: 'none', padding: 0, margin: '16px 0 0', display: 'flex', flexDirection: 'column', gap: 14 },
     qCard: { padding: 16, borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--card-bg)' },

@@ -75,9 +75,13 @@ const FacultyDashboard: React.FC = () => {
                 const announcementsRes = await api.get('/announcements', accessToken);
                 setAnnouncements(announcementsRes.data?.announcements?.slice(0, 3) || announcementsRes.announcements?.slice(0, 3) || []);
 
-                // Fetch Schedule
-                const timetableRes = await api.get('/timetable/my-schedule', accessToken);
-                setTimetable(timetableRes.data?.slots?.slice(0, 4) || timetableRes.slots?.slice(0, 4) || []);
+                // Fetch Schedule (real route: GET /api/v1/timetable/faculty/:facultyId)
+                const facultyId = (user as any)?._id || user?.id;
+                if (facultyId) {
+                    const timetableRes = await api.get(`/timetable/faculty/${facultyId}`, accessToken);
+                    const entries = timetableRes.data?.timetable || timetableRes.timetable || [];
+                    setTimetable(entries.slice(0, 4));
+                }
             } catch (err) {
                 console.error('Could not compile ERP dashboard metrics:', err);
             } finally {
@@ -86,7 +90,7 @@ const FacultyDashboard: React.FC = () => {
         };
 
         loadERPData();
-    }, [accessToken]);
+    }, [accessToken, user]);
 
     // 2. Load Course specific Analytics
     useEffect(() => {
@@ -126,8 +130,9 @@ const FacultyDashboard: React.FC = () => {
                 </div>
                 {courses.length > 0 && (
                     <div style={styles.selectGroup}>
-                        <label style={styles.selectLabel}>Analytics Focus:</label>
+                        <label htmlFor="fd-course-select" style={styles.selectLabel}>Analytics Focus:</label>
                         <select
+                            id="fd-course-select"
                             style={styles.select}
                             value={selectedCourseId}
                             onChange={(e) => setSelectedCourseId(e.target.value)}
@@ -173,7 +178,7 @@ const FacultyDashboard: React.FC = () => {
             </div>
 
             {/* Main Content Sections split in two columns */}
-            <div style={styles.mainGrid}>
+            <div className="responsive-split-grid" style={styles.mainGrid}>
                 {/* LEFT COLUMN: Insights Charts */}
                 <div style={styles.leftCol}>
                     {courses.length === 0 ? (
@@ -230,11 +235,11 @@ const FacultyDashboard: React.FC = () => {
                                         <span style={styles.timeBadgeDay}>{slot.dayOfWeek.substring(0, 3)}</span>
                                     </div>
                                     <div style={styles.timetableInfo}>
-                                        <div style={styles.timetableSubject}>{slot.subject?.name || slot.courseName || 'Class Session'}</div>
+                                        <div style={styles.timetableSubject}>{slot.course?.title || slot.subject?.name || slot.courseName || 'Class Session'}</div>
                                         <div style={styles.timetableDetails}>
                                             <span>⌚ {slot.startTime} - {slot.endTime}</span>
                                             <span>•</span>
-                                            <span>📍 {slot.room}</span>
+                                            <span>📍 {slot.classroom || slot.room || 'TBA'}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -297,7 +302,7 @@ const styles: Record<string, React.CSSProperties> = {
     select: { padding: '10px 16px', borderRadius: 10, border: '1px solid #d1d5db', fontSize: 13, fontWeight: 600, background: 'var(--card-bg)', outline: 'none', minWidth: 200, color: 'var(--text-main)' },
     
     // Stats cards
-    statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 18, marginBottom: 28 },
+    statsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 18, marginBottom: 28 },
     statCard: { display: 'flex', alignItems: 'center', gap: 16, background: 'var(--card-bg)', padding: '20px', borderRadius: 14, border: '1px solid var(--border-color)', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.02)' },
     statIconWrap: { width: 44, height: 44, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
     statLabel: { fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' },
@@ -309,7 +314,7 @@ const styles: Record<string, React.CSSProperties> = {
     rightCol: { display: 'flex', flexDirection: 'column', gap: 24 },
     
     chartCard: { background: 'var(--card-bg)', borderRadius: 16, border: '1px solid var(--border-color)', padding: 24, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.01)' },
-    chartSplitRow: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 },
+    chartSplitRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20 },
     cardTitle: { margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text-main)' },
     
     sectionCard: { background: 'var(--card-bg)', borderRadius: 16, border: '1px solid var(--border-color)', padding: 20, boxShadow: '0 4px 6px -1px rgba(0,0,0,0.01)' },
@@ -319,7 +324,7 @@ const styles: Record<string, React.CSSProperties> = {
     
     // Timetable List
     timetableList: { display: 'flex', flexDirection: 'column', gap: 12 },
-    timetableItem: { display: 'flex', gap: 12, padding: 12, background: '#fafbfc', border: '1px solid var(--border-color)', borderRadius: 10, alignItems: 'center' },
+    timetableItem: { display: 'flex', gap: 12, padding: 12, background: 'var(--page-bg)', border: '1px solid var(--border-color)', borderRadius: 10, alignItems: 'center' },
     timeBadge: { width: 44, height: 44, borderRadius: 8, background: '#eff6ff', color: '#1d4ed8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontWeight: 800 },
     timeBadgeDay: { fontSize: 12, textTransform: 'uppercase' },
     timetableInfo: { flex: 1, minWidth: 0 },
@@ -336,7 +341,7 @@ const styles: Record<string, React.CSSProperties> = {
 
     // Rapid Panel
     rapidGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14 },
-    rapidItem: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, border: '1px solid var(--border-color)', borderRadius: 10, textDecoration: 'none', fontSize: 13, fontWeight: 600, color: 'var(--text-main)', background: '#fafbfc', transition: 'all 0.15s' },
+    rapidItem: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, border: '1px solid var(--border-color)', borderRadius: 10, textDecoration: 'none', fontSize: 13, fontWeight: 600, color: 'var(--text-main)', background: 'var(--page-bg)', transition: 'all 0.15s' },
 };
 
 export default FacultyDashboard;

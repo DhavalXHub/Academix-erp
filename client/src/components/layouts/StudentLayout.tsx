@@ -2,7 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
-    LayoutDashboard, BookOpen, CheckSquare,
+    LayoutDashboard, BookOpen, CheckSquare, QrCode, ClipboardList,
     Calendar, MessageSquare, CreditCard, User,
     FileText, FileCheck2, Megaphone, HelpCircle, Users, Sparkles,
 } from 'lucide-react';
@@ -14,9 +14,9 @@ const navItems = [
     { icon: Megaphone,       label: 'Announcements',  path: '/student/announcements' },
     { icon: BookOpen,        label: 'Courses',         path: '/student/courses' },
     { icon: CheckSquare,     label: 'Attendance',      path: '/student/attendance' },
-    { icon: CheckSquare,     label: 'QR Attendance',   path: '/student/qr-attendance' },
+    { icon: QrCode,          label: 'QR Attendance',   path: '/student/qr-attendance' },
     { icon: FileText,        label: 'Assignments',     path: '/student/assignments' },
-    { icon: Calendar,        label: 'Quizzes',         path: '/student/quizzes' },
+    { icon: ClipboardList,   label: 'Quizzes',         path: '/student/quizzes' },
     { icon: HelpCircle,      label: 'Doubt Solver',    path: '/student/doubts' },
     { icon: Sparkles,        label: 'AI Tutor',        path: '/student/ai-tutor' },
     { icon: Users,           label: 'Mentorship',      path: '/student/mentorship' },

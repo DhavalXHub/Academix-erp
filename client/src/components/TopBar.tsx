@@ -14,18 +14,23 @@ interface SearchSuggestion {
     category: string;
     icon: string;
     path: string;
+    roles?: Array<'student' | 'faculty' | 'admin'>;
 }
 const ALL_SUGGESTIONS: SearchSuggestion[] = [
-    { id: 1,  label: 'Dashboard',       category: 'Page',   icon: '🏠', path: 'dashboard' },
-    { id: 2,  label: 'Courses',         category: 'Page',   icon: '📚', path: 'courses' },
-    { id: 3,  label: 'Attendance',      category: 'Page',   icon: '📋', path: 'attendance' },
-    { id: 4,  label: 'Assignments',     category: 'Page',   icon: '📝', path: 'assignments' },
-    { id: 5,  label: 'Quizzes',         category: 'Page',   icon: '🧪', path: 'quizzes' },
-    { id: 6,  label: 'Messages',        category: 'Page',   icon: '💬', path: 'messages' },
-    { id: 7,  label: 'Profile',         category: 'Page',   icon: '👤', path: 'profile' },
-    { id: 8,  label: 'CS101 – Intro to Computer Science', category: 'Course', icon: '💻', path: 'courses' },
-    { id: 9,  label: 'MA201 – Calculus II',               category: 'Course', icon: '📐', path: 'courses' },
-    { id: 10, label: 'PH101 – Physics Fundamentals',      category: 'Course', icon: '⚛️', path: 'courses' },
+    { id: 1,  label: 'Dashboard',      category: 'Page', icon: '🏠', path: 'dashboard' },
+    { id: 2,  label: 'Announcements',  category: 'Page', icon: '📢', path: 'announcements' },
+    { id: 3,  label: 'Courses',        category: 'Page', icon: '📚', path: 'courses', roles: ['student', 'faculty', 'admin'] },
+    { id: 4,  label: 'Attendance',     category: 'Page', icon: '📋', path: 'attendance', roles: ['student', 'faculty'] },
+    { id: 5,  label: 'QR Attendance',  category: 'Page', icon: '📷', path: 'qr-attendance', roles: ['student', 'faculty'] },
+    { id: 6,  label: 'Assignments',    category: 'Page', icon: '📝', path: 'assignments', roles: ['student', 'faculty'] },
+    { id: 7,  label: 'Quizzes',        category: 'Page', icon: '🧪', path: 'quizzes', roles: ['student', 'faculty'] },
+    { id: 8,  label: 'AI Studio',      category: 'AI',   icon: '✨', path: 'ai-studio', roles: ['faculty'] },
+    { id: 9,  label: 'Question Bank',  category: 'AI',   icon: '🗂️', path: 'question-bank', roles: ['faculty'] },
+    { id: 10, label: 'AI Tutor',       category: 'AI',   icon: '✨', path: 'ai-tutor', roles: ['student'] },
+    { id: 11, label: 'Results',        category: 'Page', icon: '📊', path: 'results' },
+    { id: 12, label: 'Calendar',       category: 'Page', icon: '📅', path: 'calendar' },
+    { id: 13, label: 'Messages',       category: 'Page', icon: '💬', path: 'messages' },
+    { id: 14, label: 'Profile',        category: 'Page', icon: '👤', path: 'profile' },
 ];
 
 /* ─────────────────────────────────────────────
@@ -75,7 +80,7 @@ const TopBar: React.FC<TopBarProps> = ({ pageTitle, onMenuClick }) => {
     const profileRef = useRef<HTMLDivElement>(null);
     const searchRef  = useRef<HTMLDivElement>(null);
 
-    /* Close dropdowns on outside click */
+    /* Close dropdowns on outside click or Escape */
     useEffect(() => {
         const handler = (e: MouseEvent) => {
             if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
@@ -85,8 +90,18 @@ const TopBar: React.FC<TopBarProps> = ({ pageTitle, onMenuClick }) => {
                 setSearchFocused(false);
             }
         };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setShowProfile(false);
+                setSearchFocused(false);
+            }
+        };
         document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
+        document.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', handler);
+            document.removeEventListener('keydown', onKey);
+        };
     }, []);
 
     const handleLogout = async () => {
@@ -98,10 +113,12 @@ const TopBar: React.FC<TopBarProps> = ({ pageTitle, onMenuClick }) => {
     const filteredSuggestions = useCallback(() => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return [];
+        const role = user?.role;
         return ALL_SUGGESTIONS.filter(s =>
-            s.label.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)
+            (!s.roles || (role && s.roles.includes(role as any)))
+            && (s.label.toLowerCase().includes(q) || s.category.toLowerCase().includes(q))
         ).slice(0, 6);
-    }, [searchQuery]);
+    }, [searchQuery, user?.role]);
 
     const handleSuggestionClick = (suggestion: SearchSuggestion) => {
         const role = user?.role || 'student';
@@ -115,7 +132,7 @@ const TopBar: React.FC<TopBarProps> = ({ pageTitle, onMenuClick }) => {
     const results = filteredSuggestions();
 
     return (
-        <header style={s.bar}>
+        <header className="topbar-bar" style={s.bar}>
             {/* ── Left: Hamburger (mobile) + Home icon + Page title ── */}
             <div style={s.left}>
                 {/* Hamburger – only shown on mobile via CSS */}
@@ -190,7 +207,7 @@ const TopBar: React.FC<TopBarProps> = ({ pageTitle, onMenuClick }) => {
             </div>
 
             {/* ── Right: Theme + Notifications + Profile ── */}
-            <div style={s.right}>
+            <div className="topbar-right" style={s.right}>
                 <ThemeToggle />
                 <NotificationBell />
 
@@ -198,9 +215,12 @@ const TopBar: React.FC<TopBarProps> = ({ pageTitle, onMenuClick }) => {
                 <div ref={profileRef} style={{ position: 'relative' }}>
                     <button
                         id="topbar-profile"
+                        type="button"
                         style={s.profileBtn}
                         onClick={() => setShowProfile(v => !v)}
                         aria-label="User menu"
+                        aria-expanded={showProfile}
+                        aria-haspopup="menu"
                     >
                         <div style={s.avatar}>
                             {user?.name?.charAt(0)?.toUpperCase() || 'U'}
@@ -266,6 +286,7 @@ const HomeBtn: React.FC = () => {
     return (
         <Link
             to="/"
+            className="topbar-home-btn"
             title="Back to Home"
             style={{ ...s.homeBtn, ...(hovered ? s.homeBtnHover : {}) }}
             {...hoverProps}
@@ -279,19 +300,18 @@ interface SearchResultItemProps { item: SearchSuggestion; onClick: () => void; }
 const SearchResultItem: React.FC<SearchResultItemProps> = ({ item, onClick }) => {
     const [hovered, hoverProps] = useHover();
     return (
-        <div
+        <button
+            type="button"
             style={{ ...s.searchResultItem, ...(hovered ? s.searchResultItemHover : {}) }}
             onClick={onClick}
-            role="button"
-            tabIndex={0}
             {...hoverProps}
         >
             <span style={s.searchResultIcon}>{item.icon}</span>
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                 <span style={s.searchResultLabel}>{item.label}</span>
-            </div>
+            </span>
             <span style={s.searchResultCategory}>{item.category}</span>
-        </div>
+        </button>
     );
 };
 
@@ -417,8 +437,9 @@ const s: Record<string, React.CSSProperties> = {
         letterSpacing: '0.06em', textTransform: 'uppercase',
     },
     searchResultItem: {
+        width: '100%', border: 'none', background: 'transparent', fontFamily: 'inherit',
         display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
-        cursor: 'pointer', transition: 'background 0.12s',
+        cursor: 'pointer', transition: 'background 0.12s', textAlign: 'left',
     },
     searchResultItemHover: { background: 'var(--active-menu-bg)' },
     searchResultIcon: { fontSize: 18, flexShrink: 0, width: 28, textAlign: 'center' },
@@ -443,7 +464,7 @@ const s: Record<string, React.CSSProperties> = {
     },
     avatar: {
         width: 30, height: 30, borderRadius: 8,
-        background: 'linear-gradient(135deg, #3b82f6, var(--primary))', color: 'var(--card-bg)',
+        background: 'linear-gradient(135deg, #3b82f6, var(--primary))', color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontWeight: 800, fontSize: 13, flexShrink: 0,
     },
@@ -460,7 +481,7 @@ const s: Record<string, React.CSSProperties> = {
     profileHeader: { display: 'flex', alignItems: 'center', gap: 10, padding: '14px 14px 12px' },
     profileAvatarLg: {
         width: 40, height: 40, borderRadius: 10, flexShrink: 0,
-        background: 'linear-gradient(135deg, #3b82f6, var(--primary))', color: 'var(--card-bg)',
+        background: 'linear-gradient(135deg, #3b82f6, var(--primary))', color: '#fff',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontWeight: 800, fontSize: 17,
     },

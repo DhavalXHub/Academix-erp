@@ -727,10 +727,11 @@
   font-weight: 500;
   max-width: 300px;
 }
+.lp-footer-col h3,
 .lp-footer-col h4 {
   font-size: 0.875rem;
   font-weight: 800;
-  color: var(--card-bg);
+  color: #f9fafb;
   margin-bottom: 1.25rem;
   letter-spacing: 0.02em;
 }

@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchMyEnrollments, Course } from '@/services/courseService';
 import { AiStatus, TutorAnswer, askAiTutor, getAiStatus } from '@/services/aiService';
 import Skeleton from '@/components/Skeleton';
+import { validSourcePage } from '@/utils/aiQuestionMeta';
 
 const uniqueCourses = (list: Course[]) => {
     const seen = new Set<string>();
@@ -52,6 +53,7 @@ const StudentAITutorPage: React.FC = () => {
     };
 
     const disabled = statusError || (status && (!status.configured || !status.tutorEnabled));
+    const offline = !disabled && status && !status.serviceOnline;
 
     return (
         <div style={s.page}>
@@ -69,7 +71,13 @@ const StudentAITutorPage: React.FC = () => {
                 </div>
             )}
 
-            {status && !disabled && (
+            {offline && (
+                <div style={s.notice} role="status">
+                    The AI Tutor service is temporarily offline. Please try again shortly, or use the Doubt Solver to ask your faculty directly.
+                </div>
+            )}
+
+            {status && !disabled && !offline && (
                 <div style={s.card}>
                     <label htmlFor="tutor-course" style={s.label}>Course</label>
                     <select id="tutor-course" style={s.select} value={courseId} onChange={(e) => { setCourseId(e.target.value); setTurns([]); }}>
@@ -124,7 +132,7 @@ const AnswerView: React.FC<{ a: TutorAnswer }> = ({ a }) => {
                     {shown.map((src) => (
                         <details key={src.n} style={s.source}>
                             <summary style={{ cursor: 'pointer' }}>
-                                [{src.n}] {src.materialTitle}{src.page != null ? `, p. ${src.page}` : ''}{src.section ? ` — ${src.section}` : ''}
+                                [{src.n}] {src.materialTitle}{validSourcePage(src.page) != null ? `, p. ${validSourcePage(src.page)}` : ''}{src.section ? ` — ${src.section}` : ''}
                             </summary>
                             <p style={s.excerpt}>{src.excerpt}{src.excerpt.length >= 400 ? '…' : ''}</p>
                         </details>

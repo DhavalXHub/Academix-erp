@@ -538,9 +538,19 @@ html, body {
 }
 
 @media (max-width: 640px) {
-  /* Shrink search bar on very small screens */
+  .topbar-bar {
+    padding: 0 10px !important;
+    gap: 8px !important;
+  }
+  /* Let search bar shrink cleanly so right-side controls never clip */
   .topbar-search-wrap {
-    max-width: 140px;
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 6px 10px !important;
+  }
+  .topbar-right {
+    gap: 6px !important;
   }
   /* Hide page title text to save horizontal space */
   .topbar-page-title {
@@ -556,6 +566,13 @@ html, body {
   /* Hide home button on very small phones to prevent overflow */
   .topbar-home-btn {
     display: none !important;
+  }
+  .topbar-bar {
+    padding: 0 8px !important;
+    gap: 6px !important;
+  }
+  .topbar-right {
+    gap: 4px !important;
   }
 }
 

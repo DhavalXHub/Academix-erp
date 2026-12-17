@@ -83,7 +83,7 @@ const LandingPage: React.FC = () => {
                         {STEPS.map(s => (
                             <div key={s.step} className="lp-step">
                                 <div className="lp-step-num">{s.step}</div>
-                                <h4 className="lp-step-title">{s.title}</h4>
+                                <h3 className="lp-step-title">{s.title}</h3>
                                 <p className="lp-step-desc">{s.desc}</p>
                             </div>
                         ))}
