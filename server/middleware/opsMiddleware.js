@@ -155,6 +155,12 @@ const createRateLimiter = ({ windowMs = 60000, max = 120 } = {}) => {
 
         record.count += 1;
         hits.set(key, record);
+        // Prevent unbounded memory growth if many unique IPs hit the API without Redis.
+        if (hits.size > 5000) {
+            for (const [k, v] of hits) {
+                if (v.resetAt <= now) hits.delete(k);
+            }
+        }
 
         res.setHeader('RateLimit-Limit', String(max));
         res.setHeader('RateLimit-Remaining', String(Math.max(0, max - record.count)));
@@ -176,10 +182,10 @@ const auditLogger = (req, res, next) => {
     if (!shouldAudit) return next();
 
     const summarizeBody = (body = {}) => {
-        const blocked = new Set(['password', 'refreshToken', 'refreshTokenHash', 'token', 'accessToken']);
+        const sensitiveRe = /password|token|secret|apikey|api_key|otp|authorization/i;
         const summary = {};
         Object.entries(body || {}).slice(0, 12).forEach(([key, value]) => {
-            if (blocked.has(key)) summary[key] = '[redacted]';
+            if (sensitiveRe.test(key)) summary[key] = '[redacted]';
             else if (Array.isArray(value)) summary[key] = `array(${value.length})`;
             else if (value && typeof value === 'object') summary[key] = 'object';
             else summary[key] = value;

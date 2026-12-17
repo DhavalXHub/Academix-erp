@@ -482,7 +482,7 @@ const regenerateQuestion = async (userId, draftId, questionId) => {
     assertProviderAllowed(cfg, draft.params.provider, draft.params.cloudConsent);
 
     const current = draft.questions[idx];
-    const existingTexts = new Set(draft.questions.map((q) => q.text.toLowerCase().trim()));
+    const others = draft.questions.filter((_, i) => i !== idx);
     const result = await genquiz.generateQuiz(
         buildGenerationPayload(draft.genquizDocumentId, {
             ...draft.params.toObject?.() ?? draft.params,
@@ -493,7 +493,11 @@ const regenerateQuestion = async (userId, draftId, questionId) => {
     const candidate = (result?.questions || [])
         .map(mapper.fromGenQuiz)
         .filter(Boolean)
-        .find((q) => !existingTexts.has(q.text.toLowerCase().trim()) && mapper.validateQuestion(q).length === 0);
+        .find((q) => (
+            mapper.validateQuestion(q).length === 0
+            && !mapper.isDuplicatePair(current, q)
+            && !others.some((o) => mapper.isDuplicatePair(o, q))
+        ));
     if (!candidate) throw new ApiError(502, 'The AI could not produce a different valid question. Try again or edit manually.', 'AI_REGEN_EMPTY');
     await applyEvidenceCheck(draft.genquizDocumentId, [candidate]);
 
@@ -631,7 +635,7 @@ const askTutor = async (user, body, opts = {}) => {
         citations: result.citations || [],
         sources: (result.sources || []).map((s) => ({
             n: s.n,
-            page: s.page != null ? Number(s.page) || s.page : null,
+            page: mapper.toSourcePage(s.page),
             section: s.section || null,
             materialTitle: titleByDoc.get(s.document_id) || 'Course material',
             excerpt: s.excerpt,

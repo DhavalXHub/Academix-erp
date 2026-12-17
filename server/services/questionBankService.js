@@ -45,7 +45,7 @@ const readQuestionInput = (body) => {
     const q = {
         text: String(body?.text ?? '').trim().slice(0, 1000),
         options: Array.isArray(body?.options) ? body.options.slice(0, 6).map((o) => String(o ?? '').trim().slice(0, 500)) : [],
-        correctOptionIndex: Number(body?.correctOptionIndex),
+        correctOptionIndex: mapper.toOptionIndex(body?.correctOptionIndex),
         explanation: String(body?.explanation ?? '').trim().slice(0, 2000),
         topic: String(body?.topic ?? '').trim().slice(0, 200),
         difficulty: cleanDifficulty(body?.difficulty),
@@ -75,7 +75,7 @@ const addQuestions = async (userId, courseId, questions, { origin = 'ai', source
                         explanation: q.explanation || '',
                         topic: String(q.topic || q.source?.section || '').slice(0, 200),
                         difficulty: cleanDifficulty(q.difficulty || difficulty),
-                        source: { page: q.source?.page ?? null, section: q.source?.section ?? null, document: q.source?.document ?? null },
+                        source: { page: mapper.toSourcePage(q.source?.page), section: q.source?.section ?? null, document: q.source?.document ?? null },
                         origin,
                         sourceDraft,
                         textKey: textKey(q.text),

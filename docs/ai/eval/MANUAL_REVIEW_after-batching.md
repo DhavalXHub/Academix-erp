@@ -17,6 +17,30 @@ How to mark: put `x` in one box per question; add a note for anything wrong or u
 | Near-duplicate pairs inside the same quiz | 3 |
 | Similar pairs across different runs (same PDF asked twice; expected) | 12 |
 
+## Verified PDF Audit (2026-12-17)
+
+All 44 questions were checked directly against the original source PDFs (`D:\Sem 7\CCM\CCM_Unit1.pdf`, `CCM_Unit2.pdf`, `CCM_Unit3.pdf`) using PyMuPDF text extraction, inspecting the question stem, answer key, distractors, page number, and quoted evidence. **The original question blocks and `[ ]` human sign-off checkboxes below are preserved untouched**; objective findings are recorded here and in each flagged question's `Notes:` line so verified errors and items needing owner judgment stay strictly separated.
+
+### Objective audit summary
+
+| Category | Count | Questions | Finding |
+|---|---:|---|---|
+| **Defective / malformed (❌)** | 1 | **Q29** | Self-comparison (`'Bluesnarfing' differ from 'Bluesnarfing'`), placeholder `"the other term"`, stored page `0` (real page: `CCM_Unit2.pdf` p. 20), and corrupted evidence quote splicing Car Whisperer's phrasing (`"It is a piece of software that"`). Cannot be fixed by minor edit; discard/regenerate. |
+| **Misquoted source + typos in key (⚠️)** | 1 | **Q6** | Intended concept is correct (distractors A/C/D are clearly wrong), but PDF `CCM_Unit1.pdf` p. 5 says `"registering, selling or using a domain name with the intent of profiting from the goodwill of someone else’s trademark."` Q6 says `"business name"` and `"profuring"`, and its quoted evidence is not in the PDF. **Objective correction:** replace wording with `"domain name"` / `"profiting"` and exact p. 5 quote (do not alter historical eval JSON). |
+| **Within-quiz duplicate (previously missed)** | 1 pair (2 Qs) | **Q42 / Q44** (run 6) | Both test the exact same sentence (`CCM_Unit3.pdf` p. 14: `"Unlike viruses or worms, Trojans do not replicate themselves but they can be equally destructive."`). Previously missed by both `AUTO_FLAGS_after-batching.md` and `questionMapper.isDuplicatePair` because the two keys end differently (`"whereas viruses and worms do"` vs `"but can be equally destructive"`). `isDuplicatePair` has now been fixed to catch this pair. |
+| **Verified correct with minor caveat (⚠️)** | 11 | **Q2, Q10, Q15, Q17, Q19, Q22, Q24, Q27, Q33, Q39, Q40** | All 11 have a **valid answer key supported by the cited PDF page**. Minor notes: **Q2** (NOT question; PDF has typo `"set of the virus"`), **Q10** (evidence quotes Trojan on p. 17; virus definition is on p. 16), **Q15** (evidence omits the cybercrime definition right above it on p. 3), **Q17** (adds `"Directly"`, inferred from p. 7), **Q19 & Q24** (evidence truncated at 400 chars: `"Multi-Dimensiona"`; PDF p. 22 has full name), **Q22** (mixed option grammar, unambiguously C), **Q27** (faithful to PDF p. 12, which has an inline diagram caption spliced inside the sentence; textbook claim itself is oversimplified vs real LDAP/TCP history), **Q33 & Q40** (PDF p. 29 literally has typo `"which 0is"`), **Q39** (PDF p. 10 has `"obscurethe"`, causing 0.81 trigram match). |
+| **Verified clean against source PDF (✅)** | 31 | All remaining Qs (incl. Q42 and Q44 content-wise; note Q44 duplicates Q42 inside run 6) | Answer key, distractors, cited page, and evidence quote all match the source PDF accurately. Note: Q6/Q9, Q37/Q41, Q37/Q43, Q41/Q43, Q33/Q34 are **not** duplicates (false positives from the older review-sheet heuristic). |
+
+### Across-run duplicate pairs (same PDF asked in two runs, expected)
+
+12 pairs (11 same-PDF + 1 cross-unit): Q1/Q6 (Unit 1 p. 5), Q4/Q8 (Unit 1 p. 16), Q5/Q7 (Unit 1 p. 17), Q12/Q26 (Unit 1 p. 12 vs Unit 2 p. 18 — Smishing), Q16/Q21 (Unit 2 p. 5), Q17/Q22 (Unit 2 p. 7), Q18/Q25 (Unit 2 p. 21), Q19/Q24 (Unit 2 p. 22), Q30/Q35 (Unit 3 p. 8), Q31/Q36 (Unit 3 p. 20), Q33/Q40 (Unit 3 p. 29), Q34/Q37 (Unit 3 p. 30).
+
+### Items requiring owner judgment
+
+1. **Eval scoring policy:** decide whether **Q6** counts as partial/incorrect or corrected, whether **Q29** counts as incorrect (recommended ❌), and whether **Q44** (duplicate of Q42 inside run 6) lowers run 6's unique-question delivery from 10/10 to 9/10.
+2. **Q27 curriculum accuracy:** the key strictly matches the course PDF (`CCM_Unit2.pdf` p. 12), which attributes LDAP being "lightweight" to lacking security features in its initial version. Decide whether to keep it as exam-faithful to the syllabus notes or clarify in class that LDAP is also lightweight because it runs over TCP/IP instead of the full OSI stack.
+3. **Final sign-off:** confirm the `[ ]` checkboxes below after reviewing these findings.
+
 ## Pre-review observations (checked against the PDFs by Claude; please confirm)
 
 - **Q29 is defective.** It asks how "Bluesnarfing" differs from "Bluesnarfing", cites page 0 (no such page), and its key refers to "the other term". CCM_Unit2 p. 20 contrasts Bluesnarfing with Bluebugging/Bluejacking, so the second term was lost during generation, and GenQuiz's validator did not catch it. Suggested mark: ❌.
@@ -66,7 +90,7 @@ _Evidence: “Viruses can take some typical actions: • Display a message to pr
 _⚑ heuristic: evidence does not clearly support the key; negative question (NOT/EXCEPT): check the key carefully_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (NOT question). All 3 distractors appear verbatim in CCM_Unit1.pdf p. 16 bullets; ransomware/disk encryption is not listed. Minor: PDF itself has typo "set of the virus". Low-overlap heuristic was a false alarm.
 
 ### Q3. How does the text distinguish between 'Online Stalkers' and 'Offline Stalkers' in the context of cyberstalking?
 
@@ -119,7 +143,7 @@ _Evidence: “Cybersquatting means registering, business name with the intension
 _⚑ evidence not verified on cited page; similar to Q1 — different run, expected overlap; similar to Q9 — SAME QUIZ (possible duplicate); similar to Q26 — different run, expected overlap_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ⚠️ (misquoted source + typos). PDF CCM_Unit1.pdf p. 5 states: "Cybersquatting means registering, selling or using a domain name with the intent of profiting from the goodwill of someone else’s trademark." Key B says "business name" and "profuring"; evidence quote is not in the PDF. Objective text fix needed before use; NOT a duplicate of Q9.
 
 ### Q7. According to the provided text, how does a 'Salami Attack' or 'Salami technique' typically operate to commit financial crimes?
 
@@ -159,7 +183,7 @@ _Evidence: “Cyberterrorism is the use of the Internet to conduct violent acts 
 _⚑ similar to Q1 — different run, expected overlap; similar to Q6 — SAME QUIZ (possible duplicate)_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (verbatim CCM_Unit1.pdf p. 18). NOT a duplicate of Q6 (older heuristic false positive).
 
 ### Q10. Based on the excerpt, how does a 'Trojan Horse' differ from a standard computer virus in terms of its presentation to the user?
 
@@ -172,7 +196,7 @@ _Source: CCM_Unit1.pdf, p. 17 · General Overview · run 2 (asked 10)_
 _Evidence: “A Trojan Horse, Trojan for short, is a term used to describe malware that appears, to the user, to perform a desirable function but, in fact, facilitates unauthorized access to the user’s computer system.” — **found on cited page**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ with minor evidence gap: Trojan Horse is on p. 17; virus definition ("'infect' legitimate (valid) programs by modifying them") is on CCM_Unit1.pdf p. 16. Distractors cleanly wrong.
 
 ### Q11. According to the provided text, how do cybercrimes differ from most terrestrial crimes in terms of jurisdiction?
 
@@ -238,7 +262,7 @@ _Source: CCM_Unit1.pdf, p. 3 · General Overview · run 2 (asked 10)_
 _Evidence: “Note that in a wider sense, “computer-related crime” can be any illegal behavior committed by means of, or in relation to, a computer system or network; however, this is not cybercrime.” — **found on cited page**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ with minor evidence gap: evidence quotes only computer-related crime, omitting the cybercrime sentence right above it on CCM_Unit1.pdf p. 3. Both halves of key A match p. 3 verbatim.
 
 ### Q16. According to the provided text, what is the primary mechanism by which the Brador Trojan affects the Windows CE operating system?
 
@@ -266,7 +290,7 @@ _Evidence: “The bank transmits the request to the authorized cardholder [not s
 _⚑ heuristic: evidence does not clearly support the key; similar to Q22 — different run, expected overlap_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (minor paraphrase: "Directly" is inferred; PDF CCM_Unit2.pdf p. 7 says "The bank transmits the request to the authorized cardholder [not short message service (SMS)]"). Heuristic flag is a false alarm.
 
 ### Q18. According to the provided text, what is the primary security risk associated with lost or stolen mobile hand-held devices in a corporate environment?
 
@@ -294,7 +318,7 @@ _Evidence: “Two algorithms that are typically used to implement strong encrypt
 _⚑ similar to Q24 — different run, expected overlap_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (minor: GenQuiz truncated evidence at 400 chars ending "Multi-Dimensiona"; PDF CCM_Unit2.pdf p. 22 has full "Multi-Dimensional Space Rotation (MDSR) algorithm developed by Casio.").
 
 ### Q20. According to the provided text, what is the recommended method to protect against port scanning attacks on mobile devices such as pocket PCs or Smartphones?
 
@@ -335,7 +359,7 @@ _Evidence: “2. The bank transmits the request to the authorized cardholder [no
 _⚑ similar to Q17 — different run, expected overlap_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (minor grammar mismatch: options A/B/D are prepositional phrases, C is a clause, though unambiguously C from CCM_Unit2.pdf p. 7).
 
 ### Q23. According to the provided text, what is the primary distinction between Bluesnarfing and Bluebugging in terms of the attacker's capabilities?
 
@@ -362,7 +386,7 @@ _Evidence: “Two algorithms that are typically used to implement strong encrypt
 _⚑ similar to Q19 — different run, expected overlap_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (same 400-char evidence truncation as Q19; PDF CCM_Unit2.pdf p. 22 has full MDSR name).
 
 ### Q25. According to the text, what is the primary security risk associated with lost or stolen mobile hand-held devices in a corporate environment?
 
@@ -403,7 +427,7 @@ _Source: CCM_Unit2.pdf, p. 12 · General Overview · run 4 (asked 10)_
 _Evidence: “LDAP is a light weight (smaller amount of code) version of Directory Access Protocol (DAP) because it does not include security features in its initial version.” — **mostly on cited page (100% of words)**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ faithful to CCM_Unit2.pdf p. 12 (PDF splices a diagram caption into the sentence; GenQuiz cleaned it). Owner note: in general CS, LDAP is also lightweight vs DAP because it runs over TCP/IP rather than OSI; decide whether to add a teaching caveat.
 
 ### Q28. In the context of mobile device security challenges, what are the two specific types of challenges presented as the number of mobile device users increases?
 
@@ -430,7 +454,7 @@ _Evidence: “Bluesnarfing: It is the unauthorized access from a wireless device
 _⚑ evidence not verified on cited page_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ❌ DEFECTIVE: compares 'Bluesnarfing' with 'Bluesnarfing'; options use placeholder "the other term"; stored page was 0 (real page: CCM_Unit2.pdf p. 20, which defines Bluebugging); evidence splices Car Whisperer's "It is a piece of software that". Now blocked by `malformedIssues` and page-0 bug fixed.
 
 ### Q30. According to the text, what is the primary function of a hardware keylogger when installed on an ATM machine?
 
@@ -483,7 +507,7 @@ _Source: CCM_Unit3.pdf, p. 29 · General Overview · run 5 (asked 5)_
 _Evidence: “Kismet: This tool detects and displays SSIDs that are not being broadcast which 0is very critical in finding wireless networks.” — **found on cited page**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (CCM_Unit3.pdf p. 29 literally contains OCR typo "which 0is very critical"). Option list has NetStumbler, Airsnort, Kismet, CowPatty (no ambiguity with Wireshark on p. 30).
 
 ### Q34. According to the provided text, what is the specific function of the tool CowPatty in the context of wireless network security?
 
@@ -564,7 +588,7 @@ _Source: CCM_Unit3.pdf, p. 10 · General Overview · run 6 (asked 10)_
 _Evidence: “Rootkits is a software system that consists of one or more programs designed to obscure the fact that a system has been compromised.” — **mostly on cited page (93% of words)**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (CCM_Unit3.pdf p. 10 has missing space "obscurethe", explaining 0.81 trigram match).
 
 ### Q40. In the context of wireless network hacking tools, what specific capability is attributed to Kismet?
 
@@ -577,7 +601,7 @@ _Source: CCM_Unit3.pdf, p. 29 · General Overview · run 6 (asked 10)_
 _Evidence: “Kismet: This tool detects and displays SSIDs that are not being broadcast which 0is very critical in finding wireless networks.” — **found on cited page**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ (CCM_Unit3.pdf p. 29 typo "0is" copied verbatim). Unambiguous (Wireshark/Ethereal description is D).
 
 ### Q41. According to the provided text, what is the primary function of the tool 'Airsnort' in the context of wireless network security?
 
@@ -604,7 +628,7 @@ _Source: CCM_Unit3.pdf, p. 14 · General Overview · run 6 (asked 10)_
 _Evidence: “Unlike viruses or worms, Trojans do not replicate themselves but they can be equally destructive.” — **found on cited page**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ content (CCM_Unit3.pdf p. 14). ⚠️ WITHIN-QUIZ DUPLICATE with Q44 in run 6 — keep Q42, drop Q44.
 
 ### Q43. According to the provided text, what is the specific function of the tool 'Nemesy' in the context of DoS attacks?
 
@@ -631,4 +655,4 @@ _Source: CCM_Unit3.pdf, p. 14 · General Overview · run 6 (asked 10)_
 _Evidence: “Unlike viruses or worms, Trojans do not replicate themselves but they can be equally destructive.” — **found on cited page**_  
 
 - [ ] ✅ correct  - [ ] ❌ wrong key  - [ ] ⚠️ unclear / badly worded  
-  Notes: 
+  Notes: Verified ✅ content (CCM_Unit3.pdf p. 14). ⚠️ WITHIN-QUIZ DUPLICATE with Q42 in run 6 (exact same evidence sentence, reworded question & key). Now caught by updated `questionMapper.isDuplicatePair`.

@@ -31,22 +31,33 @@ const resolveAnswerIndex = (answer, optionKeys, optionValues) => {
     // Exact option text wins first, so an option like "A stack" is not read as letter A.
     const exact = optionValues.findIndex((v) => norm(v) === target);
     if (exact >= 0) return exact;
-    const letter = raw.match(/^(?:option\s*)?\(?([A-F])\)?(?:[.):]|$|\s+[-–:]?\s*\S)/i);
-    if (letter) {
-        const idx = optionKeys.indexOf(letter[1].toUpperCase());
+    // Explicit "Option B", bare "B", "B)", "B.", "B:", or "B - text" / "B: text".
+    // Plain prose starting with "A " (e.g. "A virus replicates") must NOT be read as letter A.
+    const explicit = raw.match(/^(?:option\s+\(?([A-F])\)?(?:[).:]|\s|$)|\(?([A-F])\)?(?:[).:]\s*.*|\s+[-–:]\s*\S.*)?$)/i);
+    if (explicit) {
+        const ch = (explicit[1] || explicit[2]).toUpperCase();
+        const idx = optionKeys.indexOf(ch);
         if (idx >= 0) return idx;
     }
     return -1;
 };
 
+/** Normalise option keys like "a", "A)", "A.", "Option A" -> "A". Returns null if not A–F. */
+const normalizeOptionKey = (k) => {
+    const m = String(k || '').trim().match(/^(?:option\s*)?\(?([A-F])\)?[).:\s]*$/i);
+    return m ? m[1].toUpperCase() : null;
+};
+
 /** Map a single GenQuiz GeneratedQuestion. Returns null for non-MCQ questions. */
 const fromGenQuiz = (q) => {
-    if (!q || q.question_type !== 'MCQ' || !q.options || typeof q.options !== 'object') return null;
-    const keys = Object.keys(q.options)
-        .map((k) => String(k).trim().toUpperCase())
-        .filter((k) => LETTERS.includes(k))
-        .sort();
-    const values = keys.map((k) => String(q.options[k] ?? q.options[k.toLowerCase()] ?? '').trim());
+    if (!q || String(q.question_type || '').trim().toUpperCase() !== 'MCQ' || !q.options || typeof q.options !== 'object' || Array.isArray(q.options)) return null;
+    const keyMap = new Map();
+    for (const rawKey of Object.keys(q.options)) {
+        const normKey = normalizeOptionKey(rawKey);
+        if (normKey && !keyMap.has(normKey)) keyMap.set(normKey, q.options[rawKey]);
+    }
+    const keys = [...keyMap.keys()].sort();
+    const values = keys.map((k) => String(keyMap.get(k) ?? '').trim());
     const correctOptionIndex = resolveAnswerIndex(q.correct_answer, keys, values);
 
     return {
@@ -55,13 +66,13 @@ const fromGenQuiz = (q) => {
         options: values,
         correctOptionIndex,
         explanation: String(q.explanation || '').trim(),
-        topic: q.topic || '',
-        difficulty: q.difficulty || '',
+        topic: String(q.topic || '').trim(),
+        difficulty: String(q.difficulty || '').trim(),
         source: {
             page: toSourcePage(q.source_page),
             section: q.source_section || null,
             document: q.source_document || null,
-            evidence: q.evidence ? String(q.evidence).slice(0, 600) : null,
+            evidence: q.evidence ? String(q.evidence).trim().slice(0, 600) : null,
         },
         verificationStatus: q.verification_status || 'unverified',
         verificationNotes: Array.isArray(q.verification_notes) ? q.verification_notes.slice(0, 5) : [],
@@ -107,26 +118,44 @@ const jaccard = (a, b) => {
     for (const w of a) if (b.has(w)) inter += 1;
     return inter / (a.size + b.size - inter);
 };
+const overlapMin = (a, b) => {
+    if (!a.size || !b.size) return 0;
+    let inter = 0;
+    for (const w of a) if (b.has(w)) inter += 1;
+    return inter / Math.min(a.size, b.size);
+};
 const stem = (text) => String(text || '').trim().replace(STOCK_STEM_RE, '');
 const correctText = (q) => (Array.isArray(q.options) ? String(q.options[q.correctOptionIndex] ?? '') : '');
 
 /**
  * Are two questions the same question? Exact normalised text, a near-identical stem once
- * stock lead-ins are removed, or (catches rewording) the same correct answer backed by
- * the same evidence / a very similar stem. Different terms asked with the same wording
- * ("what is the function of tool X / tool Y") have different answers, so they are kept.
+ * stock lead-ins are removed, the same correct answer backed by the same evidence or a
+ * similar stem, or (catches slightly reworded answers like eval Q42/Q44) near-identical
+ * evidence paired with overlapping answer terms or a very similar stem. Different terms
+ * asked with the same stock wording have different answers and evidence, so they stay kept.
  */
 const isDuplicatePair = (a, b) => {
     if (norm(a.text) && norm(a.text) === norm(b.text)) return true;
     const sa = contentWords(stem(a.text));
     const sb = contentWords(stem(b.text));
-    if (jaccard(sa, sb) >= 0.9) return true;
-    const ka = norm(correctText(a));
-    if (ka.length < 12 || ka !== norm(correctText(b))) return false;
-    const ea = a.source?.evidence;
-    const eb = b.source?.evidence;
-    if (ea && eb && jaccard(contentWords(ea), contentWords(eb)) >= 0.6) return true;
-    return jaccard(sa, sb) >= 0.5;
+    const stemJ = jaccard(sa, sb);
+    if (stemJ >= 0.9) return true;
+    const kaNorm = norm(correctText(a));
+    const kbNorm = norm(correctText(b));
+    const ea = a.source?.evidence ? contentWords(a.source.evidence) : null;
+    const eb = b.source?.evidence ? contentWords(b.source.evidence) : null;
+    const evJ = ea && eb && ea.size >= 5 && eb.size >= 5 ? jaccard(ea, eb) : 0;
+    if (kaNorm.length >= 12 && kaNorm === kbNorm) {
+        if (evJ >= 0.6) return true;
+        if (stemJ >= 0.5) return true;
+    }
+    if (evJ >= 0.8) {
+        const ka = contentWords(correctText(a));
+        const kb = contentWords(correctText(b));
+        if (ka.size >= 2 && kb.size >= 2 && overlapMin(ka, kb) >= 0.5) return true;
+        if (stemJ >= 0.65) return true;
+    }
+    return false;
 };
 
 /** Flag duplicate questions within a set (the later one of each pair). Returns Set of questionIds. */
@@ -164,21 +193,33 @@ const malformedIssues = (q) => {
     return issues;
 };
 
+const toOptionIndex = (val) => {
+    if (val === null || val === undefined || typeof val === 'boolean') return -1;
+    if (typeof val === 'string' && !/^\s*-?\d+\s*$/.test(val)) return -1;
+    const n = Number(val);
+    return Number.isInteger(n) ? n : -1;
+};
+
 /** Sanitise faculty-edited question input coming from the browser. */
-const sanitizeEditedQuestion = (input, existing) => ({
-    ...(existing || {}),
-    questionId: existing?.questionId || crypto.randomUUID(),
-    text: String(input?.text ?? '').trim().slice(0, 1000),
-    options: Array.isArray(input?.options) ? input.options.slice(0, 6).map((o) => String(o ?? '').trim().slice(0, 500)) : [],
-    correctOptionIndex: Number.isInteger(Number(input?.correctOptionIndex)) ? Number(input.correctOptionIndex) : -1,
-    explanation: String(input?.explanation ?? existing?.explanation ?? '').trim().slice(0, 2000),
-    edited: existing
-        ? existing.edited || existing.text !== String(input?.text ?? '').trim()
-            || JSON.stringify(existing.options) !== JSON.stringify(input?.options)
-            || existing.correctOptionIndex !== Number(input?.correctOptionIndex)
-        : true,
-    origin: existing?.origin || 'faculty',
-});
+const sanitizeEditedQuestion = (input, existing) => {
+    const text = String(input?.text ?? '').trim().slice(0, 1000);
+    const options = Array.isArray(input?.options) ? input.options.slice(0, 6).map((o) => String(o ?? '').trim().slice(0, 500)) : [];
+    const correctOptionIndex = toOptionIndex(input?.correctOptionIndex);
+    return {
+        ...(existing || {}),
+        questionId: existing?.questionId || crypto.randomUUID(),
+        text,
+        options,
+        correctOptionIndex,
+        explanation: String(input?.explanation ?? existing?.explanation ?? '').trim().slice(0, 2000),
+        edited: existing
+            ? existing.edited || existing.text !== text
+                || JSON.stringify(existing.options) !== JSON.stringify(options)
+                || existing.correctOptionIndex !== correctOptionIndex
+            : true,
+        origin: existing?.origin || 'faculty',
+    };
+};
 
 /** Strip AI metadata to the exact Academix Quiz question schema. */
 const toAcademixQuestion = (q) => ({
@@ -196,6 +237,7 @@ module.exports = {
     isDuplicatePair,
     malformedIssues,
     toSourcePage,
+    toOptionIndex,
     sanitizeEditedQuestion,
     toAcademixQuestion,
     resolveAnswerIndex,

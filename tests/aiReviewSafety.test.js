@@ -326,3 +326,78 @@ test('V4: generation drops malformed questions and records it', async () => {
         assert.ok(draft.questions.every((q) => q.source.evidenceMatch === 'exact'));
     } finally { await stub.close(); }
 });
+
+// ---------------------------------------------------------------- Finalization pass (2026-12-17)
+test('Final pass: isDuplicatePair catches reworded same-evidence duplicate (eval Q42/Q44) without false positives', () => {
+    const ev = 'Unlike viruses or worms, Trojans do not replicate themselves but they can be equally destructive.';
+    const q42 = mq('Based on the text, how does a Trojan Horse differ from viruses or worms in terms of replication?',
+        ['Faster', 'Trojans do not replicate themselves, whereas viruses and worms do.', 'Host file', 'Standalone'], 1, ev);
+    const q44 = mq('Based on the text, what is the primary characteristic of a Trojan Horse regarding its replication capabilities compared to viruses or worms?',
+        ['Faster', 'Trojans do not replicate themselves but can be equally destructive.', 'Host file', 'Wireless'], 1, ev);
+    assert.equal(mapper.isDuplicatePair(q42, q44), true);
+    assert.deepEqual([...mapper.findDuplicates([q42, q44])], [q44.questionId]);
+
+    // Same evidence, clearly distinct questions/answers must NOT be flagged.
+    const a = mq('What is the primary goal of a Smurf attack?', ['Floods via spoofed broadcast ping', 'Encrypts disk', 'Logs keys', 'Hijacks DNS'], 0,
+        'Smurf attack floods a target system via spoofed broadcast ping messages. Nuke sends fragmented packets.');
+    const b = mq('What does a Nuke attack send?', ['Sends fragmented or invalid packets', 'Encrypts disk', 'Logs keys', 'Hijacks DNS'], 0,
+        'Smurf attack floods a target system via spoofed broadcast ping messages. Nuke sends fragmented packets.');
+    assert.equal(mapper.isDuplicatePair(a, b), false);
+
+    // Same stock wording for different tools (eval Q37 vs Q41) stays distinct.
+    const q37 = mq("According to the provided text, what is the specific function of the tool 'CowPatty' in the context of wireless network security?",
+        ['Sniff WEP', 'It is a brute force tool for cracking WPA-PSK.', 'Scan beacons', 'Display SSIDs'], 1,
+        'CowPatty: This tool is used as a brute force tool for cracking WPA-PSK.');
+    const q41 = mq("According to the provided text, what is the primary function of the tool 'Airsnort' in the context of wireless network security?",
+        ['Display SSIDs', 'Crack WPA-PSK', 'It is used to sniff and crack WEP keys.', 'Scan beacons'], 2,
+        'Airsnort: This tool is very easy and is usually used to sniff and crack WEP keys');
+    assert.equal(mapper.isDuplicatePair(q37, q41), false);
+});
+
+test('Final pass: resolveAnswerIndex rejects unrelated prose starting with "A ", repairs minor option/type formatting', () => {
+    assert.equal(mapper.resolveAnswerIndex('A virus replicates itself', ['A', 'B', 'C', 'D'], ['Option one', 'Option two', 'Option three', 'Option four']), -1);
+    assert.equal(mapper.resolveAnswerIndex('Option C', ['A', 'B', 'C', 'D'], ['w', 'x', 'y', 'z']), 2);
+    assert.equal(mapper.resolveAnswerIndex('B - Avoid tiny gradients', ['A', 'B', 'C', 'D'], ['w', 'Avoid tiny gradients', 'y', 'z']), 1);
+    assert.equal(mapper.resolveAnswerIndex('B: some label', ['A', 'B', 'C', 'D'], ['w', 'x', 'y', 'z']), 1);
+
+    const repaired = mapper.fromGenQuiz(gq({
+        question_type: 'mcq',
+        options: { 'a)': 'Alpha', 'Option B': 'Beta', 'C.': 'Gamma', D: 'Delta' },
+        correct_answer: 'b)',
+    }));
+    assert.ok(repaired);
+    assert.deepEqual(repaired.options, ['Alpha', 'Beta', 'Gamma', 'Delta']);
+    assert.equal(repaired.correctOptionIndex, 1);
+});
+
+test('Final pass: sanitizeEditedQuestion never turns null/empty/false answer index into option A (0)', () => {
+    for (const bad of [null, undefined, '', ' ', false, true, 'abc', 1.5]) {
+        const out = mapper.sanitizeEditedQuestion({ text: 'Valid question text?', options: ['A', 'B'], correctOptionIndex: bad }, null);
+        assert.equal(out.correctOptionIndex, -1, `expected -1 for ${String(bad)}`);
+    }
+    const ok = mapper.sanitizeEditedQuestion({ text: 'Valid question text?', options: ['A', 'B'], correctOptionIndex: '1' }, null);
+    assert.equal(ok.correctOptionIndex, 1);
+});
+
+test('Final pass: approveDraft controller reports published vs unpublished accurately', async () => {
+    const aiController = require('../server/controllers/aiController');
+    const origApprove = svc.approveDraft;
+    const callApprove = async (isActive) => {
+        svc.approveDraft = async () => ({ draft: {}, quiz: { _id: 'q1', isActive } });
+        let body = null;
+        await new Promise((resolve, reject) => {
+            const res = {
+                status() { return this; },
+                json(payload) { body = payload; resolve(); return this; },
+            };
+            aiController.approveDraft({ user: { id: 'u1' }, params: { id: 'd1' }, body: { publish: isActive } }, res, reject);
+        });
+        return body;
+    };
+    try {
+        assert.match((await callApprove(true)).message, /published/i);
+        assert.match((await callApprove(false)).message, /unpublished/i);
+    } finally {
+        svc.approveDraft = origApprove;
+    }
+});

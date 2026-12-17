@@ -77,8 +77,10 @@ app.use(cookieParser());
 app.use(csrfProtection);
 app.use(auditLogger);
 
+const PORT = process.env.PORT || 5000;
 const allowedOrigins = Array.from(new Set(parseOrigins(
     'http://localhost:5173',
+    process.env.NODE_ENV !== 'production' ? `http://localhost:${PORT},http://127.0.0.1:${PORT}` : '',
     process.env.CLIENT_ORIGIN,
     process.env.RENDER_EXTERNAL_URL,
     'https://academix-d6jk.onrender.com'
@@ -211,7 +213,6 @@ const server = http.createServer(app);
 initSocket(server);
 
 // ── Start Server ───────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
     console.log(`🚀 Academix API & Socket Server running at http://localhost:${PORT}`);
     console.log(`   Environment: ${process.env.NODE_ENV || 'development'}`);

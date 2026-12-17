@@ -7,7 +7,7 @@ Generated 2026-12-17 by the checks now built into Academix and GenQuiz (evidence
 - Evidence quotes: 40 exact in the PDF, 3 close (extraction noise), 1 not in the PDF.
 - Page references: 0 wrong; 1 missing or invalid.
 - Malformed (term compared with itself / placeholder wording): 1.
-- Duplicates within one quiz: none. Across different runs (not a problem in a single quiz): Q16/Q21, Q18/Q25, Q19/Q24, Q30/Q35, Q31/Q36, Q34/Q37.
+- Duplicates within one quiz: none caught by the earlier version; **update (2026-12-17 finalization):** manual PDF review found **Q42/Q44 (run 6, CCM_Unit3.pdf p. 14)** are a genuine within-quiz duplicate (exact same evidence sentence, slightly reworded question and key). `questionMapper.isDuplicatePair` now catches this pair and also catches Q4/Q8, Q5/Q7, Q17/Q22, Q18/Q25 across runs while leaving Q6/Q9, Q37/Q41, Q37/Q43, Q41/Q43 and Q33/Q34 distinct.
 - Questions with at least one definite flag: 2 of 44. The rest need only the normal answer-key check.
 
 Note: the earlier sheet listed Q6/Q9 and Q37/Q41/Q43 as near-duplicates. They are different terms asked with the same stock wording, and the improved check does not flag them.

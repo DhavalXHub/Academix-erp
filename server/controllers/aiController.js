@@ -41,7 +41,10 @@ const regenerateQuestion = asyncHandler(async (req, res) => {
 
 const approveDraft = asyncHandler(async (req, res) => {
     const result = await ai.approveDraft(req.user.id, req.params.id, req.body);
-    return ApiResponse.success(res, 201, result, 'Approved and saved as an unpublished quiz.');
+    const message = result.quiz?.isActive
+        ? 'Approved and published to enrolled students.'
+        : 'Approved and saved as an unpublished quiz.';
+    return ApiResponse.success(res, 201, result, message);
 });
 
 const cancelDraft = asyncHandler(async (req, res) => {
