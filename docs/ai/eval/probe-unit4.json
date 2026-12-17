@@ -1,0 +1,39 @@
+{
+  "summary": {
+    "label": "probe-unit4",
+    "provider": "groq",
+    "date": "2026-12-17T06:46:11.785Z",
+    "runs": 1,
+    "requested": 5,
+    "delivered": 0,
+    "deliveryRate": "0%",
+    "fullRuns": "0/1",
+    "failedRuns": 1,
+    "avgSeconds": 64.5,
+    "maxSeconds": 64.5,
+    "duplicates": 0,
+    "keySupportedRate": "—",
+    "withPageRate": "—",
+    "invalidForApproval": 0
+  },
+  "runs": [
+    {
+      "pdf": "CCM_Unit4.pdf",
+      "requested": 5,
+      "delivered": 0,
+      "status": "failed",
+      "error": "AI service: Quiz generation failed: Live LLM quiz generation failed: API Rate limit reached (groq). Please wait a moment before retrying.",
+      "seconds": 64.5,
+      "rounds": 1,
+      "duplicates": null,
+      "distinctSections": 0,
+      "keySupported": 0,
+      "keyJudged": 0,
+      "withPage": 0,
+      "invalidForApproval": 0,
+      "notes": [],
+      "questions": [],
+      "rep": 1
+    }
+  ]
+}

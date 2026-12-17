@@ -1,0 +1,144 @@
+{
+  "summary": {
+    "label": "after-batching-2",
+    "provider": "groq",
+    "date": "2026-12-17T06:42:48.379Z",
+    "runs": 4,
+    "requested": 30,
+    "delivered": 3,
+    "deliveryRate": "10%",
+    "fullRuns": "0/4",
+    "failedRuns": 3,
+    "avgSeconds": 53.4,
+    "maxSeconds": 58.4,
+    "duplicates": 0,
+    "keySupportedRate": "100%",
+    "withPageRate": "100%",
+    "invalidForApproval": 0
+  },
+  "runs": [
+    {
+      "pdf": "CCM_Unit3.pdf",
+      "requested": 5,
+      "delivered": 3,
+      "status": "ready",
+      "error": null,
+      "seconds": 52.4,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 3,
+      "keySupported": 3,
+      "keyJudged": 3,
+      "withPage": 3,
+      "invalidForApproval": 0,
+      "notes": [
+        "Top-up stopped: AI service: Continuing quiz generation failed: Live LLM quiz generation failed: API Rate limit reached (groq). Please wait a moment before retrying.",
+        "Requested: 4 questions (Medium difficulty)",
+        "Delivered: 3 validated questions",
+        "Document grounding: Anchored in 8370 characters of extracted text.",
+        "Answer Verification: 2 source only; 1 unverified. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: UNIT -IV: Tools and Methods Used in Cybercrime, 1. Passwords used for business E-Mail accounts, personal E-Mail accounts and, Wireless Networks, 1. Non-classified information.",
+        "Generated 3 of 5 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the text, what is the primary function of hardware keyloggers when installed on ATM machines?",
+          "options": [
+            "To encrypt the data stored in the ATM's memory",
+            "To capture ATM Cards’ PINs by registering each keypress",
+            "To prevent unauthorized access to the ATM's physical hardware",
+            "To transmit transaction data to the bank's server faster"
+          ],
+          "correct": 1,
+          "page": 8,
+          "section": "Keyloggers and Spywares",
+          "evidence": "Cybercriminals install such devices on ATM machines to capture ATM Cards’ PINs.",
+          "keySupported": true
+        },
+        {
+          "text": "What is the definition of steganography as described in the provided excerpt?",
+          "options": [
+            "The process of encrypting data to make it unreadable without a key",
+            "The practice of concealing a file, message, image, or video within another file, message, image, or video",
+            "A method of hiding the existence of a network connection from firewalls",
+            "The technique of adding noise to digital signals to improve transmission quality"
+          ],
+          "correct": 1,
+          "page": 16,
+          "section": "3. SAP backdoors",
+          "evidence": "Steganography is the practice of concealing (hiding) a file, message, image, or video within another file, message, image, or video.",
+          "keySupported": true
+        },
+        {
+          "text": "Which of the following is listed as a 'Human-based method' for Identity Theft in the text?",
+          "options": [
+            "Phishing",
+            "Hacking, unauthorized access to systems",
+            "Shoulder surfing",
+            "Backup theft"
+          ],
+          "correct": 2,
+          "page": 37,
+          "section": "Techniques of ID Theft",
+          "evidence": "1. Human-based methods: ... Shoulder surfing:",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit3.pdf",
+      "requested": 10,
+      "delivered": 0,
+      "status": "failed",
+      "error": "AI service: Quiz generation failed: Live LLM quiz generation failed: API Rate limit reached (groq). Please wait a moment before retrying.",
+      "seconds": 56.4,
+      "rounds": 1,
+      "duplicates": null,
+      "distinctSections": 0,
+      "keySupported": 0,
+      "keyJudged": 0,
+      "withPage": 0,
+      "invalidForApproval": 0,
+      "notes": [],
+      "questions": [],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit4.pdf",
+      "requested": 5,
+      "delivered": 0,
+      "status": "failed",
+      "error": "AI service: Quiz generation failed: Live LLM quiz generation failed: API Rate limit reached (groq). Please wait a moment before retrying.",
+      "seconds": 58.4,
+      "rounds": 1,
+      "duplicates": null,
+      "distinctSections": 0,
+      "keySupported": 0,
+      "keyJudged": 0,
+      "withPage": 0,
+      "invalidForApproval": 0,
+      "notes": [],
+      "questions": [],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit4.pdf",
+      "requested": 10,
+      "delivered": 0,
+      "status": "failed",
+      "error": "AI service: Quiz generation failed: Live LLM quiz generation failed: API Rate limit reached (groq). Please wait a moment before retrying.",
+      "seconds": 46.4,
+      "rounds": 1,
+      "duplicates": null,
+      "distinctSections": 0,
+      "keySupported": 0,
+      "keyJudged": 0,
+      "withPage": 0,
+      "invalidForApproval": 0,
+      "notes": [],
+      "questions": [],
+      "rep": 1
+    }
+  ]
+}
