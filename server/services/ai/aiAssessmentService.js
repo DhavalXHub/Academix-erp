@@ -133,9 +133,11 @@ const listPdfMaterials = async (user, courseId) => {
 };
 
 /** Index a material in GenQuiz (idempotent; GenQuiz de-duplicates by SHA-256). */
-const ensureMaterialIndexed = async (material) => {
-    const existing = await AIMaterialIndex.findOne({ material: material._id });
-    if (existing && existing.sourceUrl === material.fileUrl) return existing;
+const ensureMaterialIndexed = async (material, force = false) => {
+    if (!force) {
+        const existing = await AIMaterialIndex.findOne({ material: material._id });
+        if (existing && existing.sourceUrl === material.fileUrl) return existing;
+    }
     const pdf = await fetchMaterialPdf(material);
     const doc = await genquiz.uploadPdf(pdf, material.fileName || `${material.title}.pdf`);
     if (!doc?.document_id || !doc.is_valid) {
@@ -155,6 +157,10 @@ const ensureMaterialIndexed = async (material) => {
         { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 };
+
+// Render free-tier (ephemeral disk) restarts clear GenQuiz's uploaded PDFs while MongoDB keeps
+// the cached document id; detect that 404 so callers can re-upload transparently once.
+const isDocMissingError = (err) => err?.statusCode === 404 && /not indexed|document.*not found/i.test(String(err.message || ''));
 
 const getMaterialTopics = async (userId, courseId, materialId) => {
     await assertFacultyOwnsCourse(userId, courseId);
@@ -284,11 +290,31 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
             };
         };
 
-        let result = await genquiz.generateQuiz(
-            buildGenerationPayload(documentId, draft.params, Math.min(requested, batch)),
-            remainingMs(),
-            controller.signal
-        );
+        let result;
+        try {
+            result = await genquiz.generateQuiz(
+                buildGenerationPayload(documentId, draft.params, Math.min(requested, batch)),
+                remainingMs(),
+                controller.signal
+            );
+        } catch (err) {
+            if (!isDocMissingError(err) || (!draft.material && !pdfBuffer)) throw err;
+            if (pdfBuffer) {
+                const doc = await genquiz.uploadPdf(pdfBuffer, filename);
+                if (!doc?.is_valid) throw ApiError.badRequest('This PDF has no extractable text.');
+                documentId = doc.document_id;
+            } else {
+                const material = await CourseMaterial.findById(draft.material);
+                if (!material) throw err;
+                documentId = (await ensureMaterialIndexed(material, true)).genquizDocumentId;
+            }
+            draft.genquizDocumentId = documentId;
+            result = await genquiz.generateQuiz(
+                buildGenerationPayload(documentId, draft.params, Math.min(requested, batch)),
+                remainingMs(),
+                controller.signal
+            );
+        }
         let pass = mapAll(result);
         let rounds = 1;
         // Live progress for the AI Studio page (only while still generating).
@@ -621,12 +647,36 @@ const askTutor = async (user, body, opts = {}) => {
     }
     if (!indexed.length) throw ApiError.badRequest('None of the course PDFs could be read by the AI service.', 'AI_NO_MATERIALS');
 
-    const result = await genquiz.tutorAsk({
-        document_ids: [...new Set(indexed.map((i) => i.documentId))],
-        question,
-        provider,
-        top_k: 4,
-    });
+    let result;
+    try {
+        result = await genquiz.tutorAsk({
+            document_ids: [...new Set(indexed.map((i) => i.documentId))],
+            question,
+            provider,
+            top_k: 4,
+        });
+    } catch (err) {
+        if (!isDocMissingError(err)) throw err;
+        // Re-upload cached materials once after a GenQuiz ephemeral-disk restart.
+        const refreshed = [];
+        for (const item of indexed) {
+            try {
+                const idx = await ensureMaterialIndexed(item.material, true);
+                refreshed.push({ material: item.material, documentId: idx.genquizDocumentId });
+            } catch (reErr) {
+                if (!reErr?.isOperational) throw reErr;
+            }
+        }
+        if (!refreshed.length) throw err;
+        indexed.length = 0;
+        indexed.push(...refreshed);
+        result = await genquiz.tutorAsk({
+            document_ids: [...new Set(indexed.map((i) => i.documentId))],
+            question,
+            provider,
+            top_k: 4,
+        });
+    }
     const titleByDoc = new Map(indexed.map((i) => [i.documentId, i.material.title]));
     return {
         answer: result.answer,
@@ -693,5 +743,5 @@ module.exports = {
     askTutor,
     explainQuestion,
     expireStaleJobs,
-    _test: { parseParams, assertProviderAllowed, buildGenerationPayload, runGeneration, applyEvidenceCheck },
+    _test: { parseParams, assertProviderAllowed, buildGenerationPayload, runGeneration, applyEvidenceCheck, isDocMissingError },
 };

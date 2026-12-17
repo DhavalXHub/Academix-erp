@@ -401,3 +401,10 @@ test('Final pass: approveDraft controller reports published vs unpublished accur
         svc.approveDraft = origApprove;
     }
 });
+
+test('Release: isDocMissingError detects ephemeral-disk 404s for auto-reindex', () => {
+    assert.equal(svc._test.isDocMissingError({ statusCode: 404, message: 'AI service: Document abcdef not indexed' }), true);
+    assert.equal(svc._test.isDocMissingError({ statusCode: 404, message: 'Document not found' }), true);
+    assert.equal(svc._test.isDocMissingError({ statusCode: 404, message: 'Route not found' }), false);
+    assert.equal(svc._test.isDocMissingError({ statusCode: 500, message: 'Document abc not indexed' }), false);
+});
