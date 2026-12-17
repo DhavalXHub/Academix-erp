@@ -243,6 +243,12 @@ $env:GENQUIZ_SERVICE_URL="http://127.0.0.1:8002"; $env:AI_TUTOR_ENABLED="true"; 
 npm test
 $env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWorkflow.e2e.js; node tests/e2e/questionBank.e2e.js; node tests/e2e/learningLoop.e2e.js
 node tests/e2e/reminders.e2e.js
-# Eval (after the Groq quota resets)
-$env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf;D:/Sem 7/CCM/CCM_Unit3.pdf;D:/Sem 7/CCM/CCM_Unit4.pdf"; node tests/eval/generationEval.js final --reps 1 --counts 5,10
+# Eval (after the Groq quota resets). Needs ~60-80 Groq calls; check remaining requests first (docs/ai/VALIDATION_FINDINGS.md, section 4).
+$env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf;D:/Sem 7/CCM/CCM_Unit3.pdf;D:/Sem 7/CCM/CCM_Unit4.pdf"; node tests/eval/generationEval.js final-rerun --reps 1 --counts 5,10 --provider groq
 ```
+
+## Validation pass (2026-12-17, after Block D)
+
+- Unpublished the 20 published "AI E2E" test quizzes via the API. Attempts and records are unchanged (snapshot: `docs/ai/e2e-quiz-unpublish-snapshot.json`).
+- Root causes and proposed fixes (none applied) for Q29, Q6, the duplicate check and Groq call waste: `docs/ai/VALIDATION_FINDINGS.md`.
+- Groq limits from response headers: 100 requests/day and 8,000 tokens/min for `qwen/qwen3.8-27b`. Requests per day is the binding limit.

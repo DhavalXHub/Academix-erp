@@ -1,0 +1,131 @@
+{
+ "takenAt": "2026-12-17T09:49:53.417Z",
+ "totals": {
+  "quizzes": 35,
+  "attempts": 54,
+  "notifications": 303,
+  "drafts": 64
+ },
+ "targets": [
+  {
+   "id": "6b22d8bb7472c4356347ed32",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-16T18:30:19.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b22d94a7472c4356347ee03",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-16T18:32:42.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b22dbb820aaf2e6d682dbd4",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-16T18:43:04.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b22dc7720aaf2e6d682dcbe",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-16T18:46:15.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b22e0a3a21319fbc8f4440b",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-16T19:04:03.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b236551766360b9279332c5",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-17T04:30:09.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b2365f0e1b52aa6c8eb5590",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-17T04:32:48.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b236624e1b52aa6c8eb56be",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T04:33:40.000Z",
+   "attempts": 0
+  },
+  {
+   "id": "6b236e968a3ef92e479cc2df",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-17T05:09:42.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b236ed18a3ef92e479cc42f",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T05:10:41.000Z",
+   "attempts": 0
+  },
+  {
+   "id": "6b236f348a3ef92e479cc534",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-17T05:12:20.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b236f5f8a3ef92e479cc678",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T05:13:03.000Z",
+   "attempts": 0
+  },
+  {
+   "id": "6b236fd3f870c9177d5938f4",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T05:14:59.000Z",
+   "attempts": 0
+  },
+  {
+   "id": "6b23703df870c9177d593a0a",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-17T05:16:45.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b23706cf870c9177d593b64",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T05:17:32.000Z",
+   "attempts": 0
+  },
+  {
+   "id": "6b23856ca2927e1c94a493f0",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T06:47:08.000Z",
+   "attempts": 0
+  },
+  {
+   "id": "6b23a3ca27cea1cda298ea2d",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-17T08:56:42.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b23a3fe27cea1cda298ebd1",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T08:57:34.000Z",
+   "attempts": 0
+  },
+  {
+   "id": "6b23a47e27cea1cda298ed65",
+   "title": "AI E2E: Attention Mechanisms",
+   "createdAt": "2026-12-17T08:59:42.000Z",
+   "attempts": 1
+  },
+  {
+   "id": "6b23a4ad27cea1cda298ef14",
+   "title": "AI E2E: Uploaded PDF quiz",
+   "createdAt": "2026-12-17T09:00:29.000Z",
+   "attempts": 0
+  }
+ ]
+}
