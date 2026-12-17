@@ -22,6 +22,7 @@ const notificationSchema = new mongoose.Schema({
             'assignment_reminder',
             'quiz_result',
             'quiz_submission',
+            'practice_nudge',
         ],
         required: true,
     },

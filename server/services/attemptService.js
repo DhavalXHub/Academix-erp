@@ -26,6 +26,7 @@ const buildQuestionResults = (quiz, answers) => quiz.questions.map((q, i) => {
         questionId: q._id,
         text: q.text,
         options: q.options,
+        topic: q.topic || '',
         selectedIndex: selected === undefined ? null : selected,
         isCorrect: selected !== undefined && selected === q.correctOptionIndex,
     };
@@ -40,7 +41,7 @@ const sanitizeAttemptForStudent = (attempt) => {
         a.totalQuestions = a.quiz.questions.length;
         a.quiz.questions = a.quiz.questions.map((q, i) => {
             const selected = answers[String(q._id)];
-            const out = { _id: q._id, questionId: q.questionId, text: q.text, options: q.options };
+            const out = { _id: q._id, questionId: q.questionId, text: q.text, options: q.options, topic: q.topic || '' };
             if (finished) {
                 out.number = i + 1;
                 out.selectedIndex = selected === undefined ? null : selected;
@@ -210,6 +211,8 @@ const submitQuiz = async (userId, quizId, answers) => {
     } catch (e) {
         console.error('[Quiz] Post-submit notify failed:', e.message);
     }
+    // Weak-topic practice nudge (at most once per topic; never fails the submission).
+    await require('./topicInsightsService').nudgeWeakTopics(userId, quiz.course);
 
     return {
         score,

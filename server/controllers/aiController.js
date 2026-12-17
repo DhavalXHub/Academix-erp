@@ -59,7 +59,13 @@ const askTutor = asyncHandler(async (req, res) => {
     return ApiResponse.success(res, 200, answer);
 });
 
+const explainQuestion = asyncHandler(async (req, res) => {
+    const answer = await ai.explainQuestion(req.user, req.body);
+    return ApiResponse.success(res, 200, answer);
+});
+
 module.exports = {
+    explainQuestion,
     getStatus, listMaterials, getMaterialTopics, createDraft, listDrafts, getDraft,
     updateQuestions, regenerateQuestion, approveDraft, discardDraft, cancelDraft, askTutor,
 };

@@ -160,6 +160,29 @@ Tests (all actually run):
 Not re-run: the Groq AI e2e (`tests/e2e/aiWorkflow.e2e.js`), because the Groq daily quota is used
 up. It was updated to answer from the student's shuffled view; re-run it once the quota resets.
 
+## Block C — learning loop (IN PROGRESS, server side done 2026-12-17)
+
+Done (server; `npm test` 24/24):
+- `GET /api/v1/insights/me/topics` (student, own data only) and `GET /api/v1/insights/courses/:courseId/topics`
+  (course-owning faculty). The logic is in `server/services/topicInsightsService.js`. "Weak" means below 40%.
+  Questions with no topic are left out of topic scores.
+- `POST /api/v1/ai/tutor/explain {quizId, questionId}` (student). Only works for their own SUBMITTED
+  attempt, and only for a question they got wrong or skipped. Options and the answer key are never sent
+  to the tutor. If Groq errors or hits its rate limit, it falls back to extractive cited passages.
+  Known limit: a good explanation may make the right answer easy to work out.
+- Practice nudge: after a submit, one `practice_nudge` notification per weak topic (with at least 2
+  questions). Repeats are blocked by the unique (student, course, topic) index on `WeakTopicNudge`.
+- The backfill script now also fills empty quiz-question topics from the bank (46 tagged; re-run tags 0).
+
+Still to do:
+- Client: `insightsService.ts`; a "Weak topics" tab on StudentQuizPage (the nudge links to
+  `/student/quizzes?tab=topics`); an Explain button in QuizResultSummary for wrong rows (needs a
+  quizId prop); a class weak-topics card on FacultyQuestionBankPage that pre-selects those topics
+  in "Pick for me".
+- e2e (topics %, a student sees only their own, nudge fires once, explain needs a submitted
+  attempt), client build, browser check.
+- Restart the Academix server to load the new routes.
+
 ## Remaining / next
 
 1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).

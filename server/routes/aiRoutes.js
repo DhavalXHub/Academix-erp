@@ -41,5 +41,6 @@ router.post('/drafts/:id/cancel', authorize('faculty'), c.cancelDraft);
 
 // AI Academic Tutor (behind AI_TUTOR_ENABLED)
 router.post('/tutor/ask', authorize('student', 'faculty'), aiLimiter, c.askTutor);
+router.post('/tutor/explain', authorize('student'), aiLimiter, c.explainQuestion);
 
 module.exports = router;

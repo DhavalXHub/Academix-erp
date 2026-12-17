@@ -70,3 +70,17 @@ test('bank de-duplicates by normalised text', () => {
     assert.equal(textKey('What is Phishing?'), textKey('  what is phishing '));
     assert.notEqual(textKey('What is phishing?'), textKey('What is vishing?'));
 });
+
+test('topicStats: per-topic % from submitted answers, untagged left out', () => {
+    const { topicStats } = require('../server/services/topicInsightsService')._test;
+    const qs = [
+        { _id: 'a', topic: 'Phishing', correctOptionIndex: 0 },
+        { _id: 'b', topic: 'phishing ', correctOptionIndex: 1 },
+        { _id: 'c', topic: 'Law', correctOptionIndex: 2 },
+        { _id: 'd', topic: '', correctOptionIndex: 0 },
+    ];
+    const r = topicStats([{ quiz: { questions: qs }, answers: { a: 0, b: 0, c: 1 } }]);
+    assert.equal(r.untagged, 1);
+    assert.deepEqual(r.topics.map((t) => [t.topic, t.correct, t.total, t.percent, t.weak]),
+        [['Law', 0, 1, 0, true], ['Phishing', 1, 2, 50, false]]);
+});

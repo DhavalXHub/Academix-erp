@@ -531,13 +531,13 @@ const discardDraft = async (userId, draftId) => {
 // ── Tutor ─────────────────────────────────────────────────────────────────────
 const MAX_TUTOR_DOCS = 5;
 
-const askTutor = async (user, body) => {
+const askTutor = async (user, body, opts = {}) => {
     const cfg = assertFlag('tutorEnabled');
     const course = await assertCanAccessCourse(user, body.courseId);
     const question = String(body.question || '').trim();
     if (question.length < 3 || question.length > 1000) throw ApiError.badRequest('Ask a question between 3 and 1000 characters.');
 
-    const provider = cfg.tutorProvider;
+    const provider = opts.provider || cfg.tutorProvider;
     if (provider !== 'extractive') assertProviderAllowed(cfg, provider, true); // institution-level consent via env
 
     const filter = { course: course._id };
@@ -586,6 +586,38 @@ const askTutor = async (user, body) => {
     };
 };
 
+/**
+ * "Explain" for a question the student got wrong (or skipped) in a SUBMITTED attempt.
+ * Asks the grounded tutor about the question's concept — the options and the answer key are
+ * never sent. If the tutor's model is busy or failing, falls back to cited passages (no LLM).
+ */
+const FALLBACK_CODES = new Set(['AI_UPSTREAM_ERROR', 'AI_TIMEOUT']);
+const explainQuestion = async (user, body) => {
+    const { quizId, questionId } = body || {};
+    if (!mongoose.Types.ObjectId.isValid(String(quizId || '')) || !mongoose.Types.ObjectId.isValid(String(questionId || ''))) {
+        throw ApiError.badRequest('Invalid quiz or question id.');
+    }
+    const QuizAttempt = require('../../models/QuizAttempt');
+    const Quiz = require('../../models/Quiz');
+    const attempt = await QuizAttempt.findOne({ quiz: quizId, student: user.id }).lean();
+    if (!attempt || !attempt.endTime) throw ApiError.forbidden('Explanations are available after you submit this quiz.');
+    const quiz = await Quiz.findById(quizId).select('course questions').lean();
+    const q = quiz?.questions.find((x) => String(x._id) === String(questionId));
+    if (!q) throw ApiError.notFound('Question not found in this quiz.');
+    const answers = attempt.answers || {};
+    if (answers[String(q._id)] === q.correctOptionIndex) throw ApiError.badRequest('You answered this question correctly.');
+
+    const question = `${q.topic ? `Explain the concept "${q.topic}". ` : 'Explain the concept behind this question. '}Question: ${q.text}`.slice(0, 1000);
+    const askBody = { courseId: String(quiz.course), question };
+    try {
+        return { ...(await askTutor(user, askBody)), topic: q.topic || '' };
+    } catch (err) {
+        if (!err?.isOperational || !(FALLBACK_CODES.has(err.code) || err.statusCode === 429)) throw err;
+        const res = await askTutor(user, askBody, { provider: 'extractive' });
+        return { ...res, topic: q.topic || '', fallback: true, fallbackReason: 'The AI writer is busy right now, so these are the most relevant passages from your course material.' };
+    }
+};
+
 module.exports = {
     getStatus,
     listPdfMaterials,
@@ -599,6 +631,7 @@ module.exports = {
     discardDraft,
     cancelDraft,
     askTutor,
+    explainQuestion,
     expireStaleJobs,
     _test: { parseParams, assertProviderAllowed, buildGenerationPayload },
 };
