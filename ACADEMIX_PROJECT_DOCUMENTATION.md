@@ -87,7 +87,7 @@ Academix/
 │   ├── controllers/            thin HTTP handlers
 │   ├── services/               business logic (quiz, attempt, reminder, analytics, …)
 │   │   └── ai/                 genquizClient, aiAssessmentService, questionMapper, materialSource
-│   ├── models/                 41 Mongoose models
+│   ├── models/                 42 Mongoose models
 │   ├── utils/                  ApiError, ApiResponse, asyncHandler, cloudinaryUpload, uploadStorage
 │   ├── scripts/                backfillQuestionBank.js
 │   └── seedERP.js              demo data seeder (WIPES the target DB)
@@ -139,7 +139,7 @@ GenQuiz/
 | Charts | Recharts 2 |
 | Icons | lucide-react |
 | QR scanning | jsQR |
-| Misc | Emotion (legacy components) |
+| Misc | `@emotion/react` and `@emotion/styled` are listed in `package.json` but not imported anywhere in `client/src` (unused) |
 
 ### Backend (Academix API)
 | Concern | Technology |
@@ -663,7 +663,7 @@ CI (`.github/workflows/ci.yml`) runs on every push and PR: install → `npm test
 ### Production topology (Render)
 | Service | Type | Build | Start | Health |
 |---|---|---|---|---|
-| **Academix** (`academix-d6jk.onrender.com`) | Node web service | `npm install && npm run client:install && npm run client:build` | `node server/server.js` | `/health` |
+| **Academix** (`academix-d6jk.onrender.com`) | Node web service (per `DEPLOYMENT.md`; no Render config file in the repo, so confirm in the Render dashboard) | `npm install && npm run client:install && npm run client:build` | `node server/server.js` | `/health` |
 | **GenQuiz** (`genquiz-academix-api`, `render.yaml`) | Python web service (free, Oregon) | `pip install -r requirements-api.txt` | `uvicorn backend.app.integration_main:app --host 0.0.0.0 --port $PORT` | `/api/system/health` |
 | **MongoDB Atlas** | managed DB | | | |
 | **Cloudinary** | file storage/CDN | | | |
