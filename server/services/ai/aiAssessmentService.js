@@ -99,6 +99,7 @@ const getStatus = async () => {
                 available: !!providers[p].available && (!isCloudProvider(p) || cfg.allowCloud),
                 cloud: !!providers[p].cloud,
                 model: providers[p].model || null,
+                slow: p === 'local' && !cfg.localAccelerated,
             }));
     } catch (_) {
         base.serviceOnline = false;
@@ -218,15 +219,67 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
             draft.genquizDocumentId = documentId;
         }
 
-        const result = await genquiz.generateQuiz(
-            buildGenerationPayload(documentId, draft.params, draft.params.questionCount),
-            cfg.generationTimeoutMs,
+        // Generate in small batches: round 1 asks for at most `batch` questions, then GenQuiz's
+        // own "continue" adds `batch` more at a time (it keeps existing questions, excludes them
+        // from the prompt and targets uncovered sections). Small batches avoid truncated replies.
+        // Stops when the requested count is reached, a round adds nothing twice, or time runs out.
+        const requested = draft.params.questionCount;
+        const batch = cfg.generationBatchSize;
+        const maxRounds = Math.min(Math.ceil(requested / batch) + 2, 10);
+        const deadline = Date.now() + cfg.generationTimeoutMs;
+        const remainingMs = () => Math.max(1000, deadline - Date.now());
+        const mapAll = (res) => {
+            const mapped = (Array.isArray(res?.questions) ? res.questions : []).map(mapper.fromGenQuiz).filter(Boolean);
+            const d = mapper.findDuplicates(mapped);
+            return { all: res?.questions || [], mapped, dups: d, kept: mapped.filter((q) => !d.has(q.questionId)) };
+        };
+
+        let result = await genquiz.generateQuiz(
+            buildGenerationPayload(documentId, draft.params, Math.min(requested, batch)),
+            remainingMs(),
             controller.signal
         );
-        const all = Array.isArray(result?.questions) ? result.questions : [];
-        const mapped = all.map(mapper.fromGenQuiz).filter(Boolean);
-        const dups = mapper.findDuplicates(mapped);
-        const questions = mapped.filter((q) => !dups.has(q.questionId));
+        let pass = mapAll(result);
+        let rounds = 1;
+        // Live progress for the AI Studio page (only while still generating).
+        const reportProgress = () => AIQuizDraft.updateOne(
+            { _id: draft._id, status: 'generating' },
+            { $set: { 'generation.delivered': Math.min(pass.kept.length, requested), 'generation.rounds': rounds } }
+        ).catch(() => {});
+        await reportProgress();
+        const topUpNotes = [];
+        let emptyRounds = 0;
+        while (
+            pass.kept.length < requested
+            && rounds < maxRounds
+            && result?.quiz_id
+            && deadline - Date.now() > 15000
+        ) {
+            const before = pass.kept.length;
+            try {
+                const want = Math.min(requested - before, batch);
+                const next = await genquiz.continueQuiz(result.quiz_id, remainingMs(), controller.signal, want);
+                rounds += 1;
+                const nextPass = mapAll(next);
+                if (nextPass.kept.length <= before) {
+                    emptyRounds += 1;
+                    if (emptyRounds >= 2) { topUpNotes.push('Stopped: two rounds in a row added no new questions.'); break; }
+                    continue;
+                }
+                result = { ...next, generation_duration_s: (result.generation_duration_s || 0) + (next.generation_duration_s || 0) };
+                pass = nextPass;
+                await reportProgress();
+            } catch (err) {
+                if (err?.code === 'AI_CANCELLED') throw err;
+                // Keep what we already have; a failed top-up must not lose round 1.
+                topUpNotes.push(`Top-up stopped: ${err?.isOperational ? err.message : 'unexpected error'}`);
+                break;
+            }
+        }
+        const all = pass.all;
+        const mapped = pass.mapped;
+        const dups = pass.dups;
+        const questions = pass.kept.slice(0, requested);
 
         draft.questions = questions;
         draft.set('generation', {
@@ -239,7 +292,10 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
             rejected: result?.rejected_count ?? null,
             duplicates: (result?.duplicate_count || 0) + dups.size,
             droppedNonMcq: all.length - mapped.length,
+            rounds,
             notes: [
+                ...(rounds > 1 ? [`Generated in ${rounds} batches of up to ${batch} questions.`] : []),
+                ...topUpNotes,
                 ...(result?.validation_notes || []).slice(0, 5),
                 ...(result?.topic_warning ? [result.topic_warning] : []),
                 ...(result?.is_demo_mode ? ['Demo mode: questions come from the prewritten dataset, not this material.'] : []),

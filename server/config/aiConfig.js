@@ -29,11 +29,16 @@ const getAiConfig = () => {
         // Cloud inference must be explicitly allowed by the institution AND consented per request.
         allowCloud: bool(process.env.AI_ALLOW_CLOUD_INFERENCE, true),
         providers: list(process.env.AI_ALLOWED_PROVIDERS, 'groq,local,demo'),
+        // Set true only when GenQuiz's local model runs on a GPU; on CPU it is too slow to be the default.
+        localAccelerated: bool(process.env.AI_LOCAL_ACCELERATED, false),
         tutorProvider: (process.env.AI_TUTOR_PROVIDER || 'groq').toLowerCase(),
         // Hosts Express may download course material from (SSRF allowlist).
         downloadHosts: list(process.env.AI_ALLOWED_DOWNLOAD_HOSTS, 'res.cloudinary.com'),
         maxPdfBytes: Number(process.env.AI_MAX_PDF_MB || 20) * 1024 * 1024,
         maxQuestions: Math.min(Number(process.env.AI_MAX_QUESTIONS || 20), 50),
+        // Questions asked per GenQuiz call. Cloud replies are capped (~2900 tokens for Groq/Qwen,
+        // less under rate limiting); ~4 MCQs with explanations fit, 10 get truncated.
+        generationBatchSize: Math.min(Math.max(Number(process.env.AI_GENERATION_BATCH_SIZE || 4), 1), 20),
         generationTimeoutMs: Number(process.env.AI_GENERATION_TIMEOUT_MS || 10 * 60 * 1000),
         maxConcurrentJobsPerUser: Number(process.env.AI_MAX_CONCURRENT_JOBS || 2),
     };

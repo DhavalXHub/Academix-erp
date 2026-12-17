@@ -60,6 +60,7 @@ const aiQuizDraftSchema = new mongoose.Schema({
         rejected: { type: Number, default: null },
         duplicates: { type: Number, default: null },
         droppedNonMcq: { type: Number, default: 0 },
+        rounds: { type: Number, default: 1 }, // 1 = first call only; >1 = top-up rounds used
         notes: [{ type: String }],
         startedAt: { type: Date, default: null },
         finishedAt: { type: Date, default: null },

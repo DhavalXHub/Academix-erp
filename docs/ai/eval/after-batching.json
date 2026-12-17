@@ -1,0 +1,659 @@
+{
+  "summary": {
+    "label": "after-batching",
+    "provider": "groq",
+    "date": "2026-12-17T06:35:58.393Z",
+    "runs": 8,
+    "requested": 35,
+    "delivered": 34,
+    "deliveryRate": "97%",
+    "fullRuns": "4/8",
+    "failedRuns": 3,
+    "avgSeconds": 163.5,
+    "maxSeconds": 241.7,
+    "duplicates": 0,
+    "keySupportedRate": "94%",
+    "withPageRate": "100%",
+    "invalidForApproval": 0
+  },
+  "runs": [
+    {
+      "pdf": "CCM_Unit1.pdf",
+      "requested": 5,
+      "delivered": 5,
+      "status": "ready",
+      "error": null,
+      "seconds": 58.4,
+      "rounds": 2,
+      "duplicates": 0,
+      "distinctSections": 1,
+      "keySupported": 4,
+      "keyJudged": 5,
+      "withPage": 5,
+      "invalidForApproval": 0,
+      "notes": [
+        "Generated in 2 batches of up to 4 questions.",
+        "Requested: 4 questions (Medium difficulty)",
+        "Delivered: 3 validated questions",
+        "Document grounding: Anchored in 12486 characters of extracted text.",
+        "Answer Verification: 2 source only; 1 unverified. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 1. INTRODUCTION TO CYBERCRIME, General Overview, 10 Years."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the primary definition of cybersquatting?",
+          "options": [
+            "Registering, selling, or using a domain name with the intent of profiting from the goodwill of someone else’s trademark",
+            "Forcefully taking control of a website by cracking the password and changing it",
+            "Sending a large number of emails to a victim to crash their email account",
+            "Using information and communications technology to harass another individual or organization"
+          ],
+          "correct": 0,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "Cybersquatting means registering, selling or using a domain name with the intent of profiting from the goodwill of someone else’s trademark.",
+          "keySupported": true
+        },
+        {
+          "text": "Which of the following is NOT listed in the text as a typical action a computer virus can take?",
+          "options": [
+            "Scramble data on a hard disk",
+            "Delete files inside the system",
+            "Encrypt the user's entire hard drive for ransom",
+            "Display a message to prompt an action which may set off the virus"
+          ],
+          "correct": 2,
+          "page": 16,
+          "section": "General Overview",
+          "evidence": "Viruses can take some typical actions: • Display a message to prompt an action which may set of the virus • Delete files inside the system into which viruses enter • Scramble data on a hard disk • Cause erratic screen behavior • Halt the system (PC) • Just replicate themselves to propagate further harm",
+          "keySupported": false
+        },
+        {
+          "text": "How does the text distinguish between 'Online Stalkers' and 'Offline Stalkers' in the context of cyberstalking?",
+          "options": [
+            "Online stalkers use traditional methods like following victims, while offline stalkers use the internet to start interactions",
+            "Online stalkers aim to start the interaction with the victim directly with the help of the internet, while offline stalkers may begin the attack using traditional methods such as following the victim",
+            "Online stalkers only target businesses, while offline stalkers only target individuals",
+            "Online stalkers are always professional hackers, while offline stalkers are usually acquaintances"
+          ],
+          "correct": 1,
+          "page": 13,
+          "section": "General Overview",
+          "evidence": "Online Stalkers: aim to start the interaction with the victim directly with the help of the internet. Offline Stalkers: the stalker may begin the attack using traditional methods such as following the victim, watching the daily routine of the victim.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the text, how does a Denial-of-Service (DoS) attack differ from other cybercrimes in terms of its primary goal?",
+          "options": [
+            "Its goal is to gain unauthorized access to sensitive data for financial gain.",
+            "Its goal is to prevent intended users from using a service, rather than gaining unauthorized access to systems or data.",
+            "Its goal is to modify legitimate programs to include a copy of itself.",
+            "Its goal is to steal intellectual property such as copyrights and trade secrets."
+          ],
+          "correct": 1,
+          "page": 16,
+          "section": "General Overview",
+          "evidence": "The goal of DoS is not to gain unauthorized access to systems or data, but to prevent intended users (i.e., legitimate users) of a service from using it.",
+          "keySupported": true
+        },
+        {
+          "text": "Based on the provided text, what is the specific mechanism used in a 'Salami Attack' to commit financial crimes?",
+          "options": [
+            "Flooding a network with traffic to prevent legitimate access.",
+            "Making alterations so insignificant that they go unnoticed in a single case, such as deducting small amounts from many accounts.",
+            "Inserting malicious code that activates only on a specific date.",
+            "Using SMS messages to trick users into clicking malicious links."
+          ],
+          "correct": 1,
+          "page": 17,
+          "section": "General Overview",
+          "evidence": "The idea here is to make the alteration so insignificant that in a single case it would go completely unnoticed; For example a bank employee inserts a program, into the bank’s servers, that deducts a small amount of money (say Rs. 2/- or a few cents in a month) from the account of every customer.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit1.pdf",
+      "requested": 10,
+      "delivered": 10,
+      "status": "ready",
+      "error": null,
+      "seconds": 241.7,
+      "rounds": 5,
+      "duplicates": 0,
+      "distinctSections": 1,
+      "keySupported": 10,
+      "keyJudged": 10,
+      "withPage": 10,
+      "invalidForApproval": 0,
+      "notes": [
+        "Generated in 5 batches of up to 4 questions.",
+        "Requested: 4 questions (Medium difficulty)",
+        "Delivered: 1 validated questions",
+        "Document grounding: Anchored in 12486 characters of extracted text.",
+        "Answer Verification: 1 unverified. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 1. INTRODUCTION TO CYBERCRIME, General Overview, 10 Years."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the definition of 'Cybersquatting'?",
+          "options": [
+            "The act of forcefully taking control of a website by cracking passwords",
+            "Registering, selling, or using a business name with the intention of profuring from the goodwill of someone else's trademark",
+            "Sending a large number of E-Mails to a victim to cause their account to collapse",
+            "The passive monitoring of network activity to steal usernames and passwords"
+          ],
+          "correct": 1,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "Cybersquatting means registering, business name with the intension of profuring from the goodwill of someone else's trademark.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, how does a 'Salami Attack' or 'Salami technique' typically operate to commit financial crimes?",
+          "options": [
+            "By flooding the victim's network with traffic to prevent legitimate access",
+            "By making insignificant alterations, such as deducting small amounts from multiple accounts, that go unnoticed individually",
+            "By inserting malicious code that activates only on a specific date to destroy data",
+            "By spoofing email addresses to send vulgar messages to acquaintances"
+          ],
+          "correct": 1,
+          "page": 17,
+          "section": "General Overview",
+          "evidence": "The idea here is to make the alteration so insignificant that in a single case it would go completely unnoticed; For example a bank employee inserts a program, into the bank’s servers, that deducts a small amount of money (say Rs. 2/- or a few cents in a month) from the account of every customer.",
+          "keySupported": true
+        },
+        {
+          "text": "What is the primary goal of a Denial-of-Service (DoS) attack as described in the excerpt?",
+          "options": [
+            "To gain unauthorized access to sensitive data stored on the system",
+            "To prevent intended users from using a service by making the resource unavailable",
+            "To steal intellectual property such as copyrights and trade secrets",
+            "To harvest phone numbers from the victim's contacts via SMS"
+          ],
+          "correct": 1,
+          "page": 16,
+          "section": "General Overview",
+          "evidence": "The goal of DoS is not to gain unauthorized access to systems or data, but to prevent intended users (i.e., legitimate users) of a service from using it.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, what is the specific definition of 'Cyberterrorism'?",
+          "options": [
+            "The use of the Internet to conduct violent acts that result in, or threaten, loss of life or significant bodily harm, in order to achieve political or ideological gains through threat or intimidation.",
+            "Any illegal act for which knowledge of computer technology is essential for a successful prosecution.",
+            "A crime committed using a computer and the Internet to steal a person’s identity or sell contraband.",
+            "The process of collecting personal information through e-mails or websites claiming to be legitimate."
+          ],
+          "correct": 0,
+          "page": 18,
+          "section": "General Overview",
+          "evidence": "Cyberterrorism is the use of the Internet to conduct violent acts that result in, or threaten, loss of life or significant bodily harm, in order to achieve political or ideological gains through threat or intimidation.",
+          "keySupported": true
+        },
+        {
+          "text": "Based on the excerpt, how does a 'Trojan Horse' differ from a standard computer virus in terms of its presentation to the user?",
+          "options": [
+            "A Trojan Horse appears to perform a desirable function but facilitates unauthorized access, whereas a virus 'infects' legitimate programs by modifying them.",
+            "A Trojan Horse is a piece of code activated only when certain conditions are met, while a virus is always active.",
+            "A Trojan Horse is used for financial crimes by deducting small amounts, while a virus is used for identity theft.",
+            "A Trojan Horse is a type of phishing attack via SMS, while a virus is an email-based attack."
+          ],
+          "correct": 0,
+          "page": 17,
+          "section": "General Overview",
+          "evidence": "A Trojan Horse, Trojan for short, is a term used to describe malware that appears, to the user, to perform a desirable function but, in fact, facilitates unauthorized access to the user’s computer system.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, how do cybercrimes differ from most terrestrial crimes in terms of jurisdiction?",
+          "options": [
+            "They can only be committed within the physical borders of the victim's country.",
+            "They require the perpetrator to be physically present in the jurisdiction where the crime occurs.",
+            "They can be committed in a jurisdiction without being physically present in it.",
+            "They are always clearly illegal under all international laws."
+          ],
+          "correct": 2,
+          "page": 4,
+          "section": "General Overview",
+          "evidence": "they can be committed in a jurisdiction without being physically present in it",
+          "keySupported": true
+        },
+        {
+          "text": "What is the definition of 'Smishing' as described in the excerpt?",
+          "options": [
+            "A type of phishing attack conducted using SMS (Short Message Services) on cell phones.",
+            "A method of stealing credit card details via automated phone call centers.",
+            "The use of spyware to capture information from desktop computers.",
+            "A logic bomb that activates on a specific date to disrupt networks."
+          ],
+          "correct": 0,
+          "page": 12,
+          "section": "General Overview",
+          "evidence": "Smishing (SMS phishing) is a type of phishing attack conducted using SMS (Short Message Services) on cell phones.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the text, what is the primary purpose of a Logic Bomb?",
+          "options": [
+            "To infect legitimate programs by modifying them to include a copy of itself.",
+            "To appear to perform a desirable function while facilitating unauthorized access.",
+            "To be activated upon the host network only when certain conditions are met.",
+            "To flood a network with traffic to prevent legitimate network traffic."
+          ],
+          "correct": 2,
+          "page": 17,
+          "section": "General Overview",
+          "evidence": "A Logic Bomb is a piece of often-malicious code that is intentionally inserted into software. It is activated upon the host network only when certain conditions are met.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, how is 'Cybersecurity' defined in the context of the Indian Information Technology Act (ITA) 2008?",
+          "options": [
+            "It refers exclusively to the physical security of server rooms and hardware devices.",
+            "It means protecting information, equipment, devices, computers, and communication devices from unauthorized access, use, disclosure, disruption, modification, or destruction.",
+            "It is the practice of encrypting all data to prevent any form of internet access by unauthorized users.",
+            "It involves the legal prosecution of cybercriminals under the Criminal Justice Resource Manual of 1979."
+          ],
+          "correct": 1,
+          "page": 6,
+          "section": "General Overview",
+          "evidence": "\"Cybersecurity” means protecting information, equipment, devices, computer, computer resource, communication device and information stored therein from unauthorized access, use, disclosure, disruption, modification or destruction.",
+          "keySupported": true
+        },
+        {
+          "text": "Based on the excerpt, what distinguishes 'computer-related crime' from 'cybercrime' in a wider sense?",
+          "options": [
+            "Computer-related crime is any illegal behavior committed by means of, or in relation to, a computer system or network, whereas cybercrime specifically targets the security of computer systems and data processed by them.",
+            "Cybercrime is only committed by hobby hackers, while computer-related crime is committed by IT professionals.",
+            "Computer-related crime is not punishable, while cybercrime is always punishable under international law.",
+            "Cybercrime requires physical presence in the jurisdiction, while computer-related crime does not."
+          ],
+          "correct": 0,
+          "page": 3,
+          "section": "General Overview",
+          "evidence": "Note that in a wider sense, “computer-related crime” can be any illegal behavior committed by means of, or in relation to, a computer system or network; however, this is not cybercrime.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit2.pdf",
+      "requested": 5,
+      "delivered": 5,
+      "status": "ready",
+      "error": null,
+      "seconds": 147.1,
+      "rounds": 3,
+      "duplicates": 0,
+      "distinctSections": 1,
+      "keySupported": 4,
+      "keyJudged": 5,
+      "withPage": 5,
+      "invalidForApproval": 0,
+      "notes": [
+        "Generated in 3 batches of up to 4 questions.",
+        "Requested: 4 questions (Medium difficulty)",
+        "Delivered: 2 validated questions",
+        "Document grounding: Anchored in 9788 characters of extracted text.",
+        "Answer Verification: 2 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 3. CYBERCRIME: MOBILE & WIRELESS DEVICES, 1. Traditional Techniques, General Overview, 2. Modern Techniques."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the primary mechanism by which the Brador Trojan affects the Windows CE operating system?",
+          "options": [
+            "It replicates over Bluetooth connections using Cabir’s source code.",
+            "It creates a svchost.exe file in the Windows start-up folder to allow full control of the device.",
+            "It hijacks the subscriber’s IP address to initiate unauthorized downloads.",
+            "It exploits vulnerabilities in the GTP (General Packet Radio Service Tunneling Protocol)."
+          ],
+          "correct": 1,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "Brador Trojan: It affects the Windows CE OS by creating a svchost.exe file in the Windows start-up folder which allows full control of the device.",
+          "keySupported": true
+        },
+        {
+          "text": "In the context of the Closed-Loop Environment for Wireless (CLEW) system, how is the transaction request transmitted from the bank to the cardholder?",
+          "options": [
+            "Via Short Message Service (SMS)",
+            "Directly to the authorized cardholder, not via SMS",
+            "Through a public website hosted by the merchant",
+            "Via an automated voice call requiring a PIN entry"
+          ],
+          "correct": 1,
+          "page": 7,
+          "section": "General Overview",
+          "evidence": "The bank transmits the request to the authorized cardholder [not short message service (SMS)];",
+          "keySupported": false
+        },
+        {
+          "text": "According to the provided text, what is the primary security risk associated with lost or stolen mobile hand-held devices in a corporate environment?",
+          "options": [
+            "The financial cost of replacing the physical hardware device",
+            "The loss of content that can lead to sabotage, exploitation, or damage to professional integrity",
+            "The automatic deletion of corporate data upon device loss",
+            "The inability to connect to the corporate network due to IP address changes"
+          ],
+          "correct": 1,
+          "page": 21,
+          "section": "General Overview",
+          "evidence": "it is often not the value of the hand-held device that is important but rather the content that, if lost or stolen, can put a company at a serious risk of sabotage, exploitation or damage to its professional integrity",
+          "keySupported": true
+        },
+        {
+          "text": "Which two algorithms are identified in the text as typically used to implement strong encryption of database files on mobile devices?",
+          "options": [
+            "RSA and DES",
+            "Rijndael (AES) and Multi-Dimensional Space Rotation (MDSR)",
+            "Blowfish and Twofish",
+            "SHA-256 and MD5"
+          ],
+          "correct": 1,
+          "page": 22,
+          "section": "General Overview",
+          "evidence": "Two algorithms that are typically used to implement strong encryption of database files: • Rijndael (pronounced Rain-dahl or Rhine-doll), a block encryption algorithm, chosen as the new Advanced Encryption Standard (AES) for block ciphers by the National Institute of Standards and Technology (NIST). • The other algorithm used to implement strong encryption of database files is the Multi-Dimensional Space Rotation (MDSR) algorithm developed by Casio.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, what is the recommended method to protect against port scanning attacks on mobile devices such as pocket PCs or Smartphones?",
+          "options": [
+            "Disabling the Bluetooth adapter permanently",
+            "Using software that traps unauthorized incoming data packets and prevents the device from revealing its existence and ID",
+            "Encrypting all data files using the Rijndael algorithm",
+            "Reporting the incident to the nearest cyberpolice cell"
+          ],
+          "correct": 1,
+          "page": 13,
+          "section": "General Overview",
+          "evidence": "Protecting against port scanning requires software that can trap unauthorized incoming data packets and prevent a mobile device from revealing its existence and ID.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit2.pdf",
+      "requested": 10,
+      "delivered": 9,
+      "status": "ready",
+      "error": null,
+      "seconds": 225.5,
+      "rounds": 5,
+      "duplicates": 0,
+      "distinctSections": 1,
+      "keySupported": 9,
+      "keyJudged": 9,
+      "withPage": 9,
+      "invalidForApproval": 0,
+      "notes": [
+        "Generated in 5 batches of up to 4 questions.",
+        "Requested: 4 questions (Medium difficulty)",
+        "Delivered: 2 validated questions",
+        "Document grounding: Anchored in 9788 characters of extracted text.",
+        "Answer Verification: 2 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 3. CYBERCRIME: MOBILE & WIRELESS DEVICES, 1. Traditional Techniques, General Overview, 2. Modern Techniques.",
+        "Generated 9 of 10 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the primary mechanism by which the Brador Trojan compromises a device running Windows CE?",
+          "options": [
+            "It replicates over Bluetooth connections using Cabir’s source code.",
+            "It creates a svchost.exe file in the Windows start-up folder to allow full control of the device.",
+            "It hijacks the subscriber’s IP address to initiate unauthorized downloads.",
+            "It exploits vulnerabilities in the GPRS Tunneling Protocol (GTP)."
+          ],
+          "correct": 1,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "d. Brador Trojan: It affects the Windows CE OS by creating a svchost.exe file in the Windows start-up folder which allows full control of the device.",
+          "keySupported": true
+        },
+        {
+          "text": "In the context of the Closed-Loop Environment for Wireless (CLEW) system described, how is the transaction request transmitted to the authorized cardholder?",
+          "options": [
+            "Via Short Message Service (SMS)",
+            "Directly from the merchant to the cardholder's mobile device",
+            "The bank transmits the request to the authorized cardholder",
+            "Through an automated voice prompt requiring a PIN entry"
+          ],
+          "correct": 2,
+          "page": 7,
+          "section": "General Overview",
+          "evidence": "2. The bank transmits the request to the authorized cardholder [not short message service (SMS)];",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, what is the primary distinction between Bluesnarfing and Bluebugging in terms of the attacker's capabilities?",
+          "options": [
+            "Bluesnarfing involves sending unsolicited messages, while Bluebugging involves unauthorized access to data.",
+            "Bluesnarfing allows unauthorized access to data such as calendars and contacts, while Bluebugging allows remote access to use the phone's features without user attention.",
+            "Bluesnarfing is a harmless prank, while Bluebugging is a criminal offense involving financial theft.",
+            "Bluesnarfing targets car stereos, while Bluebugging targets PDAs exclusively."
+          ],
+          "correct": 1,
+          "page": 20,
+          "section": "General Overview",
+          "evidence": "Bluesnarfing: It is the unauthorized access from a wireless device through a Bluetooth connection between cell phones, PDAs and computers. This enables the attacker to access a calendar, contact list, SMS and E-Mails as well as enable attackers to copy pictures and private videos. Bluebugging: It allows attackers to remotely access a user’s phone and use its features without user’s attention.",
+          "keySupported": true
+        },
+        {
+          "text": "Which two encryption algorithms are identified in the text as typically used to implement strong encryption of database files on mobile devices?",
+          "options": [
+            "RSA and DES",
+            "Rijndael (AES) and Multi-Dimensional Space Rotation (MDSR)",
+            "Blowfish and Twofish",
+            "SHA-256 and MD5"
+          ],
+          "correct": 1,
+          "page": 22,
+          "section": "General Overview",
+          "evidence": "Two algorithms that are typically used to implement strong encryption of database files: • Rijndael (pronounced Rain-dahl or Rhine-doll), a block encryption algorithm, chosen as the new Advanced Encryption Standard (AES) for block ciphers by the National Institute of Standards and Technology (NIST). • The other algorithm used to implement strong encryption of database files is the Multi-Dimensional Space Rotation (MDSR) algorithm developed by Casio.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the text, what is the primary security risk associated with lost or stolen mobile hand-held devices in a corporate environment?",
+          "options": [
+            "The financial cost of replacing the physical hardware device",
+            "The potential exposure of sensitive content that can lead to sabotage or damage to professional integrity",
+            "The automatic deletion of all corporate data upon device loss",
+            "The inability to connect to the corporate network due to IP address changes"
+          ],
+          "correct": 1,
+          "page": 21,
+          "section": "General Overview",
+          "evidence": "owing to a general lack of security in mobile devices, it is often not the value of the hand-held device that is important but rather the content that, if lost or stolen, can put a company at a serious risk of sabotage, exploitation or damage to its professional integrity",
+          "keySupported": true
+        },
+        {
+          "text": "What is the definition of 'Smishing' as described in the provided text?",
+          "options": [
+            "A technique using voice calls to trick victims into revealing personal information",
+            "A criminal offense using SMS text messages to deliver a lure message to get the victim to reveal personal information",
+            "A method of hacking Bluetooth connections to steal address book information",
+            "A type of malware that encrypts database files on mobile devices"
+          ],
+          "correct": 1,
+          "page": 18,
+          "section": "General Overview",
+          "evidence": "Smishing uses cell phone text messages to deliver a lure message to get the victim to reveal his/her PI.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the text, what is the primary technical reason why LDAP is considered a 'lightweight' version of the Directory Access Protocol (DAP)?",
+          "options": [
+            "It operates exclusively on the public Internet rather than an Intranet",
+            "It does not include security features in its initial version",
+            "It requires a larger amount of code to function",
+            "It is designed specifically for Remote Access Servers (RAS)"
+          ],
+          "correct": 1,
+          "page": 12,
+          "section": "General Overview",
+          "evidence": "LDAP is a light weight (smaller amount of code) version of Directory Access Protocol (DAP) because it does not include security features in its initial version.",
+          "keySupported": true
+        },
+        {
+          "text": "In the context of mobile device security challenges, what are the two specific types of challenges presented as the number of mobile device users increases?",
+          "options": [
+            "Hardware failures and software obsolescence",
+            "Microchallenges at the device level and macrochallenges at the organizational level",
+            "Physical theft and data encryption failures",
+            "Network latency and bandwidth limitations"
+          ],
+          "correct": 1,
+          "page": 8,
+          "section": "General Overview",
+          "evidence": "As the number of mobile device users increases, two challenges are presented: 1. at the device level called “microchallenges” and 2. at the organizational level called “macrochallenges”",
+          "keySupported": true
+        },
+        {
+          "text": "Based on the provided text, how does 'Bluesnarfing' differ from 'Bluesnarfing' in terms of the attacker's interaction with the device?",
+          "options": [
+            "Bluesnarfing involves unauthorized access to copy data like calendars and contacts, while the other term is not defined in the text",
+            "Bluesnarfing is a harmless act of hijack, while the other term involves copying private data",
+            "Bluesnarfing is a harmless act of hijack, while the other term involves unauthorized access to copy data",
+            "Bluesnarfing involves copying data, while the other term involves remotely accessing the phone without user's awareness"
+          ],
+          "correct": 3,
+          "page": 0,
+          "section": null,
+          "evidence": "Bluesnarfing: It is the unauthorized access from a wireless device through a Bluetooth connection between cell phones, PDAs and computers. This enables the attacker to access a calendar, contact list, SMS and E-Mail as well as enables attackers to copy pictures and private data. ... The other term: It is a piece of software that allows attackers to remotely access a user's phone and use its features without user's awareness.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit3.pdf",
+      "requested": 5,
+      "delivered": 5,
+      "status": "ready",
+      "error": null,
+      "seconds": 145,
+      "rounds": 3,
+      "duplicates": 0,
+      "distinctSections": 2,
+      "keySupported": 5,
+      "keyJudged": 5,
+      "withPage": 5,
+      "invalidForApproval": 0,
+      "notes": [
+        "Generated in 3 batches of up to 4 questions.",
+        "Requested: 4 questions (Medium difficulty)",
+        "Delivered: 2 validated questions",
+        "Document grounding: Anchored in 8370 characters of extracted text.",
+        "Answer Verification: 2 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: UNIT -IV: Tools and Methods Used in Cybercrime, 1. Passwords used for business E-Mail accounts, personal E-Mail accounts and, Wireless Networks, 1. Non-classified information."
+      ],
+      "questions": [
+        {
+          "text": "According to the text, what is the primary function of a hardware keylogger when installed on an ATM machine?",
+          "options": [
+            "To encrypt the data stored in the ATM's memory",
+            "To capture ATM Cards’ PINs by registering each keypress",
+            "To prevent unauthorized access to the ATM's physical hardware",
+            "To transmit transaction data to a remote server for auditing"
+          ],
+          "correct": 1,
+          "page": 8,
+          "section": "Keyloggers and Spywares",
+          "evidence": "Cybercriminals install such devices on ATM machines to capture ATM Cards’ PINs.",
+          "keySupported": true
+        },
+        {
+          "text": "Which of the following best describes the mechanism of a Smurf attack as defined in the provided text?",
+          "options": [
+            "It involves sending fragmented or invalid packets to crash the target OS",
+            "It floods a target system via spoofed broadcast ping messages",
+            "It uses botnets to send unsolicited bulk emails to numerous recipients",
+            "It exploits bugs in TCP/IP fragmentation reassembly code to hang the system"
+          ],
+          "correct": 1,
+          "page": 20,
+          "section": "General Overview",
+          "evidence": "Smurf attack: This is a type of DoS attack that floods a target system via spoofed broadcast ping messages.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, what is the primary function of a Trojan Horse in the context of malware classification?",
+          "options": [
+            "To replicate itself and spread from one computer system to another",
+            "To appear to perform a desirable function while facilitating unauthorized access to the user’s computer system",
+            "To obscure the fact that a system has been compromised by hiding its presence",
+            "To bypass normal authentication by securing remote access while remaining undetected"
+          ],
+          "correct": 1,
+          "page": 10,
+          "section": "General Overview",
+          "evidence": "A Trojan Horse,[14] Trojan for short, is a term used to describe malware that appears,to the user, to perform a desirable function but, in fact, facilitates unauthorized access to the user’s computer system",
+          "keySupported": true
+        },
+        {
+          "text": "Which tool is described in the text as being used to detect and display SSIDs that are not being broadcast?",
+          "options": [
+            "NetStumbler",
+            "Airsnort",
+            "Kismet",
+            "CowPatty"
+          ],
+          "correct": 2,
+          "page": 29,
+          "section": "General Overview",
+          "evidence": "Kismet: This tool detects and displays SSIDs that are not being broadcast which 0is very critical in finding wireless networks.",
+          "keySupported": true
+        },
+        {
+          "text": "According to the provided text, what is the specific function of the tool CowPatty in the context of wireless network security?",
+          "options": [
+            "It is used to sniff and crack WEP keys.",
+            "It is a brute force tool for cracking WPA-PSK.",
+            "It scans wireless and Ethernet data with robust filtering capabilities.",
+            "It detects and displays SSIDs that are not being broadcast."
+          ],
+          "correct": 1,
+          "page": 30,
+          "section": "General Overview",
+          "evidence": "CowPatty: This tool is used as a brute force tool for cracking WPA-PSK and is considered to be the “New WEP” for home wireless security.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit3.pdf",
+      "requested": 10,
+      "delivered": 0,
+      "error": null,
+      "seconds": 82.6,
+      "rounds": 1,
+      "duplicates": null,
+      "distinctSections": 0,
+      "keySupported": 0,
+      "keyJudged": 0,
+      "withPage": 0,
+      "invalidForApproval": 0,
+      "notes": [],
+      "questions": [],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit4.pdf",
+      "requested": 5,
+      "status": "error",
+      "error": "Access token has expired.",
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit4.pdf",
+      "requested": 10,
+      "status": "error",
+      "error": "Access token has expired.",
+      "rep": 1
+    }
+  ]
+}

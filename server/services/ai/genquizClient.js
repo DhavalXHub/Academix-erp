@@ -131,8 +131,24 @@ const generateQuiz = (payload, timeoutMs, signal) => call('/api/quizzes/generate
     method: 'POST', json: payload, timeoutMs, retries: 1, signal, retry5xxWithinMs: 60000,
 });
 
+/**
+ * Ask GenQuiz to top up a partially delivered quiz. GenQuiz keeps the existing questions,
+ * excludes them from the prompt (no duplicates) and targets under-covered sections.
+ * Returns the full quiz (existing + new questions).
+ */
+const continueQuiz = (quizId, timeoutMs, signal, additionalCount) => {
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(String(quizId || ''))) {
+        throw new ApiError(502, 'AI service returned an invalid quiz id.', 'AI_UPSTREAM_ERROR');
+    }
+    return call(`/api/quizzes/${quizId}/continue`, {
+        method: 'POST',
+        json: additionalCount ? { additional_count: additionalCount } : {},
+        timeoutMs, retries: 1, signal, retry5xxWithinMs: 60000,
+    });
+};
+
 const tutorAsk = (payload) => call('/api/integration/tutor/ask', {
     method: 'POST', json: payload, timeoutMs: 120000,
 });
 
-module.exports = { health, providers, uploadPdf, generateQuiz, tutorAsk, _call: call };
+module.exports = { health, providers, uploadPdf, generateQuiz, continueQuiz, tutorAsk, _call: call };

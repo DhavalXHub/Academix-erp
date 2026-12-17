@@ -100,6 +100,30 @@ $env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWor
 - **Stop button:** `POST /api/v1/ai/drafts/:id/cancel` (owner only). The draft becomes "Stopped by you before it finished."; a late result never overwrites it. Elapsed time is computed from the server start time (it used to restart at 0 on every page load), and the time limit is shown. The form warns that more than 5 local questions can take 10+ minutes on CPU.
 - **Limitation:** GenQuiz has no cancel endpoint, so a stopped *local* generation keeps using CPU in GenQuiz until that run ends; its output is simply ignored.
 
+## One-day plan — Block A: reliable generation (2026-12-17)
+
+**Root cause of "fewer questions than asked":** GenQuiz caps Groq replies at ~2900 tokens for Qwen (`llm_service.py:269`) and shrinks that 30% on each output-tokens-per-minute error (line 332). At ~250–300 tokens per MCQ with explanation and evidence, a 10-question reply is cut off: the model writes ~4, and the last (truncated, blank answer) is dropped by GenQuiz's validator. Validation itself was not the problem: at most one drop per run.
+
+**Fix (Academix only; GenQuiz code untouched — its files carry uncommitted owner changes):** ask in batches of `AI_GENERATION_BATCH_SIZE` (default 4), then top up with GenQuiz's own `POST /api/quizzes/{id}/continue` (`additional_count`), which keeps existing questions, excludes them from the prompt and targets uncovered sections. Stops at the target, after two empty rounds, or at the time limit; a failed top-up keeps what was already generated. Live "X of N ready · batch K" on the AI Studio page.
+
+**Provider default:** the slow CPU-only local model is labelled "slow on this server (no GPU)" and never the default unless `AI_LOCAL_ACCELERATED=true`. The per-generation cloud consent checkbox is unchanged (privacy rule).
+
+**Measured** (`tests/eval/generationEval.js`, CCM Unit 1–4 PDFs, Groq `qwen/qwen3.8-27b`, medium difficulty):
+
+| | Baseline | With batching |
+|---|---|---|
+| Delivered / requested | 23 / 60 (38%) | 34 / 35 (97%)* |
+| Runs with the full count | 0 / 8 | 4 / 5* |
+| Evidence supports key (heuristic, not correctness) | 87% | 94% |
+| Time, 10 questions | ~50 s | ~4 min (free-tier rate-limit waits between batches) |
+
+\* 3 of the 8 batching runs did not run (eval login expired, fixed); re-runs then hit Groq's daily free-tier quota. Files: `docs/ai/eval/baseline.json`, `docs/ai/eval/after-batching.json`, questions for hand-checking in `docs/ai/eval/after-batching_questions.md`.
+
+**Not yet verified:** the 31-check Groq e2e suite after batching (blocked by the Groq daily quota; demo provider is not a valid substitute because it returns random True/False items). Re-run when the quota resets:
+`$env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWorkflow.e2e.js`
+
+**Known limits:** speed and availability depend on the Groq free tier (per-minute output limit slows batches; the daily cap stops generation entirely until reset). A paid Groq key, or a GPU for the local model, removes this. No answer keys are invented: questions GenQuiz drops for a missing answer stay dropped.
+
 ## Remaining / next
 
 1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).

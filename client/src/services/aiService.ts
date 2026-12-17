@@ -4,7 +4,14 @@
  */
 import api, { client } from './api';
 
-export interface AiProvider { id: string; available: boolean; cloud: boolean; model: string | null }
+export interface AiProvider {
+    id: string;
+    available: boolean;
+    cloud: boolean;
+    model: string | null;
+    /** Local model without GPU: works but slowly; never the default. */
+    slow?: boolean;
+}
 
 export interface AiStatus {
     configured: boolean;
@@ -57,6 +64,7 @@ export interface AiDraft {
         startedAt?: string | null; finishedAt?: string | null;
         model: string | null; provider: string | null; durationSeconds: number | null;
         requested: number | null; delivered: number | null; duplicates: number | null; notes: string[];
+        rounds?: number;
     };
     quiz?: { _id: string; title: string; isActive: boolean } | null;
     createdAt: string;

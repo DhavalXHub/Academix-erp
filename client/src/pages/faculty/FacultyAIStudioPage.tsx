@@ -62,7 +62,13 @@ const FacultyAIStudioPage: React.FC = () => {
         getAiStatus(token)
             .then((s) => {
                 setStatus(s);
-                const firstAvailable = s.providers.find((p) => p.available && !p.cloud) || s.providers.find((p) => p.available);
+                // Prefer a fast on-premise model, then a cloud model (still needs explicit consent per
+                // generation), and only then a slow CPU-only local model. Demo is never the default.
+                const usable = s.providers.filter((p) => p.available && p.id !== 'demo');
+                const firstAvailable = usable.find((p) => !p.cloud && !p.slow)
+                    || usable.find((p) => p.cloud)
+                    || usable[0]
+                    || s.providers.find((p) => p.available);
                 setProvider((prev) => prev || firstAvailable?.id || '');
             })
             .catch((e) => setStatusError(e.message || 'Could not reach the AI service.'));
@@ -259,7 +265,7 @@ const FacultyAIStudioPage: React.FC = () => {
                                 <select id="ai-provider" style={s.select} value={provider} onChange={(e) => { setProvider(e.target.value); setConsent(false); }}>
                                     {status.providers.map((p) => (
                                         <option key={p.id} value={p.id} disabled={!p.available}>
-                                            {PROVIDER_LABEL[p.id] || p.id}{!p.available ? ' — unavailable' : ''}
+                                            {PROVIDER_LABEL[p.id] || p.id}{!p.available ? ' — unavailable' : p.slow ? ' — slow on this server (no GPU)' : ''}
                                         </option>
                                     ))}
                                 </select>
@@ -522,10 +528,16 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
                         <div style={s.spinner} aria-hidden />
                         <div style={{ flex: 1, minWidth: 0 }}>
                             <strong>Generating {draft.params.questionCount} questions…</strong>
+                            {!!draft.generation?.delivered && (
+                                <span style={{ marginLeft: 8, fontSize: 13 }}>
+                                    {draft.generation.delivered} of {draft.params.questionCount} ready
+                                    {draft.generation.rounds && draft.generation.rounds > 1 ? ` · batch ${draft.generation.rounds}` : ''}
+                                </span>
+                            )}
                             <p style={{ margin: '4px 0 0', fontSize: 13 }}>
                                 <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatElapsed(elapsed)}</span> elapsed
                                 {timeoutMin ? ` · stops automatically after ${timeoutMin} min` : ''}.
-                                {' '}Cloud providers usually take 5–60 s; the local model can take several minutes on CPU. You can leave this page and come back.
+                                {' '}Questions are generated in small batches so none get cut off; 10 questions can take a few minutes on the free cloud tier. You can leave this page and come back.
                             </p>
                             {draft.params.provider === 'local' && elapsed >= 120 && (
                                 <p style={{ margin: '6px 0 0', fontSize: 13 }}>

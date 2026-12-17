@@ -1,0 +1,551 @@
+{
+  "summary": {
+    "label": "baseline",
+    "provider": "groq",
+    "date": "2026-12-17T06:20:15.468Z",
+    "runs": 8,
+    "requested": 60,
+    "delivered": 23,
+    "deliveryRate": "38%",
+    "fullRuns": "0/8",
+    "failedRuns": 0,
+    "avgSeconds": 39.3,
+    "maxSeconds": 56.4,
+    "duplicates": 0,
+    "keySupportedRate": "87%",
+    "withPageRate": "100%",
+    "invalidForApproval": 0
+  },
+  "runs": [
+    {
+      "pdf": "CCM_Unit1.pdf",
+      "requested": 5,
+      "delivered": 4,
+      "status": "ready",
+      "error": null,
+      "seconds": 6.1,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 0,
+      "keySupported": 3,
+      "keyJudged": 4,
+      "withPage": 4,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 5 questions (Medium difficulty)",
+        "Delivered: 4 validated questions",
+        "Document grounding: Anchored in 12486 characters of extracted text.",
+        "Answer Verification: 3 source only; 1 unverified. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 1. INTRODUCTION TO CYBERCRIME, General Overview, 10 Years.",
+        "Generated 4 of 5 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what was the year of the first recorded cybercrime?",
+          "options": [
+            "1997",
+            "2008",
+            "1820",
+            "2000"
+          ],
+          "correct": 2,
+          "page": 0,
+          "section": null,
+          "evidence": "Interestingly, cybercrime is not a new phenomena; the first recorded cybercrime took place in the year 1820.",
+          "keySupported": true
+        },
+        {
+          "text": "What is the definition of cybersquatting as described in the document?",
+          "options": [
+            "Sending a large number of emails to crash a victim's account",
+            "Registering, selling, or using a domain name with the intent of profiting from the goodwill of someone else’s trademark",
+            "Stealing usernames and passwords by observing network traffic",
+            "Forcefully taking control of a website by cracking the password"
+          ],
+          "correct": 1,
+          "page": 0,
+          "section": null,
+          "evidence": "Cybersquatting means registering, selling or using a domestic name with the intet of profiing from the goodwill of someone else’s trademark.",
+          "keySupported": true
+        },
+        {
+          "text": "Which of the following is NOT listed as a typical action a computer virus can take?",
+          "options": [
+            "Delete files inside the system",
+            "Scramble data on a hard disk",
+            "Encrypt the entire operating system for ransom",
+            "Halt the system (PC)"
+          ],
+          "correct": 2,
+          "page": 0,
+          "section": null,
+          "evidence": "Viruses can take some typical actions: • Display a message to prompt an action which may set of the virus • Delete files inside the system into which viruses enter • Scramble data on a hard disk • Cause erratic screen behavior • Halt the system (PC) • Just replicate themselves to propagate further harm",
+          "keySupported": false
+        },
+        {
+          "text": "According to the text, what distinguishes 'Offline Stalkers' from 'Online Stalkers'?",
+          "options": [
+            "Offline stalkers only use email to harass victims",
+            "Offline stalkers may begin the attack using traditional methods such as following the victim",
+            "Offline stalkers are always employed by government agencies",
+            "Offline stalkers use advanced encryption to hide their identity"
+          ],
+          "correct": 1,
+          "page": 0,
+          "section": null,
+          "evidence": "Offline Stalkers: the stalker may begin the attack using traditional methods such as following the victim, watching the daily routine of the victim.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit1.pdf",
+      "requested": 10,
+      "delivered": 4,
+      "status": "ready",
+      "error": null,
+      "seconds": 16.1,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 2,
+      "keySupported": 3,
+      "keyJudged": 4,
+      "withPage": 4,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 10 questions (Medium difficulty)",
+        "Delivered: 4 validated questions",
+        "Document grounding: Anchored in 12486 characters of extracted text.",
+        "Answer Verification: 3 source only; 1 unverified. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 1. INTRODUCTION TO CYBERCRIME, General Overview, 10 Years.",
+        "Generated 4 of 10 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, in which year did the first recorded cybercrime take place?",
+          "options": [
+            "1997",
+            "2000",
+            "1820",
+            "2008"
+          ],
+          "correct": 2,
+          "page": 1,
+          "section": "1. INTRODUCTION TO CYBERCRIME",
+          "evidence": "Interestingly, cybercrime is not a new phenomena; the first recorded cybercrime took place in the year 1820.",
+          "keySupported": true
+        },
+        {
+          "text": "What is the definition of 'Cybersquatting' as described in the document?",
+          "options": [
+            "Sending a large number of emails to crash a victim's account",
+            "Registering, selling, or using a domain name with the intent of profiting from the goodwill of someone else’s trademark",
+            "Stealing usernames and passwords by passively recording network traffic",
+            "Forcefully taking control of a website by cracking the password"
+          ],
+          "correct": 1,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "Cybersquatting means registering, selling or using a domain name with the intent of profiting from the goodwill of someone else’s trademark.",
+          "keySupported": true
+        },
+        {
+          "text": "Which of the following is NOT listed as a typical action a computer virus can take?",
+          "options": [
+            "Scramble data on a hard drive",
+            "Delete files inside the system",
+            "Encrypt the hard drive for ransom",
+            "Display a message to set off the virus"
+          ],
+          "correct": 2,
+          "page": 16,
+          "section": "General Overview",
+          "evidence": "Viruses can take some typical actions: • Display a message to prompt an action which may set of the virus • Delete files inside the system into which viruses enter • Scramble data on a hard disk • Cause erratic screen behavior • Halt the system (PC) • Just replicate themselves to propagate further harm",
+          "keySupported": false
+        },
+        {
+          "text": "How does the document define 'E-Mail bombing'?",
+          "options": [
+            "Sending a single email with a malicious attachment",
+            "Sending a large number of emails to the victim to crash their email account or mail servers",
+            "Hacking into an email server to read private messages",
+            "Using email to spread a computer virus to multiple machines"
+          ],
+          "correct": 1,
+          "page": 16,
+          "section": "General Overview",
+          "evidence": "E-Mail bombing refers to sending a large number of E-Mails to the victim to crash victim’s E-Mail account (in the case of an individual) or to make victim’s mail servers crash (in the case of a company or an E-Mail service provider).",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit2.pdf",
+      "requested": 5,
+      "delivered": 2,
+      "status": "ready",
+      "error": null,
+      "seconds": 30.2,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 1,
+      "keySupported": 2,
+      "keyJudged": 2,
+      "withPage": 2,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 5 questions (Medium difficulty)",
+        "Delivered: 2 validated questions",
+        "Document grounding: Anchored in 9788 characters of extracted text.",
+        "Answer Verification: 2 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 3. CYBERCRIME: MOBILE & WIRELESS DEVICES, 1. Traditional Techniques, General Overview, 2. Modern Techniques.",
+        "Generated 2 of 5 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the primary mechanism by which the Brador Trojan affects Windows CE devices?",
+          "options": [
+            "It replicates over Bluetooth connections using Cabir’s source code.",
+            "It creates a svchost.exe file in the Windows start-up folder to allow full control of the device.",
+            "It hijacks the subscriber’s IP address to initiate unauthorized downloads.",
+            "It exploits vulnerabilities in the GPRS Tunneling Protocol."
+          ],
+          "correct": 1,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "d. Brador Trojan: It affects the Windows CE OS by creating a svchost.exe file in the Windows start-up folder which allows full control of the device.",
+          "keySupported": true
+        },
+        {
+          "text": "In the context of the Closed-Loop Environment for Wireless (CLEW) system described, how is the transaction request transmitted to the authorized cardholder?",
+          "options": [
+            "Via Short Message Service (SMS)",
+            "Through a direct voice call from the merchant",
+            "The bank transmits the request to the authorized cardholder, not via SMS",
+            "Through an email notification with a secure link"
+          ],
+          "correct": 2,
+          "page": 7,
+          "section": "General Overview",
+          "evidence": "2. The bank transmits the request to the authorized cardholder [not short message service (SMS)];",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit2.pdf",
+      "requested": 10,
+      "delivered": 3,
+      "status": "ready",
+      "error": null,
+      "seconds": 56.4,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 1,
+      "keySupported": 3,
+      "keyJudged": 3,
+      "withPage": 3,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 10 questions (Medium difficulty)",
+        "Delivered: 3 validated questions",
+        "Document grounding: Anchored in 9788 characters of extracted text.",
+        "Answer Verification: 3 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 3. CYBERCRIME: MOBILE & WIRELESS DEVICES, 1. Traditional Techniques, General Overview, 2. Modern Techniques.",
+        "Generated 3 of 10 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the text, what is the primary mechanism by which the Brador Trojan affects the Windows CE OS?",
+          "options": [
+            "It deletes the system registry to prevent booting.",
+            "It creates a svchost.exe file in the Windows start-up folder to allow full control of the device.",
+            "It modifies the Bluetooth driver to intercept SMS messages.",
+            "It encrypts the user's personal data and demands a ransom."
+          ],
+          "correct": 1,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "d. Brador Trojan: It affects the Windows CE OS by creating a svchost.exe file in the Windows start-up folder which allows full control of the device.",
+          "keySupported": true
+        },
+        {
+          "text": "What is the main objective of a Denial-of-Service (DoS) attack as described in the context of mobile devices?",
+          "options": [
+            "To steal the subscriber's IP address for overbilling.",
+            "To make the system unavailable to the intended users.",
+            "To install a backdoor for remote administration.",
+            "To corrupt the device's firmware permanently."
+          ],
+          "correct": 1,
+          "page": 5,
+          "section": "General Overview",
+          "evidence": "2. Denial-of-Service (DoS): The main objective behind this attack is to make the system unavailable to the intended users.",
+          "keySupported": true
+        },
+        {
+          "text": "How does the 'Bluesnarfing' attack exploit a mobile device's Bluetooth functionality?",
+          "options": [
+            "It forces the device to broadcast its location to nearby devices.",
+            "It connects to the phone without alerting the owner to gain access to restricted stored data.",
+            "It disables the Bluetooth module to prevent future connections.",
+            "It sends malicious SMS messages to all contacts in the phone book."
+          ],
+          "correct": 1,
+          "page": 19,
+          "section": "General Overview",
+          "evidence": "If a Bluetooth of a device is switched ON, then Bluesnarfing makes it possible to connect to the phone without alerting the owner and to gain access to restricted portions of the stored data.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit3.pdf",
+      "requested": 5,
+      "delivered": 2,
+      "status": "ready",
+      "error": null,
+      "seconds": 50.3,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 2,
+      "keySupported": 2,
+      "keyJudged": 2,
+      "withPage": 2,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 5 questions (Medium difficulty)",
+        "Delivered: 2 validated questions",
+        "Document grounding: Anchored in 8370 characters of extracted text.",
+        "Answer Verification: 2 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: UNIT -IV: Tools and Methods Used in Cybercrime, 1. Passwords used for business E-Mail accounts, personal E-Mail accounts and, Wireless Networks, 1. Non-classified information.",
+        "Generated 2 of 5 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the primary function of a hardware keylogger when installed on an ATM machine?",
+          "options": [
+            "To encrypt the data stored in the ATM's memory",
+            "To capture ATM Cards’ PINs by registering each keypress",
+            "To prevent unauthorized access to the ATM's operating system",
+            "To transmit transaction data to the bank's server faster"
+          ],
+          "correct": 1,
+          "page": 8,
+          "section": "Keyloggers and Spywares",
+          "evidence": "Cybercriminals install such devices on ATM machines to capture ATM Cards’ PINs.",
+          "keySupported": true
+        },
+        {
+          "text": "In the context of DoS attacks described in the text, how does a Smurf attack operate?",
+          "options": [
+            "By sending fragmented or invalid packets to the target",
+            "By flooding a target system via spoofed broadcast ping messages",
+            "By exploiting a bug in TCP/IP fragmentation reassembly code",
+            "By generating random packets of spoofed source IP addresses"
+          ],
+          "correct": 1,
+          "page": 20,
+          "section": "General Overview",
+          "evidence": "Smurf attack: This is a type of DoS attack that floods a target system via spoofed broadcast ping messages.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit3.pdf",
+      "requested": 10,
+      "delivered": 3,
+      "status": "ready",
+      "error": null,
+      "seconds": 52.4,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 3,
+      "keySupported": 2,
+      "keyJudged": 3,
+      "withPage": 3,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 10 questions (Medium difficulty)",
+        "Delivered: 3 validated questions",
+        "Document grounding: Anchored in 8370 characters of extracted text.",
+        "Answer Verification: 2 source only; 1 unverified. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: UNIT -IV: Tools and Methods Used in Cybercrime, 1. Passwords used for business E-Mail accounts, personal E-Mail accounts and, Wireless Networks, 1. Non-classified information.",
+        "Generated 3 of 10 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the text, what is the primary function of a hardware keylogger when installed on an ATM machine?",
+          "options": [
+            "To encrypt the data stored in the ATM's memory",
+            "To capture ATM Cards’ PINs by registering each keypress",
+            "To block unauthorized access to the ATM network",
+            "To display security warnings to bank customers"
+          ],
+          "correct": 1,
+          "page": 8,
+          "section": "Keyloggers and Spywares",
+          "evidence": "Cybercriminals install such devices on ATM machines to capture ATM Cards’ PINs.",
+          "keySupported": true
+        },
+        {
+          "text": "In the context of wireless networks, what role does an Access Point (AP) play?",
+          "options": [
+            "It acts as a firewall between the wired and wireless networks",
+            "It acts as a communication hub for users to connect with the wired LAN",
+            "It encrypts all data packets before transmission",
+            "It assigns IP addresses to wireless clients"
+          ],
+          "correct": 1,
+          "page": 28,
+          "section": "Wireless Networks",
+          "evidence": "An AP acts as a communication hub for users to connect with the wired LAN.",
+          "keySupported": true
+        },
+        {
+          "text": "Which of the following is identified in the text as a factor that contributes to overcoming buffer overflow exploits?",
+          "options": [
+            "The use of null bytes in addresses",
+            "The variability in the location of shell code",
+            "Differences between environments",
+            "All of the above"
+          ],
+          "correct": 3,
+          "page": 25,
+          "section": "General Overview",
+          "evidence": "The factors that contribute to overcome the exploits are 1. Null bytes in addresses; 2. Variability in the location of shell code; 3. Differences between environments.",
+          "keySupported": false
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit4.pdf",
+      "requested": 5,
+      "delivered": 2,
+      "status": "ready",
+      "error": null,
+      "seconds": 50.4,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 1,
+      "keySupported": 2,
+      "keyJudged": 2,
+      "withPage": 2,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 5 questions (Medium difficulty)",
+        "Delivered: 2 validated questions",
+        "Document grounding: Anchored in 14153 characters of extracted text.",
+        "Answer Verification: 2 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 1. Why Do We Need Cyber laws: The Indian Context., General Overview, Policy, Standards, guidelines and Procedures, Information Security Policy, Standards, and Practices.",
+        "Generated 2 of 5 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the primary focus of an Incident Response Plan (IRP)?",
+          "options": [
+            "Restoring systems at the original site after disasters occur",
+            "Immediate response to security events",
+            "Maintaining business operations during major ongoing damage",
+            "Defining the organization's long-term strategic objectives"
+          ],
+          "correct": 1,
+          "page": 15,
+          "section": "General Overview",
+          "evidence": "The incident response plan (IR plan) focuses on immediate response.",
+          "keySupported": true
+        },
+        {
+          "text": "In the context of the Indian IT Act 2000, what form of statutory remedy is provided to corporations if their computer systems are breached and data is damaged or copied?",
+          "options": [
+            "Criminal imprisonment of the attacker",
+            "Monetary damages by way of compensation not exceeding 10,000,000",
+            "Mandatory deletion of all stored data",
+            "Revocation of the corporation's digital signature certificate"
+          ],
+          "correct": 1,
+          "page": 4,
+          "section": "General Overview",
+          "evidence": "The remedy provided by the ITA 2000 is in the form of monetary damages, by the way of compensation, not exceeding ` 10,000,000.",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    },
+    {
+      "pdf": "CCM_Unit4.pdf",
+      "requested": 10,
+      "delivered": 3,
+      "status": "ready",
+      "error": null,
+      "seconds": 52.4,
+      "rounds": 1,
+      "duplicates": 0,
+      "distinctSections": 2,
+      "keySupported": 3,
+      "keyJudged": 3,
+      "withPage": 3,
+      "invalidForApproval": 0,
+      "notes": [
+        "Requested: 10 questions (Medium difficulty)",
+        "Delivered: 3 validated questions",
+        "Document grounding: Anchored in 14153 characters of extracted text.",
+        "Answer Verification: 3 source only. Automated checks compare answers with the source text; they reduce but do not eliminate incorrect answer keys.",
+        "Section Coverage: Sourced from sections: 1. Why Do We Need Cyber laws: The Indian Context., General Overview, Policy, Standards, guidelines and Procedures, Information Security Policy, Standards, and Practices.",
+        "Generated 3 of 10 requested questions."
+      ],
+      "questions": [
+        {
+          "text": "According to the provided text, what is the primary focus of an Incident Response Plan (IR plan)?",
+          "options": [
+            "Restoring systems at the original site after disasters occur",
+            "Immediate response to security events",
+            "Concurrent operation with disaster recovery during major damage",
+            "Long-term strategic planning for information systems availability"
+          ],
+          "correct": 1,
+          "page": 15,
+          "section": "General Overview",
+          "evidence": "The incident response plan (IR plan) focuses on immediate response.",
+          "keySupported": true
+        },
+        {
+          "text": "What is the definition of an 'Issue-Specific Security Policy' (ISSP) as described in the document?",
+          "options": [
+            "A set of principles from senior management intended to guide all organizational decisions",
+            "A policy designed to control constituents’ use of a particular resource, asset, or activity",
+            "A set of recommended actions to assist stakeholders in complying with general policy",
+            "A documented product of operational planning for day-to-day efforts"
+          ],
+          "correct": 1,
+          "page": 11,
+          "section": "Policy, Standards, guidelines and Procedures",
+          "evidence": "A policy designed to control constituents’ use of a particular resource, asset, or activity, and provided to support the organization’s goals and objectives.",
+          "keySupported": true
+        },
+        {
+          "text": "Which international standard framework was adopted in 2000 from the British Standard BS7799?",
+          "options": [
+            "ISO 27000",
+            "ISO/IEC 17799",
+            "NIST Security Approach",
+            "ISO 17799:2005"
+          ],
+          "correct": 1,
+          "page": 13,
+          "section": "General Overview",
+          "evidence": "In 2000, this code of practice was adopted as ISO/IEC 17799, an international standard framework for information security by the International Organization for Standardization (ISO) and the International Electrotechnical Commission (IEC).",
+          "keySupported": true
+        }
+      ],
+      "rep": 1
+    }
+  ]
+}
