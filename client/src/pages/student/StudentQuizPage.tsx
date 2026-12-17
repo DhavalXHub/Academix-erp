@@ -7,6 +7,8 @@ import QuizResultCard from '@/components/QuizResultCard';
 import { confirmDialog } from '@/components/ConfirmDialog';
 import QuizResultSummary from '@/components/QuizResultSummary';
 import { useSocket } from '@/contexts/SocketContext';
+import WeakTopicsPanel from '@/components/WeakTopicsPanel';
+import { getAiStatus } from '@/services/aiService';
 
 const StudentQuizPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -20,8 +22,15 @@ const StudentQuizPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(false);
     const location = useLocation();
     
-    // UI Tabs: 'available' vs 'history'
-    const [tab, setTab] = useState<'available' | 'history'>(location.state?.tab || 'available');
+    // UI Tabs. ?tab=topics comes from the weak-topic notification link.
+    type TabName = 'available' | 'history' | 'topics';
+    const initialTab = (new URLSearchParams(location.search).get('tab') || location.state?.tab || 'available') as TabName;
+    const [tab, setTab] = useState<TabName>(['available', 'history', 'topics'].includes(initialTab) ? initialTab : 'available');
+    const [explainEnabled, setExplainEnabled] = useState(false);
+    useEffect(() => {
+        if (!accessToken) return;
+        getAiStatus(accessToken).then((st) => setExplainEnabled(!!(st.configured && st.tutorEnabled))).catch(() => setExplainEnabled(false));
+    }, [accessToken]);
 
     // Init
     useEffect(() => {
@@ -104,6 +113,7 @@ const StudentQuizPage: React.FC = () => {
             <div style={styles.tabsMenu}>
                 <button style={tab === 'available' ? styles.activeTab : styles.tab} onClick={() => setTab('available')}>Available Quizzes</button>
                 <button style={tab === 'history' ? styles.activeTab : styles.tab} onClick={() => setTab('history')}>My History</button>
+                <button style={tab === 'topics' ? styles.activeTab : styles.tab} onClick={() => setTab('topics')}>My Topics</button>
             </div>
 
             {tab === 'available' && (
@@ -168,14 +178,18 @@ const StudentQuizPage: React.FC = () => {
                             timeTakenSeconds={reviewing.endTime ? Math.round((new Date(reviewing.endTime).getTime() - new Date(reviewing.startTime).getTime()) / 1000) : undefined}
                             questions={(reviewing.quiz as Quiz).questions.map((q: any, i: number) => ({
                                 number: q.number || i + 1, questionId: q._id, text: q.text, options: q.options,
-                                selectedIndex: q.selectedIndex ?? null, isCorrect: !!q.isCorrect,
+                                selectedIndex: q.selectedIndex ?? null, isCorrect: !!q.isCorrect, topic: q.topic || '',
                             }))}
+                            quizId={(reviewing.quiz as Quiz)._id}
+                            explainEnabled={explainEnabled}
                             onDone={() => setReviewing(null)}
                             doneLabel="Close"
                         />
                     </div>
                 </div>
             )}
+
+            {tab === 'topics' && <WeakTopicsPanel refreshKey={myAttempts.length} />}
 
             {tab === 'history' && (
                 <div style={styles.grid}>

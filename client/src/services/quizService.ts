@@ -57,6 +57,7 @@ export interface QuestionResult {
     options: string[];
     selectedIndex: number | null;
     isCorrect: boolean;
+    topic?: string;
 }
 
 export interface QuizSubmitResult {

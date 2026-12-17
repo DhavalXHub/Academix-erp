@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { startQuiz, submitQuiz, Quiz, QuizAttempt, QuizSubmitResult } from '@/services/quizService';
 import QuizResultSummary from '@/components/QuizResultSummary';
+import { getAiStatus } from '@/services/aiService';
 import QuizRunner from '@/components/QuizRunner';
 import { confirmDialog } from '@/components/ConfirmDialog';
 
@@ -17,6 +18,11 @@ const QuizAttemptPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [result, setResult] = useState<QuizSubmitResult | null>(null);
+    const [explainEnabled, setExplainEnabled] = useState(false);
+    useEffect(() => {
+        if (!result || !accessToken) return;
+        getAiStatus(accessToken).then((st) => setExplainEnabled(!!(st.configured && st.tutorEnabled))).catch(() => setExplainEnabled(false));
+    }, [result, accessToken]);
 
     useEffect(() => {
         if (!accessToken || !id) return;
@@ -61,6 +67,8 @@ const QuizAttemptPage: React.FC = () => {
                     totalQuestions={result.totalQuestions}
                     timeTakenSeconds={result.timeTakenSeconds}
                     questions={result.questions || []}
+                    quizId={id}
+                    explainEnabled={explainEnabled}
                     onDone={() => navigate('/student/quizzes', { state: { tab: 'history' } })}
                     doneLabel="Go to my quiz history"
                 />

@@ -160,28 +160,41 @@ Tests (all actually run):
 Not re-run: the Groq AI e2e (`tests/e2e/aiWorkflow.e2e.js`), because the Groq daily quota is used
 up. It was updated to answer from the student's shuffled view; re-run it once the quota resets.
 
-## Block C — learning loop (IN PROGRESS, server side done 2026-12-17)
+## One-day plan — Block C: learning loop (2026-12-17)
 
-Done (server; `npm test` 24/24):
-- `GET /api/v1/insights/me/topics` (student, own data only) and `GET /api/v1/insights/courses/:courseId/topics`
-  (course-owning faculty). The logic is in `server/services/topicInsightsService.js`. "Weak" means below 40%.
-  Questions with no topic are left out of topic scores.
-- `POST /api/v1/ai/tutor/explain {quizId, questionId}` (student). Only works for their own SUBMITTED
-  attempt, and only for a question they got wrong or skipped. Options and the answer key are never sent
-  to the tutor. If Groq errors or hits its rate limit, it falls back to extractive cited passages.
-  Known limit: a good explanation may make the right answer easy to work out.
-- Practice nudge: after a submit, one `practice_nudge` notification per weak topic (with at least 2
-  questions). Repeats are blocked by the unique (student, course, topic) index on `WeakTopicNudge`.
-- The backfill script now also fills empty quiz-question topics from the bank (46 tagged; re-run tags 0).
+**C1 — Weak topics.** A student's score per topic, from their submitted attempts (below 40% = weak).
+- Students: a *My Topics* tab on the quizzes page, weakest first. The API takes the student from the
+  JWT, so they can only ever see their own scores.
+- Faculty: a "How the class is doing by topic" card on the Question Bank page (course owner only;
+  other faculty and students get 403). Its "Build a practice quiz on weak topics" button pre-selects
+  those topics in "Pick for me".
+- Older quiz questions got topics from the matching bank questions (backfill script; 46 tagged).
+  Questions with no topic are left out of topic scores and counted separately.
 
-Still to do:
-- Client: `insightsService.ts`; a "Weak topics" tab on StudentQuizPage (the nudge links to
-  `/student/quizzes?tab=topics`); an Explain button in QuizResultSummary for wrong rows (needs a
-  quizId prop); a class weak-topics card on FacultyQuestionBankPage that pre-selects those topics
-  in "Pick for me".
-- e2e (topics %, a student sees only their own, nudge fires once, explain needs a submitted
-  attempt), client build, browser check.
-- Restart the Academix server to load the new routes.
+**C2 — Explain.** On the result screen and in "Review my answers", each wrong or skipped question
+has an "Explain this topic" button. `POST /api/v1/ai/tutor/explain` checks that the student
+submitted the quiz and got that question wrong, then asks the grounded AI Tutor with the question
+text and topic only (no options, no answer key), using the tutor's existing enrolment checks. If the
+model errors or is rate-limited, it falls back to cited passages (no LLM). The button only shows
+when the tutor is enabled. **Known limit:** a good explanation can make the right answer easy to
+work out. This was accepted because it only shows after the student has submitted.
+
+**C3 — Practice nudge.** After a submit, one `practice_nudge` notification lists topics that are now
+weak (at least 2 questions). It links to *My Topics*. A unique (student, course, topic) record means
+each topic is nudged at most once.
+
+Tests (all actually run):
+- `npm test`: 24/24.
+- `tests/e2e/learningLoop.e2e.js`: 10/10 (exact percentages, no cross-student visibility, class view
+  plus 403s, the nudge fires once and doesn't repeat after another weak result, Explain access rules).
+- questionBank e2e: 15/15. Reminders e2e: 19/19. Client tsc + build: pass.
+- Browser:
+  - As the demo student: a quiz of real AI-generated questions → 0/3 → Explain gave an LLM answer
+    citing the Transformers notes, pp. 1–2 → *My Topics* showed real history.
+  - As faculty: class card → practice quiz on weak topics → published.
+  - As the student again: the nudge toast arrived live with the result.
+- Fixed during the check: both e2e cleanups now remove nudges created during the run. Before, the
+  cleanup could swallow a real student's nudge that was bundled into the test notification.
 
 ## Remaining / next
 

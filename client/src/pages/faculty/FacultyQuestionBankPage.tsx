@@ -8,6 +8,7 @@ import {
 } from '@/services/questionBankService';
 import Skeleton from '@/components/Skeleton';
 import { confirmDialog } from '@/components/ConfirmDialog';
+import { fetchClassTopics, ClassTopics } from '@/services/insightsService';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const DIFF_LABEL: Record<string, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', '': 'No difficulty' };
@@ -142,6 +143,7 @@ const FacultyQuestionBankPage: React.FC = () => {
     const [publishNow, setPublishNow] = useState(true);
     const [creating, setCreating] = useState(false);
     const [created, setCreated] = useState<{ id: string; title: string; published: boolean } | null>(null);
+    const [classTopics, setClassTopics] = useState<ClassTopics | null>(null);
 
     useEffect(() => {
         if (!token) return;
@@ -175,6 +177,12 @@ const FacultyQuestionBankPage: React.FC = () => {
         load();
     }, [courseId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    useEffect(() => {
+        setClassTopics(null);
+        if (!token || !courseId) return;
+        fetchClassTopics(token, courseId).then(setClassTopics).catch(() => setClassTopics(null));
+    }, [token, courseId]);
+
     useEffect(() => { load(); }, [showRetired]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const topics = useMemo(() => (facets?.topics || []).map((t) => t.name).filter((t) => t !== 'Untagged'), [facets]);
@@ -204,6 +212,19 @@ const FacultyQuestionBankPage: React.FC = () => {
         });
         setSelected(chosen);
         setPickNote(short.length ? `Not enough questions for: ${short.join(', ')}. Add more or change the mix.` : `Picked ${chosen.length} questions.`);
+    };
+
+    const weakTopicNames = useMemo(() => (classTopics?.topics || []).filter((t) => t.weak).map((t) => t.topic), [classTopics]);
+    const practiceWeak = () => {
+        const inBank = new Set((facets?.topics || []).map((t) => t.name.toLowerCase()));
+        const names = (facets?.topics || []).map((t) => t.name).filter((n) => weakTopicNames.some((w) => w.toLowerCase() === n.toLowerCase()));
+        setPickTopics(names);
+        setTitle((prev) => prev || 'Practice — weak topics');
+        const missing = weakTopicNames.filter((w) => !inBank.has(w.toLowerCase()));
+        setPickNote(names.length
+            ? `Selected ${names.length} weak topic(s). Set the mix and press Pick questions.${missing.length ? ` Not in the bank: ${missing.join(', ')}.` : ''}`
+            : 'None of the weak topics have questions in the bank yet. Generate some in AI Studio.');
+        document.getElementById('builder-h')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     const saveNew = async (q: BankQuestionInput) => {
@@ -295,6 +316,44 @@ const FacultyQuestionBankPage: React.FC = () => {
                         ? <>Students have been notified. <Link to={`/faculty/quizzes/${created.id}/attempts`}>Open live results</Link>.</>
                         : <>Publish it from <Link to="/faculty/quizzes">Quiz Management</Link>.</>}
                 </div>
+            )}
+
+            {courseId && classTopics && classTopics.topics.length > 0 && (
+                <section style={s.card} aria-labelledby="class-topics-h">
+                    <div style={s.listHead}>
+                        <div>
+                            <h2 id="class-topics-h" style={{ ...s.h2, margin: 0 }}>How the class is doing by topic</h2>
+                            <p style={s.hint}>
+                                From {classTopics.attempts} submitted attempt{classTopics.attempts === 1 ? '' : 's'} by {classTopics.students} student{classTopics.students === 1 ? '' : 's'}.
+                                Below {classTopics.weakPercent}% is weak.
+                            </p>
+                        </div>
+                        {weakTopicNames.length > 0 && (
+                            <button type="button" style={s.primaryBtn} onClick={practiceWeak}>Build a practice quiz on weak topics</button>
+                        )}
+                    </div>
+                    <div style={{ overflowX: 'auto' }}>
+                        <table style={s.table}>
+                            <thead>
+                                <tr>
+                                    <th style={s.th} scope="col">Topic</th>
+                                    <th style={s.thNum} scope="col">Class score</th>
+                                    <th style={s.thNum} scope="col">Students below {classTopics.weakPercent}%</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {classTopics.topics.slice(0, 8).map((t) => (
+                                    <tr key={t.topic}>
+                                        <td style={s.td}>{t.topic}{t.weak && <span style={s.weakTag}>Weak</span>}</td>
+                                        <td style={{ ...s.tdNum, color: t.weak ? '#b91c1c' : t.percent < 70 ? '#b45309' : '#047857' }}>{t.percent}%</td>
+                                        <td style={s.tdNum}>{t.weakStudents} of {t.students}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    {classTopics.topics.length > 8 && <p style={s.hint}>Showing the 8 weakest of {classTopics.topics.length} topics.</p>}
+                </section>
             )}
 
             {courseId && (
@@ -505,6 +564,12 @@ const s: Record<string, React.CSSProperties> = {
     chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
     chip: { padding: '5px 10px', borderRadius: 99, fontSize: 12, fontWeight: 600, border: '1px solid var(--border-color)', background: 'var(--card-bg)', color: 'var(--text-main)', cursor: 'pointer', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
     chipOn: { background: 'var(--primary)', borderColor: 'var(--primary)', color: '#fff' },
+    table: { width: '100%', borderCollapse: 'collapse', fontSize: 14 },
+    th: { textAlign: 'left', padding: '8px 10px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-color)' },
+    thNum: { textAlign: 'right', padding: '8px 10px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', borderBottom: '1px solid var(--border-color)', whiteSpace: 'nowrap' },
+    td: { padding: '8px 10px', color: 'var(--text-main)', borderBottom: '1px solid var(--border-color)' },
+    tdNum: { padding: '8px 10px', textAlign: 'right', fontWeight: 600, color: 'var(--text-main)', borderBottom: '1px solid var(--border-color)', whiteSpace: 'nowrap' },
+    weakTag: { marginLeft: 8, padding: '1px 6px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca' },
     srOnly: { position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 },
 };
 

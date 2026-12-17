@@ -58,6 +58,7 @@ const QUESTIONS = [
 
 (async () => {
     await mongoose.connect(process.env.MONGO_URI);
+    const startedAt = new Date();
     const User = require('../../server/models/User');
     const Course = require('../../server/models/Course');
     const Enrollment = require('../../server/models/Enrollment');
@@ -195,6 +196,11 @@ const QUESTIONS = [
             assert.ok(att.quiz.questions.every((q) => q.isCorrect === true && q.correctOptionIndex === undefined));
         });
     } finally {
+        // Nudges this run caused (they can also bundle a student's real weak topics), so remove
+        // both the notification and the "already nudged" record, or the real nudge is lost.
+        const testStudents = enrolled.map((e) => e.student._id);
+        await mongoose.connection.db.collection('weaktopicnudges').deleteMany({ student: { $in: testStudents }, createdAt: { $gte: startedAt } });
+        await mongoose.connection.db.collection('notifications').deleteMany({ recipient: { $in: testStudents }, type: 'practice_nudge', createdAt: { $gte: startedAt } });
         if (quizId) {
             await QuizAttempt.deleteMany({ quiz: quizId });
             await Quiz.deleteOne({ _id: quizId });
