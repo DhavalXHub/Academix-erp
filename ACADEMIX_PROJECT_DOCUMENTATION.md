@@ -663,10 +663,12 @@ CI (`.github/workflows/ci.yml`) runs on every push and PR: install → `npm test
 ### Production topology (Render)
 | Service | Type | Build | Start | Health |
 |---|---|---|---|---|
-| **Academix** (`academix-d6jk.onrender.com`) | Node web service (per `DEPLOYMENT.md`; no Render config file in the repo, so confirm in the Render dashboard) | `npm install && npm run client:install && npm run client:build` | `node server/server.js` | `/health` |
+| **Academix** (`academix-d6jk.onrender.com`) | Node web service (free, Singapore); deploys branch `feature/academix-ai`, auto-deploy on commit | `npm run build` (= `npm ci && npm run client:install && npm run client:build`) | `npm start` (= `node server/server.js`) | Render health check path **not set**; the app exposes `/health` |
 | **GenQuiz** (`genquiz-academix-api`, `render.yaml`) | Python web service (free, Oregon) | `pip install -r requirements-api.txt` | `uvicorn backend.app.integration_main:app --host 0.0.0.0 --port $PORT` | `/api/system/health` |
 | **MongoDB Atlas** | managed DB | | | |
 | **Cloudinary** | file storage/CDN | | | |
+
+Academix settings above were read from the Render dashboard on 2026-12-17 (there is no Render config file in the Academix repo). Render does **not** use the `Dockerfile`. Recommended: set the Render health check path to `/health` so Render can detect a failed deploy.
 
 Steps:
 1. Create an Atlas cluster and user; allow Render's IPs.
