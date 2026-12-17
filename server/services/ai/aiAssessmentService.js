@@ -272,7 +272,9 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
             } catch (err) {
                 if (err?.code === 'AI_CANCELLED') throw err;
                 // Keep what we already have; a failed top-up must not lose round 1.
-                topUpNotes.push(`Top-up stopped: ${err?.isOperational ? err.message : 'unexpected error'}`);
+                const kept = Math.min(before, requested);
+                topUpNotes.push(`Top-up stopped: ${err?.isOperational ? err.message : 'unexpected error'}`
+                    + (err?.code === 'AI_RATE_LIMITED' ? ` The ${kept} question${kept === 1 ? '' : 's'} already generated were kept.` : ''));
                 break;
             }
         }
@@ -591,7 +593,7 @@ const askTutor = async (user, body, opts = {}) => {
  * Asks the grounded tutor about the question's concept — the options and the answer key are
  * never sent. If the tutor's model is busy or failing, falls back to cited passages (no LLM).
  */
-const FALLBACK_CODES = new Set(['AI_UPSTREAM_ERROR', 'AI_TIMEOUT']);
+const FALLBACK_CODES = new Set(['AI_UPSTREAM_ERROR', 'AI_TIMEOUT', 'AI_RATE_LIMITED']);
 const explainQuestion = async (user, body) => {
     const { quizId, questionId } = body || {};
     if (!mongoose.Types.ObjectId.isValid(String(quizId || '')) || !mongoose.Types.ObjectId.isValid(String(questionId || ''))) {
@@ -633,5 +635,5 @@ module.exports = {
     askTutor,
     explainQuestion,
     expireStaleJobs,
-    _test: { parseParams, assertProviderAllowed, buildGenerationPayload },
+    _test: { parseParams, assertProviderAllowed, buildGenerationPayload, runGeneration },
 };

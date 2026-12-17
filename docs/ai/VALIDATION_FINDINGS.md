@@ -1,6 +1,6 @@
 # Validation findings and proposed fixes (2026-12-17)
 
-Analysis only: **none of the fixes below have been applied.** Each needs the owner's go-ahead. GenQuiz items touch files that hold the owner's uncommitted changes (`quiz_generator.py`, `llm_service.py`), so they are written as proposals for the owner to apply or approve.
+**Update (same day): V1, V2 and L1 were applied with the owner's approval; see section 5.** The other fixes below are still proposals only and need the owner's go-ahead. GenQuiz items touch files that hold the owner's uncommitted changes (`quiz_generator.py`, `llm_service.py`), so they are written as proposals for the owner to apply or approve.
 
 ## 1. Data change made today
 
@@ -72,3 +72,26 @@ Requirements: GenQuiz on 8002 and the Academix API on 5000 are running (both hea
    If fewer than ~80 requests are left, run a smaller set and say so in the results, e.g. `--counts 5` (4 runs, ~20–25 calls).
 
 3. Compare `docs/ai/eval/final-rerun.json` with `baseline.json` (38%) and the corrected after-batching figure (98%, 44/45 over 6 runs).
+
+## 5. Applied fixes: V1, V2, L1 (owner-approved)
+
+Academix only. GenQuiz was not touched.
+
+- **V1:** `questionMapper.toSourcePage` returns null unless the value is an integer ≥ 1. The UI helper `validSourcePage` (`client/src/utils/aiQuestionMeta.ts`) hides page 0 and other invalid pages on records stored before the fix, in AI Studio (the tag, the evidence footer and the "With page reference" count) and in the Question Bank.
+- **V2:** AI Studio shows each AI question's verification status (Source + AI check / Evidence matched / No evidence: check / Unverified) and an "Unverified" count. Unverified and model-only questions get a warning box. The approve form lists them, and approving asks for an extra confirmation that names them.
+- **L1:** `genquizClient` recognises provider rate-limit errors (from a 500 detail or a 429) and throws `AI_RATE_LIMITED` (HTTP 429) **without retrying**. The message says when to try again, or that a daily limit resets within 24 hours. Other fast 500s are still retried once. A rate-limited top-up keeps the questions already generated and says so in the draft notes.
+- **Tests:** `tests/aiReviewSafety.test.js` adds 10 tests. Run against the previous code, 6 of them fail; the other 4 cover new helpers or existing behaviour.
+
+### Records still holding page 0: not modified, awaiting the owner's decision
+
+The display now hides these pages; the stored values are unchanged.
+
+| Collection | Record | Status | Question |
+|---|---|---|---|
+| aiquizdrafts | 6b237de5f870c9177d5942db | discarded | Q1–Q4 (CCM_Unit1 eval run) |
+| aiquizdrafts | 6b238109b5e15f6ebdd70294 | discarded | Q9 (Bluesnarfing self-comparison, review sheet Q29) |
+| aiquizdrafts | 6b238568a2927e1c94a4931d | approved | Q1 (AI E2E Transformers notes) |
+| aiquizdrafts | 6b23856aa2927e1c94a493da | approved | Q1, Q2 (AI E2E uploaded-notes.pdf) |
+| questionbankitems | 6b23873486f7ecb02bb1a222, …a223, …a224 | n/a | same three e2e questions |
+
+Proposed correction, if approved: set `source.page` to null on exactly these 8 draft questions and 3 bank items. Nothing else changes.

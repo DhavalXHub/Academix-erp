@@ -8,6 +8,7 @@ import {
 } from '@/services/questionBankService';
 import Skeleton from '@/components/Skeleton';
 import { confirmDialog } from '@/components/ConfirmDialog';
+import { validSourcePage } from '@/utils/aiQuestionMeta';
 import { fetchClassTopics, ClassTopics } from '@/services/insightsService';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -430,7 +431,7 @@ const FacultyQuestionBankPage: React.FC = () => {
                                             </ol>
                                             <div style={s.qFoot}>
                                                 <span style={s.meta}>
-                                                    {item.source?.document ? `${item.source.document}${item.source.page ? `, p. ${item.source.page}` : ''} · ` : ''}
+                                                    {item.source?.document ? `${item.source.document}${validSourcePage(item.source.page) != null ? `, p. ${item.source.page}` : ''} · ` : ''}
                                                     {item.timesUsed ? `Used in ${item.timesUsed} quiz${item.timesUsed === 1 ? '' : 'zes'}` : 'Not used yet'}
                                                 </span>
                                                 <span style={{ display: 'flex', gap: 14 }}>

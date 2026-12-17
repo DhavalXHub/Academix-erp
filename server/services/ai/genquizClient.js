@@ -34,6 +34,48 @@ const nodeRequest = (url, { method, headers, body, signal }) => new Promise((res
 
 const cancelledError = () => new ApiError(409, 'Generation was stopped.', 'AI_CANCELLED');
 
+// Provider rate limits (e.g. Groq's per-minute and per-day caps) arrive from GenQuiz as a
+// 500 whose detail says so. Retrying the whole request cannot succeed against a daily cap
+// and only spends more of the allowance, so these are never retried here.
+const RATE_LIMIT_RE = /rate[ _-]?limit|too many requests|\b429\b|(?:requests|tokens) per (?:day|minute)|\b(?:RPD|TPD|RPM|TPM)\b|quota/i;
+const DAILY_RE = /per day|daily|\bRPD\b|\bTPD\b|quota/i;
+
+/** Seconds from "try again in 1h2m3.5s" / "retry in 45s" / "try again in 7m32s", else null. */
+const parseRetryAfterSeconds = (text) => {
+    const m = String(text || '').match(/(?:try again|retry)\s+in\s+((?:\d+(?:\.\d+)?\s*(?:h|m|s|ms)\s*)+)/i);
+    if (!m) return null;
+    let secs = 0;
+    for (const [, n, unit] of m[1].matchAll(/(\d+(?:\.\d+)?)\s*(ms|h|m|s)/gi)) {
+        const v = Number(n);
+        const u = unit.toLowerCase();
+        secs += u === 'h' ? v * 3600 : u === 'm' ? v * 60 : u === 'ms' ? v / 1000 : v;
+    }
+    return secs > 0 ? Math.ceil(secs) : null;
+};
+
+const formatWait = (secs) => {
+    if (secs < 90) return `${secs} seconds`;
+    const mins = Math.ceil(secs / 60);
+    if (mins < 90) return `${mins} minutes`;
+    return `${Math.round(mins / 60)} hours`;
+};
+
+const isRateLimitDetail = (detail) => RATE_LIMIT_RE.test(String(detail || ''));
+
+const rateLimitError = (detail) => {
+    const daily = DAILY_RE.test(String(detail || ''));
+    const retryAfterSeconds = parseRetryAfterSeconds(detail);
+    const when = retryAfterSeconds
+        ? `Try again in about ${formatWait(retryAfterSeconds)}.`
+        : daily
+            ? 'The daily limit resets within 24 hours.'
+            : 'Wait a few minutes and try again. If it keeps happening, the provider\'s daily limit is probably used up (it resets within 24 hours).';
+    const err = new ApiError(429, `The AI provider's ${daily ? 'daily ' : ''}rate limit was reached. ${when}`, 'AI_RATE_LIMITED');
+    err.retryAfterSeconds = retryAfterSeconds;
+    err.daily = daily;
+    return err;
+};
+
 const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, retries = 0, signal, retry5xxWithinMs = Infinity } = {}) => {
     const cfg = getAiConfig();
     if (!cfg.configured) {
@@ -77,6 +119,10 @@ const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, r
                 const detail = typeof data?.detail === 'string'
                     ? data.detail
                     : Array.isArray(data?.detail) ? data.detail.map((d) => d.msg).join('; ') : `HTTP ${status}`;
+                // A provider rate limit is not transient on our timescale: fail fast, no retry.
+                if ((status >= 500 || status === 429) && isRateLimitDetail(detail)) {
+                    throw rateLimitError(detail);
+                }
                 // Retry only on transient upstream failures.
                 // ...but never after a slow failure, which would repeat minutes of model work.
                 if (status >= 500 && attempt < retries && Date.now() - attemptStart < retry5xxWithinMs) {
@@ -151,4 +197,7 @@ const tutorAsk = (payload) => call('/api/integration/tutor/ask', {
     method: 'POST', json: payload, timeoutMs: 120000,
 });
 
-module.exports = { health, providers, uploadPdf, generateQuiz, continueQuiz, tutorAsk, _call: call };
+module.exports = {
+    health, providers, uploadPdf, generateQuiz, continueQuiz, tutorAsk, _call: call,
+    _test: { isRateLimitDetail, parseRetryAfterSeconds, rateLimitError },
+};

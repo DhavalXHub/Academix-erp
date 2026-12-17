@@ -9,6 +9,7 @@ import {
 } from '@/services/aiService';
 import Skeleton from '@/components/Skeleton';
 import { confirmDialog } from '@/components/ConfirmDialog';
+import { validSourcePage, verificationInfo } from '@/utils/aiQuestionMeta';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const PROVIDER_LABEL: Record<string, string> = {
@@ -348,6 +349,8 @@ interface ReviewProps { token: string; draftId: string; onBack: () => void; onCh
 const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged, timeoutMin }) => {
     const [draft, setDraft] = useState<AiDraft | null>(null);
     const [questions, setQuestions] = useState<AiDraftQuestion[]>([]);
+    const unverifiedNums = questions.map((q, i) => (verificationInfo(q.verificationStatus, q.origin)?.needsCheck ? i + 1 : 0)).filter(Boolean);
+    const unverifiedCount = unverifiedNums.length;
     const [dirty, setDirty] = useState(false);
     const [error, setError] = useState('');
     const [notice, setNotice] = useState('');
@@ -482,6 +485,11 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
         if (!reviewed) return setError('Tick the confirmation that you have reviewed every question.');
         setBusy('approve');
         try {
+            if (unverifiedCount && !(await confirmDialog({
+                title: `${unverifiedCount} unverified question${unverifiedCount === 1 ? '' : 's'}`,
+                message: `${unverifiedNums.map((n) => `Q${n}`).join(', ')}: the answer key was not checked against the material. Continue only if you have checked ${unverifiedCount === 1 ? 'it' : 'them'} yourself.`,
+                confirmLabel: 'I checked them, continue',
+            }))) { setBusy(null); return; }
             if (publishNow && !(await confirmDialog({
                 title: `Publish "${title.trim()}" now?`,
                 message: 'Every enrolled student is notified immediately and can attempt it.',
@@ -584,7 +592,8 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
                 <dl style={s.stats}>
                     <div><dt>Delivered</dt><dd>{g.delivered ?? questions.length} / {g.requested ?? draft.params.questionCount}</dd></div>
                     <div><dt>Time</dt><dd>{g.durationSeconds != null ? `${g.durationSeconds.toFixed(1)} s` : '—'}</dd></div>
-                    <div><dt>With page reference</dt><dd>{questions.filter((q) => q.source?.page).length} / {questions.length}</dd></div>
+                    <div><dt>With page reference</dt><dd>{questions.filter((q) => validSourcePage(q.source?.page) != null).length} / {questions.length}</dd></div>
+                    <div><dt>Unverified</dt><dd style={unverifiedCount ? { color: '#92400e' } : undefined}>{unverifiedCount} / {questions.length}</dd></div>
                     <div><dt>Duplicates removed</dt><dd>{g.duplicates ?? 0}</dd></div>
                 </dl>
             )}
@@ -617,6 +626,11 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
 
                     <form style={s.approveBox} onSubmit={approve} aria-labelledby="approve-title">
                         <h3 id="approve-title" style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--text-main)' }}>Approve &amp; publish</h3>
+                        {unverifiedCount > 0 && (
+                            <p role="status" style={{ ...s.verifyWarn, margin: '0 0 12px' }}>
+                                ⚠ {unverifiedCount} of {questions.length} question{questions.length === 1 ? '' : 's'} {unverifiedCount === 1 ? 'is' : 'are'} unverified ({unverifiedNums.map((n) => `Q${n}`).join(', ')}). Check {unverifiedCount === 1 ? 'it' : 'them'} against the material before approving.
+                            </p>
+                        )}
                         <div style={s.row2}>
                             <div>
                                 <label htmlFor="q-title" style={s.label}>Quiz title</label>
@@ -676,15 +690,19 @@ const QuestionEditor: React.FC<QEProps> = ({ q, index, editable, busy, onChange,
     const issues = Array.from(new Set([...(q.issues || []), ...clientIssues(q)]));
     const regenBusy = busy === `regen:${q.questionId}`;
     const name = `correct-${q.questionId}`;
+    const page = validSourcePage(q.source?.page);
+    const vinfo = verificationInfo(q.verificationStatus, q.origin);
     return (
         <li style={{ ...s.qCard, borderColor: issues.length ? '#fca5a5' : 'var(--border-color)', opacity: regenBusy ? 0.6 : 1 }}>
             <div style={s.qHead}>
                 <span style={s.qNum}>Q{index + 1}</span>
                 <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {q.origin === 'faculty' ? <span style={s.tag}>Written by you</span> : q.edited ? <span style={s.tag}>AI · edited</span> : <span style={s.tagAi}>AI generated</span>}
-                    {q.source?.page != null && <span style={s.tag} title={q.source.section || undefined}>p. {q.source.page}{q.source.section ? ` · ${q.source.section.slice(0, 40)}` : ''}</span>}
+                    {page != null && <span style={s.tag} title={q.source?.section || undefined}>p. {page}{q.source?.section ? ` · ${q.source.section.slice(0, 40)}` : ''}</span>}
+                    {vinfo && <span style={vinfo.tone === 'warn' ? s.tagWarn : vinfo.tone === 'ok' ? s.tagOk : s.tag} title={vinfo.detail}>{vinfo.tone === 'warn' ? '⚠ ' : ''}{vinfo.label}</span>}
                 </span>
             </div>
+            {vinfo?.needsCheck && <p style={s.verifyWarn}>{vinfo.detail}</p>}
 
             {editable ? (
                 <>
@@ -724,7 +742,7 @@ const QuestionEditor: React.FC<QEProps> = ({ q, index, editable, busy, onChange,
                         <blockquote style={s.evidence}>
                             “{q.source.evidence}”
                             <footer style={{ marginTop: 4, fontStyle: 'normal' }}>
-                                — {q.source.document || 'source'}{q.source.page != null ? `, page ${q.source.page}` : ''}. Verify that the evidence supports the marked answer.
+                                — {q.source.document || 'source'}{page != null ? `, page ${page}` : ''}. Verify that the evidence supports the marked answer.
                             </footer>
                         </blockquote>
                     )}
@@ -798,6 +816,9 @@ const s: Record<string, React.CSSProperties> = {
     qNum: { fontWeight: 800, fontSize: 13, color: 'var(--primary)' },
     qText: { fontWeight: 600, fontSize: 15, color: 'var(--text-main)', margin: '0 0 8px' },
     tag: { padding: '2px 8px', fontSize: 11, fontWeight: 600, borderRadius: 6, background: 'var(--page-bg)', color: 'var(--text-muted)', border: '1px solid var(--border-color)' },
+    tagWarn: { padding: '2px 8px', fontSize: 11, fontWeight: 700, borderRadius: 6, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' },
+    tagOk: { padding: '2px 8px', fontSize: 11, fontWeight: 600, borderRadius: 6, background: '#d1fae5', color: '#047857' },
+    verifyWarn: { margin: '8px 0 0', padding: '8px 10px', fontSize: 12, lineHeight: 1.5, borderRadius: 8, background: '#fffbeb', color: '#92400e', border: '1px solid #fde68a' },
     tagAi: { padding: '2px 8px', fontSize: 11, fontWeight: 600, borderRadius: 6, background: 'var(--active-menu-bg)', color: 'var(--primary)' },
     fieldset: { border: 'none', padding: 0, margin: '10px 0 0', display: 'flex', flexDirection: 'column', gap: 6 },
     optRow: { display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, border: '1px solid transparent' },

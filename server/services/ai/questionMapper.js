@@ -12,6 +12,17 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+/**
+ * A source page is a positive integer or null. GenQuiz sends null when it rejects the model's
+ * page; Number(null) is 0, so a plain numeric cast would invent a "page 0" reference.
+ */
+const toSourcePage = (page) => {
+    if (page === null || page === undefined || typeof page === 'boolean') return null;
+    if (typeof page === 'string' && !/^\s*\d+\s*$/.test(page)) return null;
+    const n = Number(page);
+    return Number.isInteger(n) && n >= 1 ? n : null;
+};
+
 /** Resolve a GenQuiz correct_answer ("B", "b)", "Option B", or the option text) to an index. */
 const resolveAnswerIndex = (answer, optionKeys, optionValues) => {
     const raw = String(answer || '').trim();
@@ -47,7 +58,7 @@ const fromGenQuiz = (q) => {
         topic: q.topic || '',
         difficulty: q.difficulty || '',
         source: {
-            page: Number.isFinite(Number(q.source_page)) ? Number(q.source_page) : null,
+            page: toSourcePage(q.source_page),
             section: q.source_section || null,
             document: q.source_document || null,
             evidence: q.evidence ? String(q.evidence).slice(0, 600) : null,
@@ -126,6 +137,7 @@ module.exports = {
     fromGenQuiz,
     validateQuestion,
     findDuplicates,
+    toSourcePage,
     sanitizeEditedQuestion,
     toAcademixQuestion,
     resolveAnswerIndex,

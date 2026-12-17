@@ -252,3 +252,4 @@ $env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf;D:/Sem 7/C
 - Unpublished the 20 published "AI E2E" test quizzes via the API. Attempts and records are unchanged (snapshot: `docs/ai/e2e-quiz-unpublish-snapshot.json`).
 - Root causes and proposed fixes (none applied) for Q29, Q6, the duplicate check and Groq call waste: `docs/ai/VALIDATION_FINDINGS.md`.
 - Groq limits from response headers: 100 requests/day and 8,000 tokens/min for `qwen/qwen3.8-27b`. Requests per day is the binding limit.
+- Applied V1 (no fake page 0), V2 (verification status and unverified warnings in AI Studio) and L1 (no retry on provider rate limits; partial questions kept), with 10 regression tests in `tests/aiReviewSafety.test.js`. The 11 stored page-0 records are unchanged and await the owner's decision (VALIDATION_FINDINGS.md, section 5).
