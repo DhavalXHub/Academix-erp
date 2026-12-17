@@ -209,7 +209,7 @@ All of these actually ran today:
 | Client tsc + build | pass. `npm run lint` is broken before this work (no ESLint 9 config). |
 | Secret scan of `main..HEAD` diff | no keys or tokens; only `.env.example` is tracked (placeholders). No gitleaks installed. |
 | GenQuiz untouched | HEAD still `8d0f487`; the same 11 user-modified files as at session start; datasets (21 MB), models (281 MB) and LoRA adapters present |
-| Generation eval re-run | **Not measured**: Groq daily token budget used up, all 8 runs rejected on the first call. A single tiny Groq call still succeeds. Numbers stay at baseline 38% vs after batching 97% (on completed runs). |
+| Generation eval re-run | **Not measured**: Groq daily token budget used up, all 8 runs rejected on the first call. A single tiny Groq call still succeeds. Numbers stay at baseline 38% vs after batching **98% (44/45 over the 6 runs that generated)**. The earlier "97% (34/35)" left out run 6, which really finished 10/10 in 612 s. Runs 7–8 never started (harness token expiry). |
 
 Browser run (faculty + student, real Groq):
 - Upload the sample Transformers PDF → generation delivered 3 of 5, with a clear message when Groq refused the top-up batch.
@@ -229,7 +229,7 @@ Left in the dev DB from browser checks: "Block D — Transformers (AI)", "Block 
 5. Semantic duplicate detection; dense retrieval would be a separate, measured upgrade.
 6. Queue (e.g. Agenda/BullMQ) if Academix runs multiple instances.
 7. Re-run the generation eval once the Groq daily quota resets, to get a final measured delivery rate on all 8 runs.
-8. Hand-check `docs/ai/eval/after-batching_questions.md` (owner) for answer-key correctness.
+8. Owner: work through `docs/ai/eval/MANUAL_REVIEW_after-batching.md` (all 44 delivered questions, with PDF evidence checks; Q29 defective, Q6 misquoted).
 9. Fix the client ESLint setup (ESLint 9 flat config), a pre-existing issue.
 
 ### Resume commands

@@ -93,12 +93,19 @@ The seed script (`MONGO_URI=... node server/seedERP.js`) **wipes** the target da
 
 Measured with `tests/eval/generationEval.js`; raw results in `docs/ai/eval/`.
 
-| Run | Delivered / requested | Full runs | Avg time | Evidence supports key (heuristic) |
-|---|---|---|---|---|
-| Baseline (one call per quiz) | 23 / 60 (38%) | 0 / 8 | 39 s | 87% |
-| After batching (Block A) | 34 / 35 (97%) on the 5 runs that completed | 4 / 5 | 164 s | 94% |
+| Run | Runs that generated | Delivered / requested | Complete runs | Avg / max time | Evidence supports key (heuristic) |
+|---|---|---|---|---|---|
+| Baseline (one call per quiz) | 8 of 8 | 23 / 60 (**38%**) | 0 / 8 | 39 s / 56 s | 87% |
+| After batching (Block A) | 6 of 8 | 44 / 45 (**98%**) | 5 / 6 | 238 s / 612 s | 94% (runs 1–5) |
+| Final re-run (Block D) | 0 of 8 | not measured | — | — | — |
 
-The after-batching run had 3 runs that did not complete (an eval-script login expiry, since fixed), so its sample is small. A final re-run in Block D could not measure anything: Groq's free daily token budget was used up, and all 8 runs were rejected on their first call (`docs/ai/eval/final.json`, not committed). In the browser the same day, a 5-question request delivered 3, then stopped cleanly when Groq refused the top-up batch. **Batching trades time for completeness**, and on the free tier the daily token quota is the real ceiling.
+How the after-batching figures were worked out (raw data: `docs/ai/eval/after-batching.json`, plus draft `6b23827b…0572` in the dev DB):
+- **Runs 1–5 completed normally:** 5+10+5+9+5 = 34 delivered of 5+10+5+10+5 = 35 requested. This is the "34/35 = 97%" the eval script printed.
+- **Run 6 (CCM_Unit3, 10 requested) finished with 10/10**, but the eval's login token expired while it was polling, so the script recorded "0 delivered, status unknown" and left it out of the rate. The draft in the database shows the real result: 10 questions, all with valid keys and page references, generated in 5 batches over **612 s**. Including it gives 44/45 = 98%.
+- **Runs 7–8 (CCM_Unit4) never started:** the expired token made the create request fail. This was a test-harness failure, not a Groq or Academix one. The eval now logs in again before each run and on any 401.
+- **Final re-run:** all 8 runs were refused by Groq on the first call ("API Rate limit reached (groq)") because the free daily token budget was used up (`docs/ai/eval/final.json`, uncommitted). It measures nothing about quality or delivery.
+
+Batching gets nearly every requested question delivered, but it takes much longer: up to 10 minutes for 10 questions on the free tier. Owner review of the 44 delivered questions: `docs/ai/eval/MANUAL_REVIEW_after-batching.md`. A pre-check against the PDFs found 1 defective question (Q29), 1 misquoted source (Q6), and 3 within-quiz near-duplicate pairs.
 
 ## Earlier evaluation (2026-12-17, Groq `qwen/qwen3.8-27b`, 2 sample PDFs)
 
@@ -143,7 +150,9 @@ Assignments, lab work and other tasks get reminders until the student submits:
 - Students never see the correct answers after a quiz (by design, so answers do not spread to classmates who have not attempted); they see which of their answers were right or wrong.
 - Background jobs run in the Express process (no queue): a restart marks in-flight jobs as failed; acceptable for single-instance deployments.
 - **Groq free-tier daily token quota**: a few large generations use it up. After that, generation and the LLM tutor fail with "API Rate limit reached (groq)" until it resets (Explain falls back to cited passages). Use a paid key, the local model on a GPU machine, or smaller requests.
-- Pre-existing: `npm run lint` in `client/` fails because ESLint 9 is installed without an `eslint.config.js`. Not changed; `tsc` and the build pass.
+- Pre-existing: `npm run lint` in `client/` fails because ESLint 9 is installed without an `eslint.config.js`. This was never set up (not on `main` either). A fix needs new dev packages (`typescript-eslint`, `@eslint/js`), a flat `eslint.config.js`, and removing `--ext` from the lint script. Its first run will probably report existing-code warnings that `--max-warnings 0` turns into failures. Not changed; `tsc` and the build pass.
+- `tests/e2e/aiWorkflow.e2e.js` does not clean up: each run leaves a published "AI E2E: …" quiz (with attempts) in CS601 of the dev DB, which students can see. Unpublish them from Quiz Management if they get in the way of a demo.
+- GenQuiz's validator can pass a malformed question (eval Q29 compared a term with itself) or a misquoted source (Q6). Faculty review before publishing is required, not optional.
 - Pre-existing: Express's CORS list does not include its own origin, so the built client served from `:5000` cannot log in unless `CLIENT_ORIGIN` includes it (normal dev uses Vite on `:5173`). Not changed.
 - GenQuiz README credits the `rank-bm25` package; BM25 is actually implemented in `pdf_processor.calculate_bm25_scores` (package not installed). README left untouched because it has uncommitted user edits.
 
