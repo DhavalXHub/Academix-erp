@@ -17,6 +17,23 @@ const mongoose = require('mongoose');
 
 const BASE = process.env.BASE_URL || 'http://localhost:5000';
 const PROVIDER = process.env.AI_E2E_PROVIDER || 'groq';
+
+// Quizzes this run creates. They are unpublished (not deleted) when the run ends, so
+// demo students never see test quizzes; attempts and results are kept.
+const createdQuizIds = [];
+let cleanupClient = null;
+const unpublishCreated = async () => {
+    if (!cleanupClient) return 0;
+    let n = 0;
+    for (const id of createdQuizIds) {
+        try {
+            const r = await cleanupClient.req('PUT', `/api/v1/quizzes/${id}`, { json: { isActive: false } });
+            if (r.status === 200) n += 1;
+            else console.warn(`   cleanup: could not unpublish quiz ${id} (HTTP ${r.status})`);
+        } catch (e) { console.warn(`   cleanup: could not unpublish quiz ${id}: ${e.message}`); }
+    }
+    return n;
+};
 const SAMPLE_PDF = process.env.AI_E2E_PDF || 'D:/GenQuiz/sample_documents/attention_and_transformers.pdf';
 const PASSWORD = 'password123'; // seed-only dev password from server/seedERP.js
 
@@ -104,6 +121,7 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
     const outsider = new Client();
     const otherFaculty = new Client();
     await faculty.login(facultyUser.email, 'faculty');
+    cleanupClient = faculty;
     await student.login(studentEmail, 'student');
     if (notEnrolled) await outsider.login(notEnrolled.email, 'student');
     await otherFaculty.login('priya.singh@academix.edu', 'faculty');
@@ -203,6 +221,7 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
         assert.equal(r.status, 201, JSON.stringify(r.data?.error));
         const quiz = r.data.data.quiz;
         quizId = quiz._id;
+        createdQuizIds.push(quizId);
         assert.equal(quiz.isActive, false);
         for (const q of quiz.questions) {
             assert.deepEqual(Object.keys(q).filter((k) => k !== '_id').sort(), ['correctOptionIndex', 'options', 'questionId', 'text', 'topic']);
@@ -317,6 +336,7 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
         assert.ok(d.questions.length >= 1);
         const r = await faculty.req('POST', `/api/v1/ai/drafts/${d._id}/approve`, { json: { title: 'AI E2E: Uploaded PDF quiz', timeLimitMinutes: 5, confirmReviewed: true, publish: true } });
         assert.equal(r.status, 201, JSON.stringify(r.data?.error));
+        createdQuizIds.push(r.data.data.quiz._id);
         assert.equal(r.data.data.quiz.isActive, true);
         const list = await student.req('GET', `/api/v1/quizzes/course/${course._id}`);
         assert.ok(list.data.data.quizzes.some((q) => q._id === r.data.data.quiz._id), 'student cannot see the published quiz');
@@ -364,8 +384,16 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
         assert.equal(r.status, 403);
     });
 
+    await check('cleanup: the quizzes this run created are unpublished and hidden from students', async () => {
+        const n = await unpublishCreated();
+        assert.equal(n, createdQuizIds.length);
+        const list = await student.req('GET', `/api/v1/quizzes/course/${course._id}`);
+        assert.ok(!list.data.data.quizzes.some((q) => createdQuizIds.includes(q._id)), 'a test quiz is still visible to students');
+    });
+    createdQuizIds.length = 0;
+
     await mongoose.disconnect();
     const failed = results.filter((r) => r[0] === 'FAIL');
     console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
     process.exit(failed.length ? 1 : 0);
-})().catch(async (e) => { console.error(e); await mongoose.disconnect(); process.exit(1); });
+})().catch(async (e) => { console.error(e); await unpublishCreated(); await mongoose.disconnect(); process.exit(1); });

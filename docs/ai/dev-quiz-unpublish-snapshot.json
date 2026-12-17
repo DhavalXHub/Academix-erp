@@ -1,0 +1,45 @@
+{
+  "takenAt": "2026-12-17T10:34:43.141Z",
+  "targets": [
+    {
+      "id": "6b2387a315e5ee6c10d8b6f9",
+      "title": "Bank test — shuffled quiz",
+      "course": "CS601",
+      "createdAt": "2026-12-17T06:56:35.132Z",
+      "attempts": 1,
+      "attemptedBy": [
+        "student1@academix.edu"
+      ]
+    },
+    {
+      "id": "6b239f5627cea1cda298e1ef",
+      "title": "Block C check — Transformers",
+      "course": "CS601",
+      "createdAt": "2026-12-17T08:37:42.236Z",
+      "attempts": 1,
+      "attemptedBy": [
+        "student1@academix.edu"
+      ]
+    },
+    {
+      "id": "6b239fbf27cea1cda298e679",
+      "title": "Practice — weak topics",
+      "course": "CS601",
+      "createdAt": "2026-12-17T08:39:27.526Z",
+      "attempts": 1,
+      "attemptedBy": [
+        "student1@academix.edu"
+      ]
+    },
+    {
+      "id": "6b23a75527cea1cda298f680",
+      "title": "Block D — Transformers (AI)",
+      "course": "CS601",
+      "createdAt": "2026-12-17T09:11:49.280Z",
+      "attempts": 1,
+      "attemptedBy": [
+        "student1@academix.edu"
+      ]
+    }
+  ]
+}

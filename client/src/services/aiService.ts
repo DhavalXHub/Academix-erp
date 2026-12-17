@@ -11,6 +11,20 @@ export interface AiProvider {
     model: string | null;
     /** Local model without GPU: works but slowly; never the default. */
     slow?: boolean;
+    /** Last limits the provider reported to GenQuiz (Groq only); null until a call was made. */
+    quota?: AiQuota | null;
+}
+
+export interface AiQuota {
+    observed: boolean;
+    age_s: number | null;
+    requests_limit_per_day: number | null;
+    requests_remaining_today: number | null;
+    requests_reset_s: number | null;
+    tokens_limit_per_minute: number | null;
+    daily_limit_reached: boolean;
+    daily_limit_kind: string | null;
+    daily_limit_resets_in_s: number | null;
 }
 
 export interface AiStatus {
@@ -43,8 +57,9 @@ export interface AiDraftQuestion {
     explanation?: string;
     topic?: string;
     difficulty?: string;
-    source?: { page: number | null; section: string | null; document: string | null; evidence: string | null };
+    source?: { page: number | null; section: string | null; document: string | null; evidence: string | null; evidenceMatch?: string | null };
     verificationStatus?: string;
+    verificationNotes?: string[];
     origin?: 'ai' | 'faculty';
     edited?: boolean;
     issues?: string[];

@@ -47,6 +47,16 @@ The application strictly protects routes and data utilizing an identity-normaliz
 
 ---
 
+## 🤖 AI Assessment (GenQuiz integration)
+
+Faculty generate MCQs from course PDFs, review every question, then publish through the normal quiz workflow. Details, measured results and limits: [`docs/ai/ACADEMIX_AI_INTEGRATION.md`](docs/ai/ACADEMIX_AI_INTEGRATION.md).
+
+- **Architecture:** the browser talks only to Express (JWT, RBAC, course ownership). Express calls the GenQuiz FastAPI integration service with a service token. MongoDB stays the source of truth.
+- **Review before publishing:** nothing reaches students without faculty approval. AI Studio shows each question's verification status, flags quotes that are not in the PDF, self-comparisons and placeholders, and duplicates, and asks for an extra confirmation before approving unverified questions.
+- **Students:** shuffled options per attempt, existing scoring and one-attempt rule, topic scores, and "Explain" for missed questions after submitting.
+- **Measured (2026-12-17, Groq, 4 CCM PDFs):** delivery rose from 38% (one call per quiz) to 98% with batching (44/45), at the cost of minutes per quiz. Automatic checks on the 44: 40 exact quotes, 1 quote not in the PDF, 1 malformed question, no within-quiz duplicates. Answer-key correctness is awaiting manual review.
+- **Limits:** the Groq free tier allows 200k tokens/day and 1k output tokens/minute, so only a few 10-question quizzes fit per day. Text PDFs only; MCQs only.
+
 ## 🛠️ Technology Stack & Deep Dive Implementation
 
 ### Frontend Ecosystem (Client)

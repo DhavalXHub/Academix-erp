@@ -20,6 +20,8 @@ const draftQuestionSchema = new mongoose.Schema({
         section: { type: String, default: null },
         document: { type: String, default: null },
         evidence: { type: String, default: null },
+        // Result of checking the evidence quote against the PDF text: exact | close | not_found | missing
+        evidenceMatch: { type: String, default: null },
     },
     verificationStatus: { type: String, default: 'unverified' },
     verificationNotes: [{ type: String }],

@@ -181,9 +181,11 @@ const withFakeModel = async (draft, fn) => {
     try { await fn(); } finally { Object.assign(AIQuizDraft, orig); }
 };
 
+const TOPICS = ['Bluesnarfing', 'Bluejacking', 'Bluebugging', 'phishing', 'keyloggers', 'spyware', 'trojans', 'worms', 'steganography', 'proxies'];
 const batchOf = (n, offset = 0) => Array.from({ length: n }, (_, i) => gq({
     question_id: `Q${offset + i + 1}`,
-    question: `Distinct question number ${offset + i + 1} about Bluetooth attacks?`,
+    question: `Which statement correctly describes ${TOPICS[(offset + i) % TOPICS.length]} attacks?`,
+    options: { A: `Correct description of ${TOPICS[(offset + i) % TOPICS.length]}`, B: 'Sends spam', C: 'Drains battery', D: 'Reboots it' },
 }));
 
 test('L1: a rate-limited top-up keeps the questions already generated and explains why', async () => {
@@ -214,5 +216,113 @@ test('L1: a rate-limited first round fails the draft with a useful message after
         assert.equal(draft.status, 'failed');
         assert.match(draft.error, /rate limit was reached/);
         assert.equal(stub.hits.length, 1);
+    } finally { await stub.close(); }
+});
+
+// ---------------------------------------------------------------- V3/V4/V5 (2026-12-17, second pass)
+const mq = (text, options, correct, evidence, extra = {}) => ({
+    questionId: `id-${Math.random()}`, text, options, correctOptionIndex: correct,
+    source: { page: 5, evidence }, verificationStatus: 'source_only', verificationNotes: [], ...extra,
+});
+
+test('V4: a term compared with itself and placeholder wording are flagged (eval Q29)', () => {
+    const q29 = mq("Based on the provided text, how does 'Bluesnarfing' differ from 'Bluesnarfing' in terms of the attacker's interaction with the device?",
+        ['Bluesnarfing involves copying data, while the other term involves remotely accessing the phone without user\'s awareness', 'B', 'C', 'D'], 0, 'x');
+    const issues = mapper.validateQuestion(q29);
+    assert.ok(issues.some((i) => /compares a term with itself/.test(i)));
+    assert.ok(issues.some((i) => /placeholder/.test(i)));
+    const fine = mq("How does 'Bluesnarfing' differ from 'Bluejacking'?", ['Copies data', 'Sends messages', 'Drains battery', 'Reboots'], 0, 'x');
+    assert.deepEqual(mapper.malformedIssues(fine), []);
+    // Legitimate DSA wording is not a placeholder.
+    assert.deepEqual(mapper.malformedIssues(mq('What is the first term of the sequence [1, 2, 4, 8]?', ['1', '2', '4', '8'], 0, 'x')), []);
+});
+
+test('V5: reworded repeats (same answer + same evidence) are duplicates; same stock wording is not (eval Q16/Q21, Q37/Q41)', () => {
+    const ans = 'It creates a svchost.exe file in the Windows start-up folder to allow full control of the device.';
+    const q16 = mq('According to the provided text, what is the primary mechanism by which the Brador Trojan affects the Windows CE operating system?', [ans, 'b', 'c', 'd'], 0,
+        'Brador Trojan: It affects the Windows CE OS by creating a svchost.exe file in the Windows start-up folder which allows full control of the device.');
+    const q21 = mq('According to the provided text, what is the primary mechanism by which the Brador Trojan compromises a device running Windows CE?', ['b', ans, 'c', 'd'], 1,
+        'd. Brador Trojan: It affects the Windows CE OS by creating a svchost.exe file in the Windows start-up folder which allows full control of the device.');
+    const q37 = mq("According to the provided text, what is the specific function of the tool 'CowPatty' in the context of wireless network security?",
+        ['It is a brute force tool for cracking WPA-PSK.', 'b', 'c', 'd'], 0, 'CowPatty: This tool is used as a brute force tool for cracking WPA-PSK.');
+    const q41 = mq("According to the provided text, what is the primary function of the tool 'Airsnort' in the context of wireless network security?",
+        ['It is used to sniff and crack WEP keys.', 'b', 'c', 'd'], 0, 'Airsnort: This tool is very easy and is usually used to sniff and crack WEP keys');
+    assert.deepEqual([...mapper.findDuplicates([q16, q21])], [q21.questionId]);
+    assert.equal(mapper.findDuplicates([q37, q41]).size, 0);
+    assert.equal(mapper.isDuplicatePair(q16, q37), false);
+    // Exact text duplicates are still caught.
+    assert.equal(mapper.findDuplicates([q37, { ...q37, questionId: 'other' }]).size, 1);
+});
+
+test('V3: evidence check marks quotes missing from the PDF unverified and corrects wrong pages', async () => {
+    const stub = await stubGenQuiz({
+        'POST /api/integration/evidence/check': (body) => [200, { results: body.items.map((it, i) => [
+            { match: 'not_found', pages: [], share: 0.4, page_ok: null },
+            { match: 'exact', pages: [20], share: 1, page_ok: false },
+            { match: 'exact', pages: [5], share: 1, page_ok: true },
+            { match: 'close', pages: [7], share: 0.85, page_ok: null },
+        ][i]) }],
+    });
+    try {
+        const qs = [mq('Q one?', ['a', 'b'], 0, 'misquote'), mq('Q two?', ['a', 'b'], 0, 'quote'), mq('Q three?', ['a', 'b'], 0, 'quote'),
+            mq('Q four?', ['a', 'b'], 0, 'quote', { source: { page: null, evidence: 'quote' } })];
+        const notes = await svc._test.applyEvidenceCheck('ab'.repeat(32), qs);
+        assert.equal(qs[0].verificationStatus, 'unverified');
+        assert.equal(qs[0].source.evidenceMatch, 'not_found');
+        assert.match(qs[0].verificationNotes[0], /not found in the PDF/);
+        assert.equal(qs[1].source.page, 20);
+        assert.match(qs[1].verificationNotes[0], /Cited page 5 corrected to page 20/);
+        assert.equal(qs[2].source.page, 5);
+        assert.equal(qs[2].verificationStatus, 'source_only');
+        assert.equal(qs[3].source.page, 7);
+        assert.ok(notes.some((n) => /1 quote was not found/.test(n)));
+        assert.ok(notes.some((n) => /2 page references corrected/.test(n)));
+    } finally { await stub.close(); }
+});
+
+test('V3: an unavailable evidence check never fails generation', async () => {
+    const stub = await stubGenQuiz({});
+    try {
+        const qs = [mq('Q one?', ['a', 'b'], 0, 'quote')];
+        const notes = await svc._test.applyEvidenceCheck('ab'.repeat(32), qs);
+        assert.equal(qs[0].verificationStatus, 'source_only');
+        assert.match(notes[0], /Evidence check unavailable/);
+    } finally { await stub.close(); }
+});
+
+test('V2/V3: a quote missing from the PDF is flagged in the review UI', async () => {
+    const { verificationInfo } = await loadMeta();
+    const v = verificationInfo('source_only', 'ai', 'not_found');
+    assert.equal(v.needsCheck, true);
+    assert.equal(v.label, 'Quote not in PDF');
+});
+
+test('L6: quota line shows remaining requests and a daily-limit warning', async () => {
+    const { quotaLine } = await loadMeta();
+    assert.equal(quotaLine(null), null);
+    assert.equal(quotaLine({ observed: false }), null);
+    const ok = quotaLine({ observed: true, requests_remaining_today: 41, requests_limit_per_day: 100 });
+    assert.match(ok.text, /41 of 100 requests left today/);
+    assert.equal(ok.warn, false);
+    assert.equal(quotaLine({ observed: true, requests_remaining_today: 9, requests_limit_per_day: 100 }).warn, true);
+    const blocked = quotaLine({ daily_limit_reached: true, daily_limit_resets_in_s: 50976 });
+    assert.equal(blocked.warn, true);
+    assert.match(blocked.text, /resets in about 14 h 10 min/);
+});
+
+test('V4: generation drops malformed questions and records it', async () => {
+    const bad = gq({ question_id: 'B1', question: "How does 'Bluesnarfing' differ from 'Bluesnarfing'?" });
+    const stub = await stubGenQuiz({
+        'POST /api/quizzes/generate': () => [200, { quiz_id: 'quiz-2', questions: [...batchOf(2), bad], model: 'm', provider: 'groq' }],
+        'POST /api/integration/evidence/check': (body) => [200, { results: body.items.map(() => ({ match: 'exact', pages: [3], share: 1, page_ok: true })) }],
+    });
+    const draft = fakeDraft(2);
+    try {
+        await withFakeModel(draft, () => svc._test.runGeneration(draft._id));
+        assert.equal(draft.status, 'ready');
+        assert.equal(draft.questions.length, 2);
+        assert.ok(draft.questions.every((q) => !/differ from/.test(q.text)));
+        assert.ok(draft.generation.notes.some((n) => /Removed 1 malformed question/.test(n)));
+        assert.ok(draft.questions.every((q) => q.source.evidenceMatch === 'exact'));
     } finally { await stub.close(); }
 });

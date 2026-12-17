@@ -100,6 +100,7 @@ const getStatus = async () => {
                 cloud: !!providers[p].cloud,
                 model: providers[p].model || null,
                 slow: p === 'local' && !cfg.localAccelerated,
+                quota: providers[p].quota || null,
             }));
     } catch (_) {
         base.serviceOnline = false;
@@ -194,6 +195,49 @@ const buildGenerationPayload = (documentId, params, count) => ({
     ...(params.topic ? { topic: params.topic } : {}),
 });
 
+/**
+ * Check each question's evidence quote against the PDF text held by GenQuiz (no LLM call).
+ * A quote that is not in the PDF makes the question "unverified"; a quote found on a
+ * different page than cited corrects the page. Mutates `questions`; returns draft notes.
+ * Never throws: if the check is unavailable the questions keep GenQuiz's own status.
+ */
+const applyEvidenceCheck = async (documentId, questions) => {
+    if (!documentId || !questions.length) return [];
+    let results;
+    try {
+        ({ results } = await genquiz.checkEvidence(documentId, questions.map((q) => ({
+            evidence: q.source?.evidence || null,
+            page: q.source?.page ?? null,
+        }))));
+    } catch (err) {
+        return [`Evidence check unavailable (${err?.isOperational ? err.message : 'error'}); review the quotes manually.`.slice(0, 300)];
+    }
+    if (!Array.isArray(results) || results.length !== questions.length) return ['Evidence check returned an unexpected result; review the quotes manually.'];
+    let notFound = 0;
+    let corrected = 0;
+    questions.forEach((q, i) => {
+        const r = results[i] || {};
+        q.source = { ...(q.source || {}), evidenceMatch: ['exact', 'close', 'not_found', 'missing'].includes(r.match) ? r.match : null };
+        const notes = Array.isArray(q.verificationNotes) ? q.verificationNotes : [];
+        const foundPage = Array.isArray(r.pages) ? r.pages.map(mapper.toSourcePage).find((p) => p != null) : null;
+        if (r.match === 'not_found') {
+            notFound += 1;
+            q.verificationStatus = 'unverified';
+            notes.unshift('The evidence quote was not found in the PDF.');
+        } else if ((r.match === 'exact' || r.match === 'close') && foundPage != null && r.page_ok !== true) {
+            const before = q.source.page;
+            q.source.page = foundPage;
+            corrected += 1;
+            notes.unshift(before != null ? `Cited page ${before} corrected to page ${foundPage}, where the quote appears.` : `Page ${foundPage} added from where the quote appears.`);
+        }
+        q.verificationNotes = notes.slice(0, 5);
+    });
+    return [
+        ...(notFound ? [`Evidence check: ${notFound} quote${notFound === 1 ? ' was' : 's were'} not found in the PDF (marked Unverified).`] : []),
+        ...(corrected ? [`Evidence check: ${corrected} page reference${corrected === 1 ? '' : 's'} corrected to where the quote appears.`] : []),
+    ];
+};
+
 /** In-flight generations in this process, so faculty can stop them. draftId → AbortController */
 const runningJobs = new Map();
 
@@ -231,7 +275,13 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
         const mapAll = (res) => {
             const mapped = (Array.isArray(res?.questions) ? res.questions : []).map(mapper.fromGenQuiz).filter(Boolean);
             const d = mapper.findDuplicates(mapped);
-            return { all: res?.questions || [], mapped, dups: d, kept: mapped.filter((q) => !d.has(q.questionId)) };
+            // Malformed questions (self-comparison, placeholders) are dropped so later rounds replace them.
+            const malformed = mapped.filter((q) => !d.has(q.questionId) && mapper.malformedIssues(q).length);
+            const bad = new Set(malformed.map((q) => q.questionId));
+            return {
+                all: res?.questions || [], mapped, dups: d, malformed: malformed.length,
+                kept: mapped.filter((q) => !d.has(q.questionId) && !bad.has(q.questionId)),
+            };
         };
 
         let result = await genquiz.generateQuiz(
@@ -282,6 +332,7 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
         const mapped = pass.mapped;
         const dups = pass.dups;
         const questions = pass.kept.slice(0, requested);
+        const evidenceNotes = await applyEvidenceCheck(documentId, questions);
 
         draft.questions = questions;
         draft.set('generation', {
@@ -298,6 +349,8 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
             notes: [
                 ...(rounds > 1 ? [`Generated in ${rounds} batches of up to ${batch} questions.`] : []),
                 ...topUpNotes,
+                ...(pass.malformed ? [`Removed ${pass.malformed} malformed question${pass.malformed === 1 ? '' : 's'} (a term compared with itself or placeholder wording).`] : []),
+                ...evidenceNotes,
                 ...(result?.validation_notes || []).slice(0, 5),
                 ...(result?.topic_warning ? [result.topic_warning] : []),
                 ...(result?.is_demo_mode ? ['Demo mode: questions come from the prewritten dataset, not this material.'] : []),
@@ -442,6 +495,7 @@ const regenerateQuestion = async (userId, draftId, questionId) => {
         .filter(Boolean)
         .find((q) => !existingTexts.has(q.text.toLowerCase().trim()) && mapper.validateQuestion(q).length === 0);
     if (!candidate) throw new ApiError(502, 'The AI could not produce a different valid question. Try again or edit manually.', 'AI_REGEN_EMPTY');
+    await applyEvidenceCheck(draft.genquizDocumentId, [candidate]);
 
     draft.questions.splice(idx, 1, candidate);
     await draft.save();
@@ -635,5 +689,5 @@ module.exports = {
     askTutor,
     explainQuestion,
     expireStaleJobs,
-    _test: { parseParams, assertProviderAllowed, buildGenerationPayload, runGeneration },
+    _test: { parseParams, assertProviderAllowed, buildGenerationPayload, runGeneration, applyEvidenceCheck },
 };

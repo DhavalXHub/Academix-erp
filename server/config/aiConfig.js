@@ -36,9 +36,10 @@ const getAiConfig = () => {
         downloadHosts: list(process.env.AI_ALLOWED_DOWNLOAD_HOSTS, 'res.cloudinary.com'),
         maxPdfBytes: Number(process.env.AI_MAX_PDF_MB || 20) * 1024 * 1024,
         maxQuestions: Math.min(Number(process.env.AI_MAX_QUESTIONS || 20), 50),
-        // Questions asked per GenQuiz call. Cloud replies are capped (~2900 tokens for Groq/Qwen,
-        // less under rate limiting); ~4 MCQs with explanations fit, 10 get truncated.
-        generationBatchSize: Math.min(Math.max(Number(process.env.AI_GENERATION_BATCH_SIZE || 4), 1), 20),
+        // Questions asked per GenQuiz call. Measured 2026-12-17: this Groq account allows 1,000
+        // output tokens per minute (OTPM); an MCQ with explanation and evidence is ~250 tokens,
+        // so 3 per call fit and 4 risk a refused or truncated reply.
+        generationBatchSize: Math.min(Math.max(Number(process.env.AI_GENERATION_BATCH_SIZE || 3), 1), 20),
         generationTimeoutMs: Number(process.env.AI_GENERATION_TIMEOUT_MS || 10 * 60 * 1000),
         maxConcurrentJobsPerUser: Number(process.env.AI_MAX_CONCURRENT_JOBS || 2),
     };

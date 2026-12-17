@@ -95,3 +95,11 @@ The display now hides these pages; the stored values are unchanged.
 | questionbankitems | 6b23873486f7ecb02bb1a222, …a223, …a224 | n/a | same three e2e questions |
 
 Applied after the owner approved: `source.page` set to null on exactly these 8 draft questions and 3 bank items, and nothing else. Before/after totals: drafts 64, bank items 33, page-0 questions 8 + 3, then 0 + 0. Previous values: `docs/ai/page0-clear-snapshot.json`. To undo, set `source.page` back to 0 using that file (not recommended).
+
+## 6. Final pass: V3–V6 and L2–L6
+
+All applied except L4. Details and test results: `ACADEMIX_AI_INTEGRATION.md`, section "Reliability checks added in the final pass".
+
+- **New measurement (Groq's own 429 bodies):** OTPM 1,000 and TPD 200,000. GenQuiz's loop answered an OTPM error by retrying after 1.5 s, ignoring "try again in 48.6s". The Groq SDK's hidden retries had masked this. The integration guard now waits as Groq says and caps `max_tokens` at the OTPM limit.
+- **The four development quizzes** ("Bank test", "Block C check", "Practice — weak topics", "Block D") were unpublished via the API. Snapshot: `docs/ai/dev-quiz-unpublish-snapshot.json`. Their attempts are kept.
+- **Automatic flags for the 44 eval questions:** `docs/ai/eval/AUTO_FLAGS_after-batching.md`.

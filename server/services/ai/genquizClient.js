@@ -193,11 +193,16 @@ const continueQuiz = (quizId, timeoutMs, signal, additionalCount) => {
     });
 };
 
+/** Check evidence quotes against the stored PDF text (no LLM call). items: [{evidence, page}] */
+const checkEvidence = (documentId, items) => call('/api/integration/evidence/check', {
+    method: 'POST', json: { document_id: documentId, items }, timeoutMs: 60000,
+});
+
 const tutorAsk = (payload) => call('/api/integration/tutor/ask', {
     method: 'POST', json: payload, timeoutMs: 120000,
 });
 
 module.exports = {
-    health, providers, uploadPdf, generateQuiz, continueQuiz, tutorAsk, _call: call,
+    health, providers, uploadPdf, generateQuiz, continueQuiz, checkEvidence, tutorAsk, _call: call,
     _test: { isRateLimitDetail, parseRetryAfterSeconds, rateLimitError },
 };

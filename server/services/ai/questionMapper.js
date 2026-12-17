@@ -92,20 +92,76 @@ const validateQuestion = (q) => {
             issues.push('Select the correct answer.');
         }
     }
+    issues.push(...malformedIssues(q));
     return issues;
 };
 
-/** Flag duplicate questions (by normalised text) within a set. Returns Set of duplicate questionIds. */
+// Stock lead-ins the model repeats on every question; ignored when comparing questions.
+const STOCK_STEM_RE = /^(?:according to|based on|as (?:described|stated|mentioned) in|from)\s+(?:the\s+)?(?:provided\s+|given\s+)?(?:text|document|passage|material|notes|excerpt|source)\s*,?\s*/i;
+const STOP = new Set('a an the of to in on for and or is are was were be by with as at from that this which what how why does do its it their into than'.split(' '));
+
+const contentWords = (s) => new Set(norm(s).split(' ').filter((w) => w.length > 2 && !STOP.has(w)));
+const jaccard = (a, b) => {
+    if (!a.size || !b.size) return 0;
+    let inter = 0;
+    for (const w of a) if (b.has(w)) inter += 1;
+    return inter / (a.size + b.size - inter);
+};
+const stem = (text) => String(text || '').trim().replace(STOCK_STEM_RE, '');
+const correctText = (q) => (Array.isArray(q.options) ? String(q.options[q.correctOptionIndex] ?? '') : '');
+
+/**
+ * Are two questions the same question? Exact normalised text, a near-identical stem once
+ * stock lead-ins are removed, or (catches rewording) the same correct answer backed by
+ * the same evidence / a very similar stem. Different terms asked with the same wording
+ * ("what is the function of tool X / tool Y") have different answers, so they are kept.
+ */
+const isDuplicatePair = (a, b) => {
+    if (norm(a.text) && norm(a.text) === norm(b.text)) return true;
+    const sa = contentWords(stem(a.text));
+    const sb = contentWords(stem(b.text));
+    if (jaccard(sa, sb) >= 0.9) return true;
+    const ka = norm(correctText(a));
+    if (ka.length < 12 || ka !== norm(correctText(b))) return false;
+    const ea = a.source?.evidence;
+    const eb = b.source?.evidence;
+    if (ea && eb && jaccard(contentWords(ea), contentWords(eb)) >= 0.6) return true;
+    return jaccard(sa, sb) >= 0.5;
+};
+
+/** Flag duplicate questions within a set (the later one of each pair). Returns Set of questionIds. */
 const findDuplicates = (questions) => {
-    const seen = new Map();
     const dups = new Set();
+    const kept = [];
     for (const q of questions) {
-        const key = norm(q.text);
-        if (!key) continue;
-        if (seen.has(key)) dups.add(q.questionId);
-        else seen.set(key, q.questionId);
+        if (!norm(q.text)) continue;
+        if (kept.some((k) => isDuplicatePair(k, q))) dups.add(q.questionId);
+        else kept.push(q);
     }
     return dups;
+};
+
+// Malformed AI output seen in evaluation: a term compared with itself (eval Q29:
+// "how does 'Bluesnarfing' differ from 'Bluesnarfing'") and placeholder wording.
+const QUOTED_TERM_RE = /['"\u2018\u2019\u201c\u201d]([^'"\u2018\u2019\u201c\u201d]{2,60})['"\u2018\u2019\u201c\u201d]/g;
+const COMPARISON_RE = /\b(?:differ|difference|different|compare|comparison|contrast|distinguish|versus|vs\.?|between)\b/i;
+const PLACEHOLDER_RE = /\b(?:the other term|the latter term|the former term|term [XYZ]\b|concept [XYZ]\b|placeholder|lorem ipsum)|\[(?:insert|term|concept|blank)[^\]]*\]/i;
+
+const malformedIssues = (q) => {
+    const issues = [];
+    const text = String(q.text || '');
+    if (COMPARISON_RE.test(text)) {
+        const terms = [...text.matchAll(QUOTED_TERM_RE)].map((m) => norm(m[1])).filter(Boolean);
+        const unquoted = text.match(/\bbetween\s+(\w[\w-]*)\s+and\s+(\w[\w-]*)/i);
+        if (new Set(terms).size < terms.length || (unquoted && norm(unquoted[1]) === norm(unquoted[2]))) {
+            issues.push('The question compares a term with itself.');
+        }
+    }
+    const all = [text, ...(Array.isArray(q.options) ? q.options : []), String(q.explanation || '')];
+    if (all.some((t) => PLACEHOLDER_RE.test(String(t || '')))) {
+        issues.push('The question or an option contains placeholder wording (e.g. "the other term").');
+    }
+    return issues;
 };
 
 /** Sanitise faculty-edited question input coming from the browser. */
@@ -137,6 +193,8 @@ module.exports = {
     fromGenQuiz,
     validateQuestion,
     findDuplicates,
+    isDuplicatePair,
+    malformedIssues,
     toSourcePage,
     sanitizeEditedQuestion,
     toAcademixQuestion,

@@ -253,3 +253,16 @@ $env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf;D:/Sem 7/C
 - Root causes and proposed fixes (none applied) for Q29, Q6, the duplicate check and Groq call waste: `docs/ai/VALIDATION_FINDINGS.md`.
 - Groq limits from response headers: 100 requests/day and 8,000 tokens/min for `qwen/qwen3.8-27b`. Requests per day is the binding limit.
 - Applied V1 (no fake page 0), V2 (verification status and unverified warnings in AI Studio) and L1 (no retry on provider rate limits; partial questions kept), with 10 regression tests in `tests/aiReviewSafety.test.js`. The 11 stored page-0 records were then set to null with the owner's approval (snapshot: docs/ai/page0-clear-snapshot.json).
+
+## Final pass (2026-12-17)
+
+- V3–V6, L2/L3/L5/L6 applied, plus the default batch size changed to 3 (measured OTPM 1,000). L4 was not applied because it is in the owner's uncommitted `quiz_generator.py`.
+- GenQuiz: `backend/app/integration_guard.py` (new), evidence-check endpoint and quota in `integration_main.py`, tests in `backend/tests/test_integration_guard.py`.
+- The four development quizzes are unpublished; no test quiz is visible to students. The page-0 records are still corrected (0 remaining).
+- Eval not re-run: Groq's TPD of 200k is used up, and the full eval needs ~220k tokens, so it is split into two halves (commands in ACADEMIX_AI_INTEGRATION.md).
+- Tests: Academix unit 41/41; e2e questionBank 15/15, learningLoop 10/10, reminders 19/19; AI e2e 29/32 (3 Groq TPD refusals); GenQuiz backend 97/97; client tsc and build pass.
+
+### Resume
+1. Start GenQuiz with `GENQUIZ_SERVICE_TOKEN` set: `python -m uvicorn backend.app.integration_main:app --host 127.0.0.1 --port 8002`.
+2. Start Academix with `GENQUIZ_SERVICE_URL=http://127.0.0.1:8002`, the same token, and `MONGO_URI` set to the dev DB: `node server/server.js`.
+3. Re-run `tests/e2e/aiWorkflow.e2e.js` in a fresh Groq window, then run the eval halves A/B and `compareEval.js`.

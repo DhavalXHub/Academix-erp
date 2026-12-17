@@ -110,12 +110,16 @@ const runOne = async (client, courseId, pdf, count) => {
         distinctSections: sections.size,
         keySupported: judged.filter(Boolean).length,
         keyJudged: judged.length,
-        withPage: qs.filter((q) => q.source?.page != null).length,
+        withPage: qs.filter((q) => Number.isInteger(q.source?.page) && q.source.page >= 1).length,
+        quoteNotInPdf: qs.filter((q) => q.source?.evidenceMatch === 'not_found').length,
+        unverified: qs.filter((q) => (q.verificationStatus || 'unverified') === 'unverified' || q.source?.evidenceMatch === 'not_found').length,
+        // A run refused by the provider's quota measures nothing about generation quality.
+        quotaBlocked: !qs.length && /rate limit/i.test(String(d?.error || '')),
         invalidForApproval: qs.filter((q) => (q.issues || []).length).length,
         notes: d?.generation?.notes || [],
         questions: qs.map((q) => ({
             text: q.text, options: q.options, correct: q.correctOptionIndex,
-            page: q.source?.page, section: q.source?.section, evidence: q.source?.evidence,
+            page: q.source?.page, section: q.source?.section, evidence: q.source?.evidence, evidenceMatch: q.source?.evidenceMatch || null,
             keySupported: keySupported(q),
         })),
     };
@@ -145,7 +149,7 @@ const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
         }
     }
 
-    const ok = runs.filter((r) => r.status === 'ready' || r.status === 'failed');
+    const ok = runs.filter((r) => (r.status === 'ready' || r.status === 'failed') && !r.quotaBlocked);
     const sum = (k) => ok.reduce((a, r) => a + (Number(r[k]) || 0), 0);
     const summary = {
         label, provider: PROVIDER, date: new Date().toISOString(), runs: runs.length,
@@ -159,6 +163,10 @@ const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
         keySupportedRate: pct(sum('keySupported'), sum('keyJudged')),
         withPageRate: pct(sum('withPage'), sum('delivered')),
         invalidForApproval: sum('invalidForApproval'),
+        quotaBlockedRuns: runs.filter((r) => r.quotaBlocked).length,
+        quoteNotInPdf: sum('quoteNotInPdf'),
+        unverified: sum('unverified'),
+        batchSize: Number(process.env.AI_GENERATION_BATCH_SIZE || 3),
     };
     fs.mkdirSync(OUT_DIR, { recursive: true });
     fs.writeFileSync(path.join(OUT_DIR, `${label}.json`), JSON.stringify({ summary, runs }, null, 2));

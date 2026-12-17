@@ -76,16 +76,18 @@ The standalone GenQuiz app still runs as before: `uvicorn backend.app.main:app -
 
 ## Tests
 
-| Command | What it covers | Last result (2026-12-17, Block D) |
+Last results: 2026-12-17, final pass.
+
+| Command | What it covers | Result |
 |---|---|---|
-| `npm test` (Academix) | Unit tests: answer-key mapping, validation, duplicates, SSRF allowlist, PDF magic, provider/consent policy, parameter bounds, shuffle mapping, bank text keys, topic scores. | 24/24 |
-| `MONGO_URI=mongodb://127.0.0.1:27017/academix_ai_dev node tests/e2e/aiWorkflow.e2e.js` | Live checks against the running stack with **Groq**: 401/403 paths, consent, generation, edit, invalid-edit blocking, regenerate, approval confirmation, unpublished quiz, double approval, publish, student view without keys, shuffled attempt + scoring, one-attempt rule, results, tutor citations/refusal/enrolment. Refuses a non-local DB. | 31/31 |
-| `... node tests/e2e/questionBank.e2e.js` | Bank add/edit/retire, duplicate 409, owner-only 403s, quiz from bank, two students scored correctly in their own orders, reports. No Groq needed. | 15/15 |
-| `... node tests/e2e/learningLoop.e2e.js` | Topic percentages, no cross-student visibility, class view + 403s, nudge fires once, Explain access rules. | 10/10 |
-| `node tests/e2e/reminders.e2e.js` | Deadline reminders (uses and drops its own `academix_reminder_test` DB). | 19/19 |
-| `node tests/eval/generationEval.js <label> --reps 1 --counts 5,10` (env `EVAL_PDFS`) | Generation eval: delivered vs requested, time, page refs, evidence supports the key (heuristic). Writes `docs/ai/eval/<label>.json`. | see Evaluation |
-| `python -m pytest -c pytest_backend.ini` (GenQuiz) | Existing 77 backend tests + 10 gateway tests. | 87/87 |
-| `cd client; npx tsc --noEmit -p .; npm run build` | Client type check and production build. | pass |
+| `npm test` (Academix) | Unit tests: answer-key mapping, validation, duplicates (exact + reworded), malformed questions, page handling, verification labels, quota line, rate-limit handling (stub GenQuiz), evidence check, SSRF allowlist, PDF magic, provider/consent policy, shuffle mapping, bank keys, topic scores. | 41/41 |
+| `MONGO_URI=mongodb://127.0.0.1:27017/academix_ai_dev node tests/e2e/aiWorkflow.e2e.js` | Live end-to-end run with **Groq**: 401/403 paths, consent, generation, edit, regenerate, approval, publish, student view without keys, shuffled attempt and scoring, one-attempt rule, results, tutor, and cleanup (unpublishes the quizzes it created). | 29/32: the three failures were Groq's daily token limit (TPD 200k, 198.7k used), reported immediately with "try again in about 4 minutes". The other 29 passed, including generation, publishing, scoring and cleanup. Earlier the same day: 31/31. |
+| `... node tests/e2e/questionBank.e2e.js` | Bank add/edit/retire, duplicate 409, owner-only 403s, quiz from bank, two students scored in their own option orders, reports. No Groq. | 15/15 |
+| `... node tests/e2e/learningLoop.e2e.js` | Topic percentages, no cross-student visibility, class view and 403s, nudge fires once, Explain access rules. | 10/10 |
+| `node tests/e2e/reminders.e2e.js` | Deadline reminders (own `academix_reminder_test` DB). | 19/19 |
+| `python -m pytest -q -o asyncio_mode=auto backend/tests` (GenQuiz) | 77 original backend tests + gateway + guard/evidence tests. | 97/97 |
+| `python -m pytest -q tests/` (GenQuiz, original suite) | GenQuiz's own Streamlit/verifier tests (not touched by this work). | 726 passed, 9 failed. Pre-existing: 6 from Streamlit 1.49 rejecting `altair_chart(width=...)` in `diagnostic_ui.py`; 3 from the owner's uncommitted `answer_verifier.py` vs its tests. |
+| `cd client; npx tsc -b; npm run build` | Client type check and production build. | pass |
 
 The seed script (`MONGO_URI=... node server/seedERP.js`) **wipes** the target database; only run it against a dev DB.
 
@@ -97,7 +99,7 @@ Measured with `tests/eval/generationEval.js`; raw results in `docs/ai/eval/`.
 |---|---|---|---|---|---|
 | Baseline (one call per quiz) | 8 of 8 | 23 / 60 (**38%**) | 0 / 8 | 39 s / 56 s | 87% |
 | After batching (Block A) | 6 of 8 | 44 / 45 (**98%**) | 5 / 6 | 238 s / 612 s | 94% (runs 1–5) |
-| Final re-run (Block D) | 0 of 8 | not measured | — | — | — |
+| Final re-run | not run | — | — | — | — |
 
 How the after-batching figures were worked out (raw data: `docs/ai/eval/after-batching.json`, plus draft `6b23827b…0572` in the dev DB):
 - **Runs 1–5 completed normally:** 5+10+5+9+5 = 34 delivered of 5+10+5+10+5 = 35 requested. This is the "34/35 = 97%" the eval script printed.
@@ -105,7 +107,26 @@ How the after-batching figures were worked out (raw data: `docs/ai/eval/after-ba
 - **Runs 7–8 (CCM_Unit4) never started:** the expired token made the create request fail. This was a test-harness failure, not a Groq or Academix one. The eval now logs in again before each run and on any 401.
 - **Final re-run:** all 8 runs were refused by Groq on the first call ("API Rate limit reached (groq)") because the free daily token budget was used up (`docs/ai/eval/final.json`, uncommitted). It measures nothing about quality or delivery.
 
-Batching gets nearly every requested question delivered, but it takes much longer: up to 10 minutes for 10 questions on the free tier. Owner review of the 44 delivered questions: `docs/ai/eval/MANUAL_REVIEW_after-batching.md`. A pre-check against the PDFs found 1 defective question (Q29), 1 misquoted source (Q6), and 3 within-quiz near-duplicate pairs.
+Batching gets nearly every requested question delivered, but it takes much longer: up to 10 minutes for 10 questions on the free tier.
+
+**Automatic checks on the 44 delivered questions** (`docs/ai/eval/AUTO_FLAGS_after-batching.md`; these are not correctness labels):
+- Evidence quotes: 40 exact in the PDF, 3 close (extraction noise), **1 not in the PDF (Q6)**.
+- Page references: 0 wrong; 1 missing (Q29, previously stored as page 0).
+- Malformed: **1 (Q29)**, a term compared with itself and "the other term" in the key.
+- Duplicates inside one quiz: **0**. The three near-duplicate groups on the older sheet were the same stock wording about different terms. Across separate runs on the same PDF there are 6 genuine repeats (e.g. Q16/Q21), which do not appear in a single quiz.
+- Answer-key correctness: **not measured yet.** It needs your judgment on the review sheet (`MANUAL_REVIEW_after-batching.md`).
+
+**Final re-run: not run, to avoid wasting quota.** Measured on 2026-12-17 from Groq's own responses, this account allows 100 requests/day, **200,000 tokens/day (TPD)**, 8,000 tokens/minute and **1,000 output tokens/minute (OTPM)**. TPD is the binding limit. The 8-run eval needs roughly 220k tokens, so it cannot finish inside one day's allowance; run it in two halves (commands below), each in a fresh quota window.
+
+```powershell
+# Half A (CCM Units 1-2), then later Half B (Units 3-4). Same settings as the baseline: 4 PDFs × {5, 10} questions, 1 rep, Groq.
+cd D:\Academix; $env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"
+$env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf"; node tests/eval/generationEval.js final-rerun-a --reps 1 --counts 5,10 --provider groq
+$env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit3.pdf;D:/Sem 7/CCM/CCM_Unit4.pdf"; node tests/eval/generationEval.js final-rerun-b --reps 1 --counts 5,10 --provider groq
+node tests/eval/compareEval.js baseline final-rerun-a final-rerun-b
+```
+
+Runs refused by the quota are now recorded as `quotaBlocked`, left out of the delivery rate and counted separately, so a blocked run can no longer look like a quality result.
 
 ## Earlier evaluation (2026-12-17, Groq `qwen/qwen3.8-27b`, 2 sample PDFs)
 
@@ -125,6 +146,22 @@ Small sample — indicative only, not a benchmark.
 
 Notes on honesty: "evidence" is the quote GenQuiz attaches; Academix shows it so faculty can verify, it is **not** proof of correctness. Retrieval is **lexical BM25 + MMR**, not dense/hybrid RAG. `verification_status: source_only` means GenQuiz's automated verifier did not independently confirm the answer.
 
+## Reliability checks added in the final pass
+
+| Fix | Where | What it does |
+|---|---|---|
+| V1 | `questionMapper.toSourcePage`, `utils/aiQuestionMeta.ts` | A missing or invalid page stays null (it used to become page 0). The UI never shows page 0. The 11 stored page-0 records were corrected with the owner's approval (`docs/ai/page0-clear-snapshot.json`). |
+| V2 | AI Studio | Verification tag on every AI question, an Unverified count, a warning box, a list in the approve form, and an extra confirmation before approving unverified questions. |
+| V3 | GenQuiz `POST /api/integration/evidence/check` + `applyEvidenceCheck` | After generation, each evidence quote is checked against the PDF text (exact, or ≥80% of word trigrams on one page; no LLM call). A quote that isn't in the PDF makes the question Unverified ("Quote not in PDF"); a quote found on another page corrects the page, with a note. |
+| V4 | `questionMapper.malformedIssues` | A term compared with itself and placeholder wording ("the other term") block approval, and are dropped during generation so later rounds replace them. |
+| V5 | `questionMapper.isDuplicatePair` | Duplicates now include reworded repeats: the same correct answer backed by the same evidence (≥0.6 word overlap) or a similar stem, after ignoring stock lead-ins like "According to the provided text". Different terms asked with the same wording are not flagged. |
+| V6 | `tests/e2e/aiWorkflow.e2e.js` | Unpublishes (does not delete) every quiz it created when it finishes, including after a crash. |
+| L1 | `genquizClient` | Rate-limit errors become `AI_RATE_LIMITED` (HTTP 429) with no retry from Academix; already-generated questions are kept. |
+| L2, L3, L5 | GenQuiz `backend/app/integration_guard.py` (integration process only) | No hidden Groq SDK retries. Daily limits (RPD/TPD) fail at once, and later calls skip Groq until the reset, with "try again in …". Per-minute limits wait as long as Groq says (≤65 s) and retry once. Requests are capped at the learned OTPM limit. Calls are paced using the `x-ratelimit-*` headers. Patches the Groq client and `LLMService.generate_json` at runtime; no GenQuiz source file is changed. |
+| L4 | not applied | Skipping GenQuiz's internal top-up would need edits to `quiz_generator.py`, which holds the owner's uncommitted work, and the saved call would be replaced by an extra Academix round. |
+| L6 | providers endpoint → AI Studio | Shows "N of 100 requests left today" or "daily limit reached, resets in about …" from the last Groq response. No extra request is made. |
+| Batch size | `AI_GENERATION_BATCH_SIZE` default 3 (was 4) | 4 MCQs with explanations exceed the measured 1,000 output-tokens-per-minute limit. |
+
 ## Deadline reminders
 
 Assignments, lab work and other tasks get reminders until the student submits:
@@ -140,19 +177,18 @@ Assignments, lab work and other tasks get reminders until the student submits:
 - **Explain may give the answer away**: the tutor explains the concept behind a missed question, which can make the right answer easy to work out. It is only available after the student has submitted.
 - **Topic scores depend on tags**: questions without a topic (hand-written quizzes made before the bank) are left out of topic scores. `node server/scripts/backfillQuestionBank.js` tags older AI questions from the bank.
 
-- **Groq free-tier rate limits**: after several generations in a minute, calls slow to ~45–50 s (the GenQuiz client retries up to 4× and the SDK honours `retry-after`). Not a failure, but visible latency.
+- **Groq limits (measured)**: 100 requests/day, 200k tokens/day, 8k tokens/minute, 1k output tokens/minute. A 10-question quiz takes about 4 rounds and minutes, not seconds. The token-per-day limit allows only a few such quizzes a day. A paid key or the local model on a GPU removes this.
 - **Local QLoRA on CPU**: this machine has no CUDA; the local provider works but is slow (minutes). The UI warns about it.
 - **Under-delivery**: GenQuiz often returns fewer questions than requested on short PDFs; the UI reports "Generated X of Y".
 - Only text PDFs (no OCR), only MCQs are imported (True/False & Short Answer are dropped because the Academix quiz schema is MCQ-only).
-- Duplicate detection is lexical; semantic duplicates need faculty review.
+- Duplicate detection is word-overlap based (exact, reworded stems, same answer + same evidence); paraphrases with different wording and evidence can still slip through.
 - Tutor is single-turn (no conversation memory) and limited to the 5 most recent/pinned PDFs per course.
 - Reminders are in-app only (no email/SMS/push). The scheduler lives in the Express process: run one API instance, or move it to a queue before scaling out.
 - Students never see the correct answers after a quiz (by design, so answers do not spread to classmates who have not attempted); they see which of their answers were right or wrong.
 - Background jobs run in the Express process (no queue): a restart marks in-flight jobs as failed; acceptable for single-instance deployments.
-- **Groq free-tier daily token quota**: a few large generations use it up. After that, generation and the LLM tutor fail with "API Rate limit reached (groq)" until it resets (Explain falls back to cited passages). Use a paid key, the local model on a GPU machine, or smaller requests.
-- Pre-existing: `npm run lint` in `client/` fails because ESLint 9 is installed without an `eslint.config.js`. This was never set up (not on `main` either). A fix needs new dev packages (`typescript-eslint`, `@eslint/js`), a flat `eslint.config.js`, and removing `--ext` from the lint script. Its first run will probably report existing-code warnings that `--max-warnings 0` turns into failures. Not changed; `tsc` and the build pass.
-- `tests/e2e/aiWorkflow.e2e.js` does not clean up: each run leaves a published "AI E2E: …" quiz (with attempts) in CS601 of the dev DB, which students can see. Unpublish them from Quiz Management if they get in the way of a demo.
-- GenQuiz's validator can pass a malformed question (eval Q29 compared a term with itself) or a misquoted source (Q6). Faculty review before publishing is required, not optional.
+- When the daily limit is used up, generation and the LLM tutor fail straight away with "daily rate limit … try again in …" (Explain falls back to cited passages).
+- Pre-existing: `npm run lint` in `client/` fails because ESLint 9 is installed without an `eslint.config.js`. This was never set up (not on `main` either). A fix needs new dev packages (`typescript-eslint`, `@eslint/js`), a flat `eslint.config.js`, and removing `--ext` from the lint script. Its first run will probably report existing-code warnings that `--max-warnings 0` turns into failures. Not changed in the final pass either: `typescript-eslint` is not installed and would have to be downloaded. `tsc` and the build pass.
+- Automatic checks catch self-comparisons, placeholders and quotes that are not in the PDF; they do not prove an answer key is right. Faculty review before publishing is required, not optional.
 - Pre-existing: Express's CORS list does not include its own origin, so the built client served from `:5000` cannot log in unless `CLIENT_ORIGIN` includes it (normal dev uses Vite on `:5173`). Not changed.
 - GenQuiz README credits the `rank-bm25` package; BM25 is actually implemented in `pdf_processor.calculate_bm25_scores` (package not installed). README left untouched because it has uncommitted user edits.
 

@@ -9,7 +9,7 @@ import {
 } from '@/services/aiService';
 import Skeleton from '@/components/Skeleton';
 import { confirmDialog } from '@/components/ConfirmDialog';
-import { validSourcePage, verificationInfo } from '@/utils/aiQuestionMeta';
+import { quotaLine, validSourcePage, verificationInfo } from '@/utils/aiQuestionMeta';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const PROVIDER_LABEL: Record<string, string> = {
@@ -277,6 +277,10 @@ const FacultyAIStudioPage: React.FC = () => {
                                     </p>
                                 )}
                                 {provider === 'demo' && <p style={s.hint}>Uses prewritten sample questions — not generated from your PDF.</p>}
+                                {(() => {
+                                    const ql = quotaLine(selectedProvider?.quota);
+                                    return ql ? <p role={ql.warn ? 'status' : undefined} style={ql.warn ? s.warnText : s.hint}>{ql.text}</p> : null;
+                                })()}
                                 {selectedProvider?.cloud && (
                                     <label style={s.consent}>
                                         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
@@ -349,7 +353,7 @@ interface ReviewProps { token: string; draftId: string; onBack: () => void; onCh
 const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged, timeoutMin }) => {
     const [draft, setDraft] = useState<AiDraft | null>(null);
     const [questions, setQuestions] = useState<AiDraftQuestion[]>([]);
-    const unverifiedNums = questions.map((q, i) => (verificationInfo(q.verificationStatus, q.origin)?.needsCheck ? i + 1 : 0)).filter(Boolean);
+    const unverifiedNums = questions.map((q, i) => (verificationInfo(q.verificationStatus, q.origin, q.source?.evidenceMatch)?.needsCheck ? i + 1 : 0)).filter(Boolean);
     const unverifiedCount = unverifiedNums.length;
     const [dirty, setDirty] = useState(false);
     const [error, setError] = useState('');
@@ -691,7 +695,8 @@ const QuestionEditor: React.FC<QEProps> = ({ q, index, editable, busy, onChange,
     const regenBusy = busy === `regen:${q.questionId}`;
     const name = `correct-${q.questionId}`;
     const page = validSourcePage(q.source?.page);
-    const vinfo = verificationInfo(q.verificationStatus, q.origin);
+    const vinfo = verificationInfo(q.verificationStatus, q.origin, q.source?.evidenceMatch);
+    const vnotes = (q.verificationNotes || []).filter((n) => /evidence quote|page/i.test(n)).slice(0, 2);
     return (
         <li style={{ ...s.qCard, borderColor: issues.length ? '#fca5a5' : 'var(--border-color)', opacity: regenBusy ? 0.6 : 1 }}>
             <div style={s.qHead}>
@@ -703,6 +708,7 @@ const QuestionEditor: React.FC<QEProps> = ({ q, index, editable, busy, onChange,
                 </span>
             </div>
             {vinfo?.needsCheck && <p style={s.verifyWarn}>{vinfo.detail}</p>}
+            {vnotes.length > 0 && !q.edited && <p style={s.hint}>{vnotes.join(' ')}</p>}
 
             {editable ? (
                 <>
