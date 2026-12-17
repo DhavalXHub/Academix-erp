@@ -205,7 +205,7 @@ const waitForDraft = async (client, id, timeoutMs = 300000) => {
         quizId = quiz._id;
         assert.equal(quiz.isActive, false);
         for (const q of quiz.questions) {
-            assert.deepEqual(Object.keys(q).filter((k) => k !== '_id').sort(), ['correctOptionIndex', 'options', 'questionId', 'text']);
+            assert.deepEqual(Object.keys(q).filter((k) => k !== '_id').sort(), ['correctOptionIndex', 'options', 'questionId', 'text', 'topic']);
         }
     });
     await check('double approval is rejected (no duplicate quiz)', async () => {

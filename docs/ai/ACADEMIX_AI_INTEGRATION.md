@@ -37,10 +37,13 @@ The existing `Quiz` schema (`{questionId, text, options[], correctOptionIndex}`)
 
 1. Faculty → **AI Studio** → course (only courses where they are `primaryFaculty`) → PDF material → topic (sections detected from the PDF) / difficulty / count / provider.
 2. Cloud providers require an explicit per-request consent checkbox; the server rejects cloud requests without it (`AI_CLOUD_CONSENT_REQUIRED`) and can disable cloud entirely (`AI_ALLOW_CLOUD_INFERENCE=false`).
-3. Generation runs as a background job; the UI polls every 2.5 s. Stale jobs (server restart / timeout) are marked failed.
+3. Generation runs as a background job; the UI polls every 2.5 s and shows "X of N ready · batch K". Requests are split into batches (`AI_GENERATION_BATCH_SIZE`, default 4) and topped up with GenQuiz's `continue` endpoint, so large counts are not cut short by the model's output-token cap. Faculty can **Stop generation** at any time. Stale jobs (server restart / timeout) are marked failed.
 4. Review: edit text/options/answer key/explanation, remove, add, regenerate a single question. Every question is validated (2–6 distinct non-empty options, a valid answer key, text length) and duplicates are flagged.
 5. Approve requires an explicit "I reviewed every question" confirmation; it is atomic (double-clicks cannot create two quizzes).
-6. Publish from **Quiz Management** (new Publish/Unpublish button, or the existing editor). Students see it only once published; answer keys are never sent to students.
+6. Approve & publish in one step from AI Studio (enrolled students are notified at once), or approve as a draft and publish later from **Quiz Management**. Answer keys are never sent to students.
+7. Every approved question is saved to the course **Question Bank** (`/faculty/question-bank`). From there faculty reuse questions, add their own, and build new quizzes, picking by topic and difficulty.
+8. Each student gets their own question and option order (stored per attempt; options like "All of the above" are never reordered). Answers are stored by original position, so scoring and reports are unchanged.
+9. After submitting, students see their instant result. Each wrong answer has **Explain this topic** (grounded tutor with page citations), and the **My Topics** tab shows their score per topic. A topic below 40% triggers one practice notification. Faculty see the class score per topic and can build a practice quiz on the weak topics in one click.
 
 ## Security controls
 
@@ -73,14 +76,31 @@ The standalone GenQuiz app still runs as before: `uvicorn backend.app.main:app -
 
 ## Tests
 
-| Command | What it covers |
-|---|---|
-| `npm test` (Academix) | Unit tests incl. `tests/aiIntegration.test.js`: answer-key mapping, validation, duplicates, SSRF allowlist, PDF magic, provider/consent policy, parameter bounds. |
-| `MONGO_URI=mongodb://127.0.0.1:27017/academix_ai_dev node tests/e2e/aiWorkflow.e2e.js` | 26 live checks against the running stack: 401/403 paths, consent, generation, edit, invalid-edit blocking, regenerate, approval confirmation, unpublished quiz, double-approval, publish, student visibility without keys, attempt + scoring, one-attempt rule, results, tutor citations/refusal/enrollment. Refuses to run against a non-local DB. Seed the DB first with `MONGO_URI=... node server/seedERP.js` (this **wipes** that database). |
-| `GENQUIZ_SERVICE_TOKEN=... node tests/e2e/aiEval.js` | Evaluation harness (below). Writes `docs/ai/eval_results.json`. |
-| `python -m pytest -c pytest_backend.ini` (GenQuiz) | Existing 77 backend tests + 10 new gateway tests (`backend/tests/test_integration_gateway.py`). |
+| Command | What it covers | Last result (2026-12-17, Block D) |
+|---|---|---|
+| `npm test` (Academix) | Unit tests: answer-key mapping, validation, duplicates, SSRF allowlist, PDF magic, provider/consent policy, parameter bounds, shuffle mapping, bank text keys, topic scores. | 24/24 |
+| `MONGO_URI=mongodb://127.0.0.1:27017/academix_ai_dev node tests/e2e/aiWorkflow.e2e.js` | Live checks against the running stack with **Groq**: 401/403 paths, consent, generation, edit, invalid-edit blocking, regenerate, approval confirmation, unpublished quiz, double approval, publish, student view without keys, shuffled attempt + scoring, one-attempt rule, results, tutor citations/refusal/enrolment. Refuses a non-local DB. | 31/31 |
+| `... node tests/e2e/questionBank.e2e.js` | Bank add/edit/retire, duplicate 409, owner-only 403s, quiz from bank, two students scored correctly in their own orders, reports. No Groq needed. | 15/15 |
+| `... node tests/e2e/learningLoop.e2e.js` | Topic percentages, no cross-student visibility, class view + 403s, nudge fires once, Explain access rules. | 10/10 |
+| `node tests/e2e/reminders.e2e.js` | Deadline reminders (uses and drops its own `academix_reminder_test` DB). | 19/19 |
+| `node tests/eval/generationEval.js <label> --reps 1 --counts 5,10` (env `EVAL_PDFS`) | Generation eval: delivered vs requested, time, page refs, evidence supports the key (heuristic). Writes `docs/ai/eval/<label>.json`. | see Evaluation |
+| `python -m pytest -c pytest_backend.ini` (GenQuiz) | Existing 77 backend tests + 10 gateway tests. | 87/87 |
+| `cd client; npx tsc --noEmit -p .; npm run build` | Client type check and production build. | pass |
 
-## Evaluation (2026-12-17, Groq `qwen/qwen3.8-27b`, 2 sample PDFs)
+The seed script (`MONGO_URI=... node server/seedERP.js`) **wipes** the target database; only run it against a dev DB.
+
+## Generation delivery: before and after batching (2026-12-17, Groq, 4 CCM unit PDFs, 5 and 10 questions each)
+
+Measured with `tests/eval/generationEval.js`; raw results in `docs/ai/eval/`.
+
+| Run | Delivered / requested | Full runs | Avg time | Evidence supports key (heuristic) |
+|---|---|---|---|---|
+| Baseline (one call per quiz) | 23 / 60 (38%) | 0 / 8 | 39 s | 87% |
+| After batching (Block A) | 34 / 35 (97%) on the 5 runs that completed | 4 / 5 | 164 s | 94% |
+
+The after-batching run had 3 runs that did not complete (an eval-script login expiry, since fixed), so its sample is small. A final re-run in Block D could not measure anything: Groq's free daily token budget was used up, and all 8 runs were rejected on their first call (`docs/ai/eval/final.json`, not committed). In the browser the same day, a 5-question request delivered 3, then stopped cleanly when Groq refused the top-up batch. **Batching trades time for completeness**, and on the free tier the daily token quota is the real ceiling.
+
+## Earlier evaluation (2026-12-17, Groq `qwen/qwen3.8-27b`, 2 sample PDFs)
 
 Small sample — indicative only, not a benchmark.
 
@@ -110,6 +130,9 @@ Assignments, lab work and other tasks get reminders until the student submits:
 
 ## Known limitations
 
+- **Explain may give the answer away**: the tutor explains the concept behind a missed question, which can make the right answer easy to work out. It is only available after the student has submitted.
+- **Topic scores depend on tags**: questions without a topic (hand-written quizzes made before the bank) are left out of topic scores. `node server/scripts/backfillQuestionBank.js` tags older AI questions from the bank.
+
 - **Groq free-tier rate limits**: after several generations in a minute, calls slow to ~45–50 s (the GenQuiz client retries up to 4× and the SDK honours `retry-after`). Not a failure, but visible latency.
 - **Local QLoRA on CPU**: this machine has no CUDA; the local provider works but is slow (minutes). The UI warns about it.
 - **Under-delivery**: GenQuiz often returns fewer questions than requested on short PDFs; the UI reports "Generated X of Y".
@@ -119,10 +142,13 @@ Assignments, lab work and other tasks get reminders until the student submits:
 - Reminders are in-app only (no email/SMS/push). The scheduler lives in the Express process: run one API instance, or move it to a queue before scaling out.
 - Students never see the correct answers after a quiz (by design, so answers do not spread to classmates who have not attempted); they see which of their answers were right or wrong.
 - Background jobs run in the Express process (no queue): a restart marks in-flight jobs as failed; acceptable for single-instance deployments.
+- **Groq free-tier daily token quota**: a few large generations use it up. After that, generation and the LLM tutor fail with "API Rate limit reached (groq)" until it resets (Explain falls back to cited passages). Use a paid key, the local model on a GPU machine, or smaller requests.
+- Pre-existing: `npm run lint` in `client/` fails because ESLint 9 is installed without an `eslint.config.js`. Not changed; `tsc` and the build pass.
 - Pre-existing: Express's CORS list does not include its own origin, so the built client served from `:5000` cannot log in unless `CLIENT_ORIGIN` includes it (normal dev uses Vite on `:5173`). Not changed.
 - GenQuiz README credits the `rank-bm25` package; BM25 is actually implemented in `pdf_processor.calculate_bm25_scores` (package not installed). README left untouched because it has uncommitted user edits.
 
 ## Rollback
 
-- Academix: all work is on branch `feature/academix-ai`; `main` is untouched → `git checkout main`. To disable at runtime without code changes, unset `GENQUIZ_SERVICE_TOKEN` (or set `AI_ASSESSMENT_ENABLED=false` / `AI_TUTOR_ENABLED=false`). The two new collections can be dropped safely; approved quizzes are ordinary `Quiz` documents.
+- Academix: all work is on branch `feature/academix-ai`; `main` is untouched → `git checkout main`. Each block is its own commit (`git log main..HEAD`), so one feature can be reverted with `git revert <sha>`. To disable AI at runtime without code changes, unset `GENQUIZ_SERVICE_TOKEN` (or set `AI_ASSESSMENT_ENABLED=false` / `AI_TUTOR_ENABLED=false`).
+- New collections, all safe to drop: `aiquizdrafts`, `aimaterialindexes`, `questionbankitems`, `weaktopicnudges`, `assignmentreminders`, `reminderlogs`. Approved and bank-built quizzes are ordinary `Quiz` documents. The new fields (`Quiz.shuffleQuestions/shuffleOptions`, `questions.topic`, `QuizAttempt.questionOrder/optionOrders`) are optional, and old code ignores them. Shuffled attempts still store answers by original position, so they stay valid after a rollback.
 - GenQuiz: only new files (`backend/app/integration_main.py`, `backend/tests/test_integration_gateway.py`) on branch `feature/academix-integration`; the original app and all user changes/datasets/checkpoints are untouched. Delete those two files to roll back.

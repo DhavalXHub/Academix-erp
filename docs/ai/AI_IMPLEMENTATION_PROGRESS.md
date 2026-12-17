@@ -196,6 +196,30 @@ Tests (all actually run):
 - Fixed during the check: both e2e cleanups now remove nudges created during the run. Before, the
   cleanup could swallow a real student's nudge that was bundled into the test notification.
 
+## One-day plan — Block D: final verification (2026-12-17)
+
+All of these actually ran today:
+
+| Check | Result |
+|---|---|
+| `npm test` | 24/24 |
+| Groq AI e2e (`aiWorkflow.e2e.js`) | 31/31. The first run was 30/31: an exact field-list assertion predated the intentional `topic` field, so the assertion was updated and the test re-run. |
+| questionBank / learningLoop / reminders e2e | 15/15, 10/10, 19/19 |
+| GenQuiz pytest | 87/87 |
+| Client tsc + build | pass. `npm run lint` is broken before this work (no ESLint 9 config). |
+| Secret scan of `main..HEAD` diff | no keys or tokens; only `.env.example` is tracked (placeholders). No gitleaks installed. |
+| GenQuiz untouched | HEAD still `8d0f487`; the same 11 user-modified files as at session start; datasets (21 MB), models (281 MB) and LoRA adapters present |
+| Generation eval re-run | **Not measured**: Groq daily token budget used up, all 8 runs rejected on the first call. A single tiny Groq call still succeeds. Numbers stay at baseline 38% vs after batching 97% (on completed runs). |
+
+Browser run (faculty + student, real Groq):
+- Upload the sample Transformers PDF → generation delivered 3 of 5, with a clear message when Groq refused the top-up batch.
+- All 3 answer keys hand-checked correct → Approve & publish → 10 students notified, quiz shuffled, topics set.
+- Bank: 2 new questions; the 3rd was already there word for word (deduplication).
+- Student: bell notification → shuffled order (question 3 first, correct option moved A→D) → 1/3 → Explain fell back to cited passages ("AI writer is busy").
+- Faculty: live results 1/10 submitted, per-question analysis correct despite the shuffle.
+
+Left in the dev DB from browser checks: "Block D — Transformers (AI)", "Block C check — Transformers", "Practice — weak topics" (+ the demo student's attempts).
+
 ## Remaining / next
 
 1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).
@@ -204,3 +228,21 @@ Tests (all actually run):
 4. Express CORS list does not include its own origin when it serves the built client (pre-existing; worked around with `CLIENT_ORIGIN`).
 5. Semantic duplicate detection; dense retrieval would be a separate, measured upgrade.
 6. Queue (e.g. Agenda/BullMQ) if Academix runs multiple instances.
+7. Re-run the generation eval once the Groq daily quota resets, to get a final measured delivery rate on all 8 runs.
+8. Hand-check `docs/ai/eval/after-batching_questions.md` (owner) for answer-key correctness.
+9. Fix the client ESLint setup (ESLint 9 flat config), a pre-existing issue.
+
+### Resume commands
+
+```powershell
+# GenQuiz integration service (D:\GenQuiz); token must match Academix GENQUIZ_SERVICE_TOKEN
+$env:GENQUIZ_SERVICE_TOKEN = "<64-hex token>"; python -m uvicorn backend.app.integration_main:app --host 127.0.0.1 --port 8002
+# Academix API (D:\Academix)
+$env:GENQUIZ_SERVICE_URL="http://127.0.0.1:8002"; $env:AI_TUTOR_ENABLED="true"; npm run dev
+# Tests
+npm test
+$env:MONGO_URI="mongodb://127.0.0.1:27017/academix_ai_dev"; node tests/e2e/aiWorkflow.e2e.js; node tests/e2e/questionBank.e2e.js; node tests/e2e/learningLoop.e2e.js
+node tests/e2e/reminders.e2e.js
+# Eval (after the Groq quota resets)
+$env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf;D:/Sem 7/CCM/CCM_Unit3.pdf;D:/Sem 7/CCM/CCM_Unit4.pdf"; node tests/eval/generationEval.js final --reps 1 --counts 5,10
+```
