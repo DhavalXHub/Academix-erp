@@ -59,10 +59,34 @@ const FacultyAIStudioPage: React.FC = () => {
     const [activeId, setActiveId] = useState<string | null>(params.get('draft'));
 
     // ── Initial load ────────────────────────────────────────────────────────
+    // The AI service sleeps on its free host after a quiet period and needs up to a minute to wake,
+    // so while it reports offline keep re-checking for ~2 minutes.
     useEffect(() => {
         if (!token) return;
+        let cancelled = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let tries = 0;
+        const recheck = () => {
+            getAiStatus(token)
+                .then((s) => {
+                    if (cancelled) return;
+                    if (s.configured && !s.serviceOnline && tries < 24) {
+                        tries += 1;
+                        timer = setTimeout(recheck, 5000);
+                        return;
+                    }
+                    setStatus(s);
+                    const usable = s.providers.filter((p) => p.available && p.id !== 'demo');
+                    const first = usable.find((p) => !p.cloud && !p.slow) || usable.find((p) => p.cloud) || usable[0]
+                        || s.providers.find((p) => p.available);
+                    setProvider((prev) => prev || first?.id || '');
+                })
+                .catch(() => { /* keep the last known status */ });
+        };
         getAiStatus(token)
             .then((s) => {
+                if (cancelled) return;
+                if (s.configured && !s.serviceOnline) timer = setTimeout(recheck, 5000);
                 setStatus(s);
                 // Prefer a fast on-premise model, then a cloud model (still needs explicit consent per
                 // generation), and only then a slow CPU-only local model. Demo is never the default.
@@ -80,6 +104,7 @@ const FacultyAIStudioPage: React.FC = () => {
                 if (r.courses.length === 1) setCourseId((prev) => prev || r.courses[0]._id);
             })
             .catch(() => setCourses([]));
+        return () => { cancelled = true; if (timer) clearTimeout(timer); };
     }, [token]);
 
     const loadCourseData = useCallback(async () => {
@@ -192,7 +217,7 @@ const FacultyAIStudioPage: React.FC = () => {
                             {courses.map((c) => <option key={c._id} value={c._id}>{c.code} — {c.title}</option>)}
                         </select>
                         {!status.serviceOnline && (
-                            <p style={s.warnText}>The AI service is not responding. Existing drafts can be reviewed, but new generation will fail until it is back.</p>
+                            <p style={s.warnText}>The AI service is starting or not responding. After a quiet period it can take up to a minute to wake; this page reconnects on its own. Existing drafts can still be reviewed.</p>
                         )}
                     </div>
 

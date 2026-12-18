@@ -220,4 +220,7 @@ server.listen(PORT, () => {
     // Assignment deadline reminders: personal schedules + defaults, checked every minute.
     // (Replaces the old fixed 24h/1h reminders, which also reached students who had already submitted.)
     require('./services/reminderService').startReminderScheduler();
+
+    // Keep the GenQuiz AI service awake while Academix is running (free-tier hosts sleep when idle).
+    require('./services/ai/genquizKeepWarm').startGenquizKeepWarm();
 });

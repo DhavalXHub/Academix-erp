@@ -24,9 +24,37 @@ const StudentAITutorPage: React.FC = () => {
     const [pending, setPending] = useState(false);
     const endRef = useRef<HTMLDivElement>(null);
 
+    // The AI service sleeps on its free host after a quiet period and needs up to a minute to wake.
+    // While it reports offline, keep re-checking for ~2 minutes instead of giving up at once.
+    const [waking, setWaking] = useState(false);
+    const [retryKey, setRetryKey] = useState(0);
     useEffect(() => {
         if (!token) return;
-        getAiStatus(token).then(setStatus).catch((e) => setStatusError(e.message || 'AI service unavailable.'));
+        let cancelled = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let tries = 0;
+        const check = () => {
+            getAiStatus(token)
+                .then((st) => {
+                    if (cancelled) return;
+                    setStatus(st);
+                    const sleeping = st.configured && st.tutorEnabled && !st.serviceOnline;
+                    if (sleeping && tries < 24) {
+                        tries += 1;
+                        setWaking(true);
+                        timer = setTimeout(check, 5000);
+                    } else {
+                        setWaking(false);
+                    }
+                })
+                .catch((e) => { if (!cancelled) { setWaking(false); setStatusError(e.message || 'AI service unavailable.'); } });
+        };
+        check();
+        return () => { cancelled = true; if (timer) clearTimeout(timer); };
+    }, [token, retryKey]);
+
+    useEffect(() => {
+        if (!token) return;
         fetchMyEnrollments(token)
             .then((r) => setCourses(uniqueCourses(r.enrollments.filter((e) => e.status === 'enrolled').map((e) => e.course))))
             .catch(() => setCourses([]));
@@ -71,9 +99,21 @@ const StudentAITutorPage: React.FC = () => {
                 </div>
             )}
 
-            {offline && (
+            {offline && waking && (
+                <div style={s.notice} role="status">
+                    Starting the AI Tutor service… this can take up to a minute after a quiet period. The page will continue on its own.
+                </div>
+            )}
+
+            {offline && !waking && (
                 <div style={s.notice} role="status">
                     The AI Tutor service is temporarily offline. Please try again shortly, or use the Doubt Solver to ask your faculty directly.
+                    <div style={{ marginTop: 12 }}>
+                        <button type="button" onClick={() => setRetryKey((k) => k + 1)}
+                            style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border-color, #d1d5db)', background: 'var(--card-bg)', color: 'inherit', cursor: 'pointer', font: 'inherit' }}>
+                            Try again
+                        </button>
+                    </div>
                 </div>
             )}
 
