@@ -123,6 +123,14 @@ const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, r
                 if ((status >= 500 || status === 429) && isRateLimitDetail(detail)) {
                     throw rateLimitError(detail);
                 }
+                // A 502/503/504 without a GenQuiz error body comes from the hosting proxy while the
+                // service is waking up, restarting or deploying. Nothing ran upstream, so retry it.
+                const fromGenQuiz = !!data && data.detail !== undefined;
+                if ([502, 503, 504].includes(status) && !fromGenQuiz) {
+                    lastErr = new ApiError(503, 'The AI service is starting up or briefly unavailable. Wait a minute and try again.', 'AI_UNAVAILABLE');
+                    if (attempt < retries) { await sleep(3000 * (attempt + 1)); continue; }
+                    throw lastErr;
+                }
                 // Retry only on transient upstream failures.
                 // ...but never after a slow failure, which would repeat minutes of model work.
                 if (status >= 500 && attempt < retries && Date.now() - attemptStart < retry5xxWithinMs) {
@@ -130,8 +138,11 @@ const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, r
                     await sleep(800 * (attempt + 1));
                     continue;
                 }
-                if (status === 401 || status === 503) {
+                if (status === 401 || (status === 503 && /token|credential|not configured|unauthori[sz]ed/i.test(String(detail)))) {
                     throw new ApiError(503, 'AI service rejected the gateway credentials.', 'AI_AUTH_FAILED');
+                }
+                if (status === 503) {
+                    throw new ApiError(503, `The AI service is unavailable: ${String(detail).slice(0, 200)}`, 'AI_UNAVAILABLE');
                 }
                 const mapped = status === 404 ? 404 : status === 400 || status === 422 ? 400 : 502;
                 throw new ApiError(mapped, `AI service: ${String(detail).slice(0, 400)}`, 'AI_UPSTREAM_ERROR');
@@ -148,9 +159,14 @@ const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, r
                     : 'AI service timed out.', 'AI_TIMEOUT');
             }
             lastErr = new ApiError(503, 'AI service is unreachable. Is GenQuiz running?', 'AI_UNAVAILABLE');
-            // Retry only when nothing could have started upstream (connection refused).
-            if (attempt < retries && err.code === 'ECONNREFUSED') {
-                await sleep(800 * (attempt + 1));
+            // Retry when nothing could have started upstream: connection refused, or the
+            // connection dropped/failed quickly (typical while a sleeping host is waking).
+            const quick = Date.now() - attemptStart < 15000;
+            const transient = err.code === 'ECONNREFUSED'
+                || (quick && ['ECONNRESET', 'EPIPE', 'ETIMEDOUT', 'EAI_AGAIN', 'ENOTFOUND', 'UND_ERR_SOCKET'].includes(err.code || err.cause?.code))
+                || (quick && /socket hang up|fetch failed/i.test(String(err.message)));
+            if (attempt < retries && transient) {
+                await sleep(2000 * (attempt + 1));
                 continue;
             }
             throw lastErr;
@@ -163,12 +179,14 @@ const call = async (path, { method = 'GET', json, formData, timeoutMs = 60000, r
 };
 
 const health = () => call('/api/system/health', { timeoutMs: 5000 });
+/** Wake a sleeping GenQuiz host (free hosting tiers take ~1 minute) before long work. */
+const wake = () => call('/api/system/health', { timeoutMs: 90000, retries: 2 });
 const providers = () => call('/api/integration/providers', { timeoutMs: 10000 });
 
 const uploadPdf = (buffer, filename) => {
     const fd = new FormData();
     fd.append('file', new Blob([buffer], { type: 'application/pdf' }), filename || 'material.pdf');
-    return call('/api/documents/upload', { method: 'POST', formData: fd, timeoutMs: 120000, retries: 1 });
+    return call('/api/documents/upload', { method: 'POST', formData: fd, timeoutMs: 120000, retries: 2 });
 };
 
 // A quick upstream failure (e.g. malformed LLM output) is retried once; a slow one is
@@ -195,14 +213,14 @@ const continueQuiz = (quizId, timeoutMs, signal, additionalCount) => {
 
 /** Check evidence quotes against the stored PDF text (no LLM call). items: [{evidence, page}] */
 const checkEvidence = (documentId, items) => call('/api/integration/evidence/check', {
-    method: 'POST', json: { document_id: documentId, items }, timeoutMs: 60000,
+    method: 'POST', json: { document_id: documentId, items }, timeoutMs: 60000, retries: 1,
 });
 
 const tutorAsk = (payload) => call('/api/integration/tutor/ask', {
-    method: 'POST', json: payload, timeoutMs: 120000,
+    method: 'POST', json: payload, timeoutMs: 120000, retries: 1, retry5xxWithinMs: 15000,
 });
 
 module.exports = {
-    health, providers, uploadPdf, generateQuiz, continueQuiz, checkEvidence, tutorAsk, _call: call,
+    health, wake, providers, uploadPdf, generateQuiz, continueQuiz, checkEvidence, tutorAsk, _call: call,
     _test: { isRateLimitDetail, parseRetryAfterSeconds, rateLimitError },
 };

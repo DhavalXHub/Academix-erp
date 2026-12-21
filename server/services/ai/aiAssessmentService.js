@@ -256,6 +256,12 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
     const controller = new AbortController();
     runningJobs.set(String(draftId), controller);
     try {
+        // A free-tier GenQuiz host may be asleep: wake it first so the real calls do not time out.
+        try {
+            await genquiz.wake();
+        } catch (_) {
+            throw new ApiError(503, 'The AI service did not respond. It may still be starting up: wait a minute and try again.', 'AI_UNAVAILABLE');
+        }
         let documentId = draft.genquizDocumentId;
         if (!documentId) {
             if (pdfBuffer) {

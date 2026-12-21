@@ -42,6 +42,12 @@ const stubGenQuiz = async (routes) => {
         let raw = '';
         req.on('data', (c) => { raw += c; });
         req.on('end', () => {
+            // Health checks (the pre-generation wake-up) always succeed and are not counted.
+            if (req.method === 'GET' && req.url === '/api/system/health') {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ status: 'ok' }));
+                return;
+            }
             hits.push(`${req.method} ${req.url}`);
             const key = Object.keys(routes).find((k) => {
                 const [m, p] = k.split(' ');
