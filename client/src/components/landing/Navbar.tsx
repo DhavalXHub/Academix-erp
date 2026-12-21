@@ -56,7 +56,7 @@ const Navbar: React.FC = () => {
                     <li><a href="#features">Features</a></li>
                     <li><a href="#process">AI quizzes</a></li>
                     <li><a href="#roles">Portals</a></li>
-                    <li><Link to="/admissions/apply" style={{ color: 'inherit', textDecoration: 'none', fontSize: 'inherit', fontWeight: 'inherit' }}>Admissions</Link></li>
+                    <li><Link to="/admissions/apply">Admissions</Link></li>
                 </ul>
 
                 {/* ── Desktop right actions ── */}
