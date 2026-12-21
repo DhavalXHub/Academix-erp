@@ -30,6 +30,10 @@ router.get('/', protect, async (req, res) => {
 
         return ok(res, 200, { notices });
     } catch (error) {
+        // Bad input (e.g. an unknown category) is the caller's error, not a server fault.
+        if (error?.name === 'ValidationError' || error?.name === 'CastError') {
+            return fail(res, 400, error.message, 'VALIDATION_ERROR');
+        }
         console.error(error);
         return fail(res, 500, 'Server Error', 'SERVER_ERROR');
     }
@@ -43,6 +47,10 @@ router.get('/:id', protect, async (req, res) => {
         if (!notice) return fail(res, 404, 'Notice not found', 'NOT_FOUND');
         return ok(res, 200, { notice });
     } catch (error) {
+        // Bad input (e.g. an unknown category) is the caller's error, not a server fault.
+        if (error?.name === 'ValidationError' || error?.name === 'CastError') {
+            return fail(res, 400, error.message, 'VALIDATION_ERROR');
+        }
         console.error(error);
         return fail(res, 500, 'Server Error', 'SERVER_ERROR');
     }
@@ -89,6 +97,10 @@ router.post('/', protect, authorize('faculty', 'admin'), async (req, res) => {
         return ok(res, 201, { notice }, 'Announcement created.');
 
     } catch (error) {
+        // Bad input (e.g. an unknown category) is the caller's error, not a server fault.
+        if (error?.name === 'ValidationError' || error?.name === 'CastError') {
+            return fail(res, 400, error.message, 'VALIDATION_ERROR');
+        }
         console.error(error);
         return fail(res, 500, 'Server Error', 'SERVER_ERROR');
     }
@@ -116,6 +128,10 @@ router.put('/:id', protect, authorize('faculty', 'admin'), async (req, res) => {
         await notice.populate('postedBy', 'name role');
         return ok(res, 200, { notice }, 'Announcement updated.');
     } catch (error) {
+        // Bad input (e.g. an unknown category) is the caller's error, not a server fault.
+        if (error?.name === 'ValidationError' || error?.name === 'CastError') {
+            return fail(res, 400, error.message, 'VALIDATION_ERROR');
+        }
         console.error(error);
         return fail(res, 500, 'Server Error', 'SERVER_ERROR');
     }
@@ -131,6 +147,10 @@ router.delete('/:id', protect, authorize('admin'), async (req, res) => {
         }
         return ok(res, 200, { id: req.params.id }, 'Notice deleted.');
     } catch (error) {
+        // Bad input (e.g. an unknown category) is the caller's error, not a server fault.
+        if (error?.name === 'ValidationError' || error?.name === 'CastError') {
+            return fail(res, 400, error.message, 'VALIDATION_ERROR');
+        }
         console.error(error);
         return fail(res, 500, 'Server Error', 'SERVER_ERROR');
     }
