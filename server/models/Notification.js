@@ -23,6 +23,12 @@ const notificationSchema = new mongoose.Schema({
             'quiz_result',
             'quiz_submission',
             'practice_nudge',
+            // Used by doubts and mentorship (routes/facultyAddons.js); missing here made those
+            // requests fail validation after the main record had already been saved.
+            'doubt_created',
+            'doubt_reply',
+            'mentorship_meeting',
+            'mentorship_note',
         ],
         required: true,
     },

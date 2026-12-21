@@ -19,15 +19,15 @@ const mentorshipNoteSchema = new mongoose.Schema(
         },
         gpa: {
             type: Number,
-            default: 0,
+            default: null, // null = no data at the time of the note
         },
         attendanceRate: {
             type: Number,
-            default: 0,
+            default: null, // null = no data at the time of the note
         },
         backlogsCount: {
             type: Number,
-            default: 0,
+            default: null, // null = no data at the time of the note
         },
     },
     { timestamps: true }
