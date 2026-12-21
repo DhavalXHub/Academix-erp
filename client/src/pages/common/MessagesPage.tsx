@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSocket, ConversationUpdate, MessageToast } from '@/contexts/SocketContext';
 import { getConversationList, ConversationEntry } from '@/services/messageService';
 import ChatWindow from '@/components/ChatWindow';
+import { MessageSquare, PenLine, Search, X } from 'lucide-react';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -431,12 +432,12 @@ const MessagesPage: React.FC = () => {
                                     transition: 'all 0.2s', fontWeight: 700,
                                 }}
                             >
-                                {showNewChat ? '✕' : '✏️'}
+                                {showNewChat ? <X size={16} /> : <PenLine size={16} />}
                             </button>
                         </div>
 
                         <div style={s.searchWrap}>
-                            <span style={s.searchIcon}>🔍</span>
+                            <span style={s.searchIcon}><Search size={16} strokeWidth={1.5} /></span>
                             <input
                                 type="text"
                                 placeholder={showNewChat ? 'Search people...' : 'Search messages...'}
@@ -466,10 +467,10 @@ const MessagesPage: React.FC = () => {
                                     <div style={s.empty}>Loading conversations...</div>
                                 ) : filteredConversations.length === 0 ? (
                                     <div style={s.emptyState}>
-                                        <div style={{ fontSize: 48, marginBottom: 12 }}>💬</div>
+                                        <div style={{ color: 'var(--text-muted)', marginBottom: 12 }}><MessageSquare size={36} strokeWidth={1.5} /></div>
                                         <p style={{ fontWeight: 600, color: 'var(--text-main)', margin: '0 0 8px' }}>No messages yet</p>
                                         <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-                                            Click ✏️ to start a conversation
+                                            Click to start a conversation
                                         </p>
                                     </div>
                                 ) : (
@@ -516,12 +517,12 @@ const MessagesPage: React.FC = () => {
                         />
                     ) : (
                         <div style={s.noSelection}>
-                            <div style={{ fontSize: 72, marginBottom: 20, filter: 'drop-shadow(0 4px 16px rgba(99,102,241,0.3))' }}>💬</div>
+                            <div style={{ color: 'var(--text-muted)', marginBottom: 20, filter: 'drop-shadow(0 4px 16px rgba(99,102,241,0.3))' }}><MessageSquare size={44} strokeWidth={1.5} /></div>
                             <h3 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, color: 'var(--text-main)' }}>
                                 Your Messages
                             </h3>
                             <p style={{ color: 'var(--text-muted)', marginTop: 0, fontSize: 14, maxWidth: 280, textAlign: 'center', lineHeight: 1.6 }}>
-                                Select a conversation or click ✏️ to start chatting securely with students, faculty, or admins.
+                                Select a conversation or click to start chatting securely with students, faculty, or admins.
                             </p>
                             <button
                                 onClick={() => setShowNewChat(true)}
@@ -533,7 +534,7 @@ const MessagesPage: React.FC = () => {
                                     transition: 'all 0.2s',
                                 }}
                             >
-                                ✏️ New Message
+                                New Message
                             </button>
                         </div>
                     )}

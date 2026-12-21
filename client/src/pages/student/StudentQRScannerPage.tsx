@@ -6,6 +6,7 @@ import { fetchMyAttendance } from '@/services/attendanceService';
 import type { ScanResult, QRSession } from '@/services/qrAttendanceService';
 import type { StudentAttendanceData } from '@/services/attendanceService';
 import jsQR from 'jsqr';
+import { Camera, Loader2, XCircle } from 'lucide-react';
 
 type ScanState = 'idle' | 'processing' | 'success' | 'error';
 
@@ -519,7 +520,7 @@ const StudentQRScannerPage: React.FC = () => {
             {/* Header */}
             <div style={st.header}>
                 <div>
-                    <h1 style={st.title}>📱 QR Attendance</h1>
+                    <h1 style={st.title}>QR Attendance</h1>
                     <p style={st.sub}>Scan your class QR code to mark attendance instantly</p>
                 </div>
                 {activeSessions.length > 0 && (
@@ -531,8 +532,8 @@ const StudentQRScannerPage: React.FC = () => {
 
             {/* Tabs */}
             <div style={st.tabs}>
-                <button style={{ ...st.tab, ...(tab === 'scanner' ? st.tabOn : {}) }} onClick={() => setTab('scanner')}>📷 Scan QR</button>
-                <button style={{ ...st.tab, ...(tab === 'history' ? st.tabOn : {}) }} onClick={() => setTab('history')}>📊 My Attendance</button>
+                <button style={{ ...st.tab, ...(tab === 'scanner' ? st.tabOn : {}) }} onClick={() => setTab('scanner')}>Scan QR</button>
+                <button style={{ ...st.tab, ...(tab === 'history' ? st.tabOn : {}) }} onClick={() => setTab('history')}>My Attendance</button>
             </div>
 
             {/* ── SCANNER TAB ── */}
@@ -541,7 +542,7 @@ const StudentQRScannerPage: React.FC = () => {
                     {/* Active sessions banner */}
                     {activeSessions.length > 0 && (
                         <div style={st.banner}>
-                            <div style={{ fontWeight: 700, color: '#6ee7b7', marginBottom: 6 }}>🔔 Active Sessions — Scan Now!</div>
+                            <div style={{ fontWeight: 700, color: '#6ee7b7', marginBottom: 6 }}>Active Sessions — Scan Now!</div>
                             {activeSessions.map(s => (
                                 <div key={s._id} style={st.sessionRow}>
                                     <strong style={{ color: '#a5f3fc' }}>{s.course.code}</strong>
@@ -562,18 +563,18 @@ const StudentQRScannerPage: React.FC = () => {
                                 <div style={st.modeRow}>
                                     <button style={{ ...st.modeBtn, ...(scanMode === 'upload' ? st.modeBtnOn : {}) }}
                                         onClick={() => { setScanMode('upload'); stopCamera(); }}>
-                                        🖼️ Upload QR Image
+                                        Upload QR Image
                                     </button>
                                     <button style={{ ...st.modeBtn, ...(scanMode === 'camera' ? st.modeBtnOn : {}) }}
                                         onClick={() => { setScanMode('camera'); }}>
-                                        📷 Use Camera
+                                        Use Camera
                                     </button>
                                 </div>
 
                                 {/* UPLOAD MODE */}
                                 {scanMode === 'upload' && (
                                     <div style={st.uploadArea} onClick={() => fileInputRef.current?.click()}>
-                                        <div style={{ fontSize: 52 }}>📸</div>
+                                        <div style={{ color: 'var(--text-muted)' }}><Camera size={39} strokeWidth={1.5} /></div>
                                         <h3 style={{ color: '#94a3b8', margin: '12px 0 4px' }}>Upload QR Code Image</h3>
                                         <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
                                             Take a screenshot of the faculty QR code and upload it here
@@ -588,7 +589,7 @@ const StudentQRScannerPage: React.FC = () => {
                                     <div style={{ textAlign: 'center' }}>
                                         {!cameraActive && !isCameraStarting ? (
                                             <div style={st.cameraIdle}>
-                                                <div style={{ fontSize: 52 }}>📷</div>
+                                                <div style={{ color: 'var(--text-muted)' }}><Camera size={39} strokeWidth={1.5} /></div>
                                                 <p style={{ color: '#94a3b8', fontSize: 13, maxWidth: 420, margin: '0 0 14px' }}>
                                                     Camera access requires browser permission. In production the page must be served over HTTPS.
                                                 </p>
@@ -607,7 +608,7 @@ const StudentQRScannerPage: React.FC = () => {
                                                 <canvas ref={canvasRef} style={{ display: 'none' }} />
                                                 {isCameraStarting && (
                                                     <div style={st.cameraOverlay}>
-                                                        <div style={st.spinner}>⌛</div>
+                                                        <div style={st.spinner}><Loader2 size={28} strokeWidth={1.5} /></div>
                                                         <p style={{ color: '#cbd5e1', marginTop: 10 }}>Starting camera...</p>
                                                     </div>
                                                 )}
@@ -628,7 +629,7 @@ const StudentQRScannerPage: React.FC = () => {
                         {/* PROCESSING */}
                         {scanState === 'processing' && (
                             <div style={st.center}>
-                                <div style={st.spinner}>⌛</div>
+                                <div style={st.spinner}><Loader2 size={28} strokeWidth={1.5} /></div>
                                 <p style={{ color: '#94a3b8', marginTop: 12 }}>Validating attendance with server...</p>
                             </div>
                         )}
@@ -640,14 +641,14 @@ const StudentQRScannerPage: React.FC = () => {
                                 <h2 style={{ color: '#6ee7b7', margin: '16px 0 4px' }}>Attendance Marked!</h2>
                                 <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 0 16px' }}>Your attendance has been recorded successfully</p>
                                 <div style={st.resultGrid}>
-                                    <Row label="📚 Course" value={`${result.session.course.code} — ${result.session.course.title}`} />
-                                    <Row label="🎓 Faculty" value={result.session.faculty.name} />
-                                    <Row label="📋 Session" value={result.session.sessionLabel} />
-                                    {result.session.topic && <Row label="📖 Topic" value={result.session.topic} />}
-                                    {result.session.room && <Row label="📍 Room" value={result.session.room} />}
-                                    <Row label="⚡ Status" value={result.attendanceStatus === 'present' ? '✅ Present (On Time)' : '⏰ Present (Late)'}
+                                    <Row label="Course" value={`${result.session.course.code} — ${result.session.course.title}`} />
+                                    <Row label="Faculty" value={result.session.faculty.name} />
+                                    <Row label="Session" value={result.session.sessionLabel} />
+                                    {result.session.topic && <Row label="Topic" value={result.session.topic} />}
+                                    {result.session.room && <Row label="Room" value={result.session.room} />}
+                                    <Row label="Status" value={result.attendanceStatus === 'present' ? 'Present (On Time)' : 'Present (Late)'}
                                         valueColor={result.attendanceStatus === 'present' ? '#6ee7b7' : '#fcd34d'} />
-                                    <Row label="🕐 Time" value={new Date(result.scannedAt).toLocaleTimeString()} />
+                                    <Row label="Time" value={new Date(result.scannedAt).toLocaleTimeString()} />
                                 </div>
                                 <button style={st.uploadBtn} onClick={reset}>Scan Another QR</button>
                             </div>
@@ -656,7 +657,7 @@ const StudentQRScannerPage: React.FC = () => {
                         {/* ERROR */}
                         {scanState === 'error' && (
                             <div style={st.center}>
-                                <div style={{ fontSize: 52 }}>❌</div>
+                                <div style={{ color: 'var(--text-muted)' }}><XCircle size={39} strokeWidth={1.5} /></div>
                                 <h3 style={{ color: '#fca5a5', margin: '12px 0 8px' }}>Scan Failed</h3>
                                 <p style={{ color: 'var(--text-muted)', fontSize: 14, margin: '0 0 16px', maxWidth: 360, textAlign: 'center' }}>{errorMsg}</p>
                                 <button style={st.uploadBtn} onClick={reset}>Try Again</button>
@@ -691,11 +692,11 @@ const StudentQRScannerPage: React.FC = () => {
                                             </div>
                                             <div style={{ display: 'flex', gap: 10, fontSize: 12, fontWeight: 600 }}>
                                                 <span style={{ color: '#6ee7b7' }}>✓ {item.present}</span>
-                                                <span style={{ color: '#fcd34d' }}>⏰ {item.late}</span>
+                                                <span style={{ color: '#fcd34d' }}>{item.late}</span>
                                                 <span style={{ color: '#fca5a5' }}>✗ {item.absent}</span>
                                                 <span style={{ color: 'var(--text-muted)' }}>/ {item.total}</span>
                                             </div>
-                                            {pct < 75 && <div style={{ marginTop: 8, fontSize: 11, color: '#fcd34d', background: 'rgba(251,191,36,.1)', border: '1px solid rgba(251,191,36,.2)', borderRadius: 6, padding: '4px 8px' }}>⚠️ Below 75% — At Risk</div>}
+                                            {pct < 75 && <div style={{ marginTop: 8, fontSize: 11, color: '#fcd34d', background: 'rgba(251,191,36,.1)', border: '1px solid rgba(251,191,36,.2)', borderRadius: 6, padding: '4px 8px' }}>Below 75% — At Risk</div>}
                                         </div>
                                     );
                                 })}
@@ -718,7 +719,7 @@ const StudentQRScannerPage: React.FC = () => {
                                                     background: h.status === 'present' ? '#064e3b' : h.status === 'late' ? '#78350f' : '#450a0a',
                                                     color: h.status === 'present' ? '#6ee7b7' : h.status === 'late' ? '#fcd34d' : '#fca5a5',
                                                 }}>
-                                                    {h.status === 'present' ? '✓ Present' : h.status === 'late' ? '⏰ Late' : '✗ Absent'}
+                                                    {h.status === 'present' ? '✓ Present' : h.status === 'late' ? 'Late' : '✗ Absent'}
                                                 </span>
                                             </div>
                                         ))}

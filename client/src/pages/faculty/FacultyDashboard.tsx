@@ -8,27 +8,6 @@ import EmptyState from '@/components/EmptyState';
 import { BookOpen, Users, Clock, Edit3, Calendar, HelpCircle, Briefcase, Megaphone, Bell } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-/* ── Fallback data in case server analytics lists are compiling ── */
-const MOCK_ATTENDANCE = [
-    { date: '2026-01-10', presentCount: 28, totalStudents: 32 },
-    { date: '2026-01-13', presentCount: 30, totalStudents: 32 },
-    { date: '2026-01-15', presentCount: 25, totalStudents: 32 },
-    { date: '2026-01-17', presentCount: 31, totalStudents: 32 },
-    { date: '2026-01-20', presentCount: 29, totalStudents: 32 },
-    { date: '2026-01-22', presentCount: 27, totalStudents: 32 },
-    { date: '2026-01-24', presentCount: 32, totalStudents: 32 },
-];
-const MOCK_ASSIGNMENTS = [
-    { title: 'Data Structures A1', completionRate: 88 },
-    { title: 'DBMS SQL Assignment', completionRate: 74 },
-    { title: 'Midterm Research Paper', completionRate: 91 },
-];
-const MOCK_QUIZZES = [
-    { title: 'Quiz 1: Array Lists', averageScorePercentage: 76 },
-    { title: 'Quiz 2: Relational Schema', averageScorePercentage: 83 },
-    { title: 'Quiz 3: Normalization', averageScorePercentage: 68 },
-];
-
 const FacultyDashboard: React.FC = () => {
     const { accessToken, user } = useAuth();
     const [courses, setCourses] = useState<any[]>([]);
@@ -36,7 +15,7 @@ const FacultyDashboard: React.FC = () => {
     const [analytics, setAnalytics] = useState<FacultyAnalytics | null>(null);
     const [announcements, setAnnouncements] = useState<any[]>([]);
     const [timetable, setTimetable] = useState<any[]>([]);
-    const [stats, setStats] = useState({ totalStudents: 0, pendingGrading: 4, averagePerformance: 82 });
+    const [stats, setStats] = useState({ totalStudents: 0 });
 
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState('');
@@ -68,7 +47,7 @@ const FacultyDashboard: React.FC = () => {
                             console.warn('Roster read failed for', c.code);
                         }
                     }
-                    setStats(prev => ({ ...prev, totalStudents: studentsCount || 42 }));
+                    setStats(prev => ({ ...prev, totalStudents: studentsCount }));
                 }
 
                 // Fetch Announcements
@@ -104,33 +83,22 @@ const FacultyDashboard: React.FC = () => {
     const activeCourseName = activeCourse?.title || 'Selected Course';
 
     // Chart trend datasets
-    const attendanceData = (analytics?.attendanceTrends && analytics.attendanceTrends.length > 0)
-        ? analytics.attendanceTrends : MOCK_ATTENDANCE;
-    const assignmentData = (analytics?.assignmentStats && analytics.assignmentStats.length > 0)
-        ? analytics.assignmentStats : MOCK_ASSIGNMENTS;
-    const quizData = (analytics?.quizDistributions && analytics.quizDistributions.length > 0)
-        ? analytics.quizDistributions : MOCK_QUIZZES;
-
-    // Fallback timetable slots if database has empty timeline
-    const fallbackTimetable = [
-        { dayOfWeek: 'Monday', startTime: '09:00', endTime: '10:30', room: 'Room 202', subject: { name: 'Data Structures' } },
-        { dayOfWeek: 'Wednesday', startTime: '11:00', endTime: '12:30', room: 'Lab 4', subject: { name: 'DBMS Lab' } },
-        { dayOfWeek: 'Friday', startTime: '14:00', endTime: '15:30', room: 'Room 101', subject: { name: 'Data Structures' } },
-    ];
-
-    const displaySchedule = timetable.length > 0 ? timetable : fallbackTimetable;
+    const attendanceData = analytics?.attendanceTrends || [];
+    const assignmentData = analytics?.assignmentStats || [];
+    const quizData = (analytics?.quizDistributions || []).filter((q: any) => q.attemptCount > 0);
+    const displaySchedule = timetable;
 
     return (
         <div style={styles.page}>
             {/* Header Greeting */}
             <div style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>Welcome back, Prof. {user?.name}! 👋</h1>
-                    <p style={styles.subtitle}>Here is your academic overview, schedule, and engagement insights today.</p>
+                    <h1 style={styles.title}>Welcome back, {user?.name}</h1>
+                    <p style={styles.subtitle}>Your courses, timetable and how each class is doing.</p>
                 </div>
                 {courses.length > 0 && (
                     <div style={styles.selectGroup}>
-                        <label htmlFor="fd-course-select" style={styles.selectLabel}>Analytics Focus:</label>
+                        <label htmlFor="fd-course-select" style={styles.selectLabel}>Course:</label>
                         <select
                             id="fd-course-select"
                             style={styles.select}
@@ -150,29 +118,29 @@ const FacultyDashboard: React.FC = () => {
                 <div style={styles.statCard}>
                     <div style={{ ...styles.statIconWrap, background: '#eff6ff', color: '#1e40af' }}><BookOpen size={20} /></div>
                     <div>
-                        <div style={styles.statLabel}>Assigned Courses</div>
+                        <div style={styles.statLabel}>My courses</div>
                         <div style={styles.statVal}>{courses.length}</div>
                     </div>
                 </div>
                 <div style={styles.statCard}>
                     <div style={{ ...styles.statIconWrap, background: '#ecfdf5', color: '#065f46' }}><Users size={20} /></div>
                     <div>
-                        <div style={styles.statLabel}>Total Students</div>
+                        <div style={styles.statLabel}>Students</div>
                         <div style={styles.statVal}>{stats.totalStudents}</div>
                     </div>
                 </div>
                 <div style={styles.statCard}>
                     <div style={{ ...styles.statIconWrap, background: '#fffbeb', color: '#92400e' }}><Edit3 size={20} /></div>
                     <div>
-                        <div style={styles.statLabel}>Pending Evaluations</div>
-                        <div style={styles.statVal}>{stats.pendingGrading}</div>
+                        <div style={styles.statLabel}>Ungraded submissions</div>
+                        <div style={styles.statVal}>{analytics ? analytics.pendingGrading ?? 0 : '—'}</div>
                     </div>
                 </div>
                 <div style={styles.statCard}>
                     <div style={{ ...styles.statIconWrap, background: '#f5f3ff', color: '#5b21b6' }}><Clock size={20} /></div>
                     <div>
-                        <div style={styles.statLabel}>Class Performance</div>
-                        <div style={styles.statVal}>{stats.averagePerformance}%</div>
+                        <div style={styles.statLabel}>Quiz average</div>
+                        <div style={styles.statVal}>{analytics?.quizAverage != null ? `${analytics.quizAverage}%` : '—'}</div>
                     </div>
                 </div>
             </div>
@@ -183,37 +151,38 @@ const FacultyDashboard: React.FC = () => {
                 <div style={styles.leftCol}>
                     {courses.length === 0 ? (
                         <EmptyState
-                            icon="📋"
-                            title="No Assigned Classes Found"
-                            message="Ask your registrar or admin to map courses to your account."
+                            title="No courses assigned yet"
+                            message="An administrator needs to set you as the faculty for a course."
                         />
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
                             {/* Attendance Trends */}
                             <div style={styles.chartCard}>
-                                <h3 style={styles.cardTitle}>Attendance Trajectory — {activeCourseName}</h3>
-                                <AttendanceTrendChart data={attendanceData} />
+                                <h3 style={styles.cardTitle}>Attendance, last 10 classes — {activeCourseName}</h3>
+                                {attendanceData.length
+                                    ? <AttendanceTrendChart data={attendanceData} />
+                                    : <div style={styles.emptySmall}>No attendance taken for this course yet.</div>}
                             </div>
 
                             {/* Two-split metrics graph */}
                             <div style={styles.chartSplitRow}>
                                 <div style={styles.chartCard}>
-                                    <h3 style={styles.cardTitle}>Assignment Completion Rate (%)</h3>
-                                    <PerformanceChart
+                                    <h3 style={styles.cardTitle}>Assignments submitted (%)</h3>
+                                    {assignmentData.length === 0 ? <div style={styles.emptySmall}>No assignments yet.</div> : <PerformanceChart
                                         data={assignmentData}
                                         nameKey="title"
                                         dataKey="completionRate"
                                         fillColor="#3b82f6"
-                                    />
+                                    />}
                                 </div>
                                 <div style={styles.chartCard}>
-                                    <h3 style={styles.cardTitle}>Quiz Score Distribution (%)</h3>
-                                    <PerformanceChart
+                                    <h3 style={styles.cardTitle}>Average quiz score (%)</h3>
+                                    {quizData.length === 0 ? <div style={styles.emptySmall}>No quiz attempts yet.</div> : <PerformanceChart
                                         data={quizData}
                                         nameKey="title"
                                         dataKey="averageScorePercentage"
                                         fillColor="#f59e0b"
-                                    />
+                                    />}
                                 </div>
                             </div>
                         </div>
@@ -225,9 +194,10 @@ const FacultyDashboard: React.FC = () => {
                     {/* Weekly Timetable Widget */}
                     <div style={styles.sectionCard}>
                         <div style={styles.sectionHeaderRow}>
-                            <h3 style={styles.cardTitle}>⏰ Class Timetable Slots</h3>
+                            <h3 style={styles.cardTitle}>Timetable</h3>
                             <Link to="/faculty/calendar" style={styles.actionLink}>View Timetable</Link>
                         </div>
+                        {displaySchedule.length === 0 && <div style={styles.emptySmall}>No timetable slots assigned to you yet.</div>}
                         <div style={styles.timetableList}>
                             {displaySchedule.map((slot, idx) => (
                                 <div key={idx} style={styles.timetableItem}>
@@ -237,9 +207,9 @@ const FacultyDashboard: React.FC = () => {
                                     <div style={styles.timetableInfo}>
                                         <div style={styles.timetableSubject}>{slot.course?.title || slot.subject?.name || slot.courseName || 'Class Session'}</div>
                                         <div style={styles.timetableDetails}>
-                                            <span>⌚ {slot.startTime} - {slot.endTime}</span>
+                                            <span>{slot.startTime}–{slot.endTime}</span>
                                             <span>•</span>
-                                            <span>📍 {slot.classroom || slot.room || 'TBA'}</span>
+                                            <span>{slot.classroom || slot.room || 'Room not set'}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -250,11 +220,11 @@ const FacultyDashboard: React.FC = () => {
                     {/* Admin Announcements Widget */}
                     <div style={styles.sectionCard}>
                         <div style={styles.sectionHeaderRow}>
-                            <h3 style={styles.cardTitle}>📢 Circulars & Notices</h3>
-                            <Link to="/faculty/announcements" style={styles.actionLink}>All Bulletins</Link>
+                            <h3 style={styles.cardTitle}>Announcements</h3>
+                            <Link to="/faculty/announcements" style={styles.actionLink}>View all</Link>
                         </div>
                         {announcements.length === 0 ? (
-                            <div style={styles.emptySmall}>No active notices published.</div>
+                            <div style={styles.emptySmall}>No announcements yet.</div>
                         ) : (
                             <div style={styles.noticesList}>
                                 {announcements.map((ann, idx) => (
@@ -275,13 +245,13 @@ const FacultyDashboard: React.FC = () => {
 
                     {/* Quick Access Addons Panels */}
                     <div style={styles.sectionCard}>
-                        <h3 style={styles.cardTitle}>🛠️ Rapid Action Panel</h3>
+                        <h3 style={styles.cardTitle}>Shortcuts</h3>
                         <div style={styles.rapidGrid}>
                             <Link to="/faculty/leaves" style={styles.rapidItem}>
-                                <Briefcase size={16} /> Apply Leaves
+                                <Briefcase size={16} /> Apply for leave
                             </Link>
                             <Link to="/faculty/doubts" style={styles.rapidItem}>
-                                <HelpCircle size={16} /> Doubt solver
+                                <HelpCircle size={16} /> Student doubts
                             </Link>
                         </div>
                     </div>

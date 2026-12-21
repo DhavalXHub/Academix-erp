@@ -10,6 +10,7 @@ const StudentMentorshipPage: React.FC = () => {
 
     const [advisor, setAdvisor] = useState<{ _id: string; name: string; email: string } | null>(null);
     const [notes, setNotes] = useState<MentorshipNote[]>([]);
+    const [metrics, setMetrics] = useState<{ attendanceRate: number | null; resultAverage: number | null; backlogsCount: number | null } | null>(null);
     const [meetings, setMeetings] = useState<MentorshipMeeting[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
@@ -34,6 +35,7 @@ const StudentMentorshipPage: React.FC = () => {
             const res = await fetchStudentMentorship(accessToken);
             setAdvisor(res.mentor);
             setNotes(res.notes || []);
+            setMetrics(res.metrics || null);
             setMeetings(res.meetings || []);
         } catch (e: any) {
             showToast(e.message || 'Failed to load mentorship records.', false);
@@ -73,7 +75,7 @@ const StudentMentorshipPage: React.FC = () => {
                 scheduledAt,
                 targetUserId: advisor._id,
             });
-            showToast('✅ Mentorship meeting proposed successfully!');
+            showToast('Mentorship meeting proposed successfully!');
             setMeetingTitle('');
             setMeetingDesc('');
             setScheduledAt('');
@@ -97,11 +99,10 @@ const StudentMentorshipPage: React.FC = () => {
         }
     };
 
-    // Calculate current GPA and Attendance metrics based on latest note
-    const latestNote = notes.length > 0 ? notes[0] : null;
-    const currentGPA = latestNote ? latestNote.gpa : 8.2; // default realistic seed fallback
-    const currentAtt = latestNote ? latestNote.attendanceRate : 85;
-    const currentBacklogs = latestNote ? latestNote.backlogsCount : 0;
+    // Computed from your attendance and published results (not typed in by anyone).
+    const currentResults = metrics?.resultAverage ?? null;
+    const currentAtt = metrics?.attendanceRate ?? null;
+    const currentBacklogs = metrics?.backlogsCount ?? null;
 
     return (
         <div className="responsive-page responsive-mentorship-page" style={styles.page}>
@@ -161,32 +162,32 @@ const StudentMentorshipPage: React.FC = () => {
 
                         {/* Performance Metrics snapshot */}
                         <div style={styles.card}>
-                            <h3 style={styles.cardHeading}>Advisor File Snapshot</h3>
+                            <h3 style={styles.cardHeading}>Your record</h3>
                             <div className="responsive-stats-grid" style={styles.statsRoster}>
                                 <div style={styles.statBox}>
-                                    <span style={styles.statLabel}>Recorded CGPA</span>
-                                    <span style={{ ...styles.statVal, color: currentGPA >= 8.5 ? '#10b981' : currentGPA < 7.0 ? '#ef4444' : 'var(--text-main)' }}>{currentGPA}</span>
+                                    <span style={styles.statLabel}>Results average</span>
+                                    <span style={{ ...styles.statVal, color: currentResults === null ? 'var(--text-muted)' : currentResults < 40 ? '#ef4444' : 'var(--text-main)' }}>{currentResults !== null ? `${currentResults}%` : '—'}</span>
                                 </div>
                                 <div style={styles.statBox}>
                                     <span style={styles.statLabel}>Attendance</span>
-                                    <span style={{ ...styles.statVal, color: currentAtt < 75 ? '#ef4444' : '#10b981' }}>{currentAtt}%</span>
+                                    <span style={{ ...styles.statVal, color: currentAtt === null ? 'var(--text-muted)' : currentAtt < 75 ? '#ef4444' : '#10b981' }}>{currentAtt !== null ? `${currentAtt}%` : '—'}</span>
                                 </div>
                                 <div style={styles.statBox}>
-                                    <span style={styles.statLabel}>Active Backlogs</span>
-                                    <span style={{ ...styles.statVal, color: currentBacklogs > 0 ? '#ef4444' : '#6b7280' }}>{currentBacklogs}</span>
+                                    <span style={styles.statLabel}>Failed finals</span>
+                                    <span style={{ ...styles.statVal, color: (currentBacklogs ?? 0) > 0 ? '#ef4444' : 'var(--text-muted)' }}>{currentBacklogs ?? '—'}</span>
                                 </div>
                             </div>
-                            {currentAtt < 75 && (
+                            {currentAtt !== null && currentAtt < 75 && (
                                 <div style={styles.warningBox}>
                                     <AlertTriangle size={16} />
-                                    <span>Critical: Your attendance is below the 75% university requirement. Contact advisor immediately.</span>
+                                    <span>Your attendance is below the 75% requirement. Talk to your mentor about how to catch up.</span>
                                 </div>
                             )}
                         </div>
 
                         {/* Meetings Schedule */}
                         <div style={styles.card}>
-                            <h3 style={styles.cardHeading}>🗓️ Advising Sessions</h3>
+                            <h3 style={styles.cardHeading}>Advising Sessions</h3>
                             <div style={styles.meetingsList}>
                                 {meetings.length === 0 ? (
                                     <p style={styles.emptyText}>No advising sessions scheduled.</p>
@@ -204,7 +205,7 @@ const StudentMentorshipPage: React.FC = () => {
                                                     }}>{m.status.toUpperCase()}</span>
                                                 </div>
                                                 {m.description && <p style={styles.meetingDesc}>{m.description}</p>}
-                                                <p style={styles.meetingTime}>🗓️ {new Date(m.scheduledAt).toLocaleString()}</p>
+                                                <p style={styles.meetingTime}>{new Date(m.scheduledAt).toLocaleString()}</p>
                                                 
                                                 {/* Action Buttons for incoming requests */}
                                                 {!isProposedByStudent && m.status === 'pending' && (
@@ -250,13 +251,15 @@ const StudentMentorshipPage: React.FC = () => {
                                             <div style={styles.timelinePoint}>●</div>
                                             <div style={styles.timelineContent}>
                                                 <div style={styles.timelineTop}>
-                                                    <strong style={styles.timelineTitle}>Advising Review Session</strong>
+                                                    <strong style={styles.timelineTitle}>Advising note</strong>
                                                     <span style={styles.timelineDate}>{new Date(n.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
                                                 </div>
                                                 <p style={styles.timelineText}>"{n.note}"</p>
-                                                <div style={styles.timelineMeta}>
-                                                    <span>Recorded metrics: CGPA {n.gpa} • Attendance {n.attendanceRate}%</span>
-                                                </div>
+                                                {typeof n.attendanceRate === 'number' && (
+                                                    <div style={styles.timelineMeta}>
+                                                        <span>Attendance when noted: {n.attendanceRate}%</span>
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
                                     ))

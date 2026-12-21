@@ -24,7 +24,7 @@ window.alert = (message?: unknown) => {
     const text = String(message ?? '');
     const isError = ERROR_HINT.test(text);
     const toast = document.createElement('div');
-    toast.textContent = (isError ? '⚠️ ' : '✅ ') + text;
+    toast.textContent = (isError ? '' : '') + text;
     if (isError) toast.setAttribute('role', 'alert');
     Object.assign(toast.style, {
         padding: '12px 16px', borderRadius: '10px', pointerEvents: 'auto', cursor: 'pointer',

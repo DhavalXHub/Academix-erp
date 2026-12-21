@@ -1,13 +1,14 @@
 import React, { useEffect, useState, FormEvent } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth, UserRole } from '@/contexts/AuthContext';
+import { GraduationCap, Presentation, Settings2, Eye, EyeOff, type LucideIcon } from 'lucide-react';
 
-type RoleOption = { value: UserRole; label: string; emoji: string; description: string };
+type RoleOption = { value: UserRole; label: string; Icon: LucideIcon; description: string };
 
 const ROLES: RoleOption[] = [
-    { value: 'student', label: 'Student', emoji: '🎓', description: 'Access your courses, grades & attendance' },
-    { value: 'faculty', label: 'Faculty', emoji: '🏫', description: 'Manage classes, quizzes & assignments' },
-    { value: 'admin', label: 'Admin', emoji: '⚙️', description: 'Oversee the entire institution' },
+    { value: 'student', label: 'Student', Icon: GraduationCap, description: 'Courses, grades and attendance' },
+    { value: 'faculty', label: 'Faculty', Icon: Presentation, description: 'Classes, quizzes and assignments' },
+    { value: 'admin', label: 'Admin', Icon: Settings2, description: 'Users, courses, fees and admissions' },
 ];
 
 const DEMO_CREDS: Record<UserRole, { email: string; password: string }> = {
@@ -80,13 +81,13 @@ const LoginPage: React.FC = () => {
                         <span style={styles.logoText}>Academix</span>
                     </div>
                     <h1 style={styles.title}>Welcome back</h1>
-                    <p style={styles.subtitle}>Sign in to your Smart Campus portal</p>
+                    <p style={styles.subtitle}>Sign in to Academix</p>
                 </div>
 
                 {/* Role Selection */}
                 {!selectedRole && (
                     <div>
-                        <p style={styles.roleLabel}>Choose your role to continue</p>
+                        <p style={styles.roleLabel}>I am signing in as</p>
                         <div style={styles.roleGrid}>
                             {ROLES.map((r) => (
                                 <button
@@ -102,7 +103,7 @@ const LoginPage: React.FC = () => {
                                         (e.currentTarget as HTMLButtonElement).style.background ='var(--card-bg)';
                                     }}
                                 >
-                                    <span style={styles.roleEmoji}>{r.emoji}</span>
+                                    <span style={styles.roleEmoji}><r.Icon size={24} strokeWidth={1.75} /></span>
                                     <div>
                                         <span style={styles.roleCardLabel}>{r.label}</span>
                                         <span style={styles.roleCardDesc}>{r.description}</span>
@@ -117,7 +118,7 @@ const LoginPage: React.FC = () => {
                 {selectedRole && (
                     <form onSubmit={handleSubmit} style={styles.form} noValidate>
                         <div style={styles.roleBadge}>
-                            <span>{ROLES.find(r => r.value === selectedRole)?.emoji} {ROLES.find(r => r.value === selectedRole)?.label}</span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>{(() => { const r = ROLES.find(x => x.value === selectedRole); return r ? <><r.Icon size={16} /> {r.label}</> : null; })()}</span>
                             <button
                                 type="button" style={styles.changeRole}
                                 onClick={() => { setSelectedRole(null); setErrorMessage(''); setEmail(''); setPassword(''); }}
@@ -125,7 +126,7 @@ const LoginPage: React.FC = () => {
                         </div>
 
                         {errorMessage && (
-                            <div style={styles.errorBox} role="alert">⚠️ {errorMessage}</div>
+                            <div style={styles.errorBox} role="alert">{errorMessage}</div>
                         )}
 
                         <div style={styles.fieldWrapper}>
@@ -149,7 +150,9 @@ const LoginPage: React.FC = () => {
                                 <button
                                     type="button" style={styles.eyeBtn}
                                     onClick={() => setShowPassword(v => !v)}
-                                >{showPassword ? '🙈' : '👁️'}</button>
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    aria-pressed={showPassword}
+                                >{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button>
                             </div>
                         </div>
 
@@ -158,18 +161,18 @@ const LoginPage: React.FC = () => {
                             style={{ ...styles.submitBtn, opacity: isLoading ? 0.7 : 1, cursor: isLoading ? 'not-allowed' : 'pointer' }}
                             disabled={isLoading}
                         >
-                            {isLoading ? '⏳ Signing in...' : 'Sign in →'}
+                            {isLoading ? 'Signing in…' : 'Sign in'}
                         </button>
                     </form>
                 )}
 
                 {/* Demo Credentials Section */}
                 <div style={styles.demoSection}>
-                    <p style={styles.demoTitle}>Quick Demo Login</p>
+                    <p style={styles.demoTitle}>Demo accounts</p>
                     <div style={styles.demoBtnRow}>
                         {ROLES.map(r => (
-                            <button key={r.value} style={styles.demoBtn} onClick={() => fillDemo(r.value)}>
-                                {r.emoji} {r.label}
+                            <button key={r.value} type="button" style={styles.demoBtn} onClick={() => fillDemo(r.value)}>
+                                <r.Icon size={14} /> {r.label}
                             </button>
                         ))}
                     </div>
@@ -217,7 +220,7 @@ const styles: Record<string, React.CSSProperties> = {
         cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 14,
         textAlign: 'left', transition: 'all 0.15s', width: '100%',
     },
-    roleEmoji: { fontSize: 28, minWidth: 40, textAlign: 'center' },
+    roleEmoji: { minWidth: 40, display: 'flex', justifyContent: 'center', color: 'var(--primary)' },
     roleCardLabel: { fontWeight: 700, fontSize: 15, display: 'block', color: 'var(--text-main)' },
     roleCardDesc: { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginTop: 2, fontWeight: 500 },
     roleBadge: {
@@ -245,7 +248,7 @@ const styles: Record<string, React.CSSProperties> = {
     inputWrapper: { position: 'relative' },
     eyeBtn: {
         position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)',
-        background: 'none', border: 'none', cursor: 'pointer', fontSize: 16, lineHeight: 1,
+        background: 'none', border: 'none', cursor: 'pointer', lineHeight: 1, display: 'flex', color: 'var(--text-muted)', padding: 4,
     },
     submitBtn: {
         background: 'var(--primary)', border: 'none', borderRadius: 12, padding: '12px',
@@ -260,6 +263,7 @@ const styles: Record<string, React.CSSProperties> = {
     demoTitle: { margin: '0 0 10px', fontSize: 12, fontWeight: 700, color: 'var(--text-main)', textTransform: 'uppercase', letterSpacing: '0.05em' },
     demoBtnRow: { display: 'flex', gap: 8, justifyContent: 'center', marginBottom: 8 },
     demoBtn: {
+        display: 'inline-flex', alignItems: 'center', gap: 6,
         padding: '6px 14px', borderRadius: 8, border: '1px solid var(--border-color)', background:'var(--card-bg)',
         fontSize: 12, fontWeight: 600, cursor: 'pointer', color: 'var(--text-main)', transition: 'all 0.15s',
     },

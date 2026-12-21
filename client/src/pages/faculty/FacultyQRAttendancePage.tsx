@@ -8,6 +8,7 @@ import {
 } from '@/services/qrAttendanceService';
 import type { QRSession } from '@/services/qrAttendanceService';
 import type { Course } from '@/services/courseService';
+import { PauseCircle, ScanLine, Smartphone } from 'lucide-react';
 
 /* ─── tiny QR renderer using a canvas + qrcode-svg URL ─────────────────────── */
 const QRDisplay: React.FC<{ token: string; size?: number }> = ({ token, size = 240 }) => {
@@ -160,14 +161,14 @@ const FacultyQRAttendancePage: React.FC = () => {
             {/* Toast */}
             {toast && (
                 <div style={{ ...s.toast, background: toast.type === 'error' ? '#7f1d1d' : '#064e3b', borderColor: toast.type === 'error' ? '#ef4444' : '#10b981' }}>
-                    {toast.type === 'error' ? '⚠️' : '✅'} {toast.msg}
+                    {toast.msg}
                 </div>
             )}
 
             {/* Header */}
             <div style={s.header}>
                 <div>
-                    <h1 style={s.title}>🎯 QR Attendance</h1>
+                    <h1 style={s.title}>QR Attendance</h1>
                     <p style={s.subtitle}>Generate secure QR codes for real-time student attendance</p>
                 </div>
                 {session && (
@@ -184,7 +185,7 @@ const FacultyQRAttendancePage: React.FC = () => {
                     {!session || session.status === 'ended' ? (
                         /* Setup Form */
                         <div style={s.card}>
-                            <h2 style={s.cardTitle}>📋 Session Setup</h2>
+                            <h2 style={s.cardTitle}>Session Setup</h2>
                             <div style={s.field}>
                                 <label style={s.label}>Course *</label>
                                 <select style={s.select} value={selectedCourse} onChange={e => setSelectedCourse(e.target.value)}>
@@ -208,20 +209,20 @@ const FacultyQRAttendancePage: React.FC = () => {
                             </div>
                             <div style={s.row2}>
                                 <div style={s.field}>
-                                    <label style={s.label}>⏱ Duration (min)</label>
+                                    <label style={s.label}>Duration (min)</label>
                                     <select style={s.select} value={duration} onChange={e => setDuration(Number(e.target.value))}>
                                         {[5, 10, 15, 20, 30, 45, 60].map(v => <option key={v} value={v}>{v} min</option>)}
                                     </select>
                                 </div>
                                 <div style={s.field}>
-                                    <label style={s.label}>⚡ Late After (min)</label>
+                                    <label style={s.label}>Late After (min)</label>
                                     <select style={s.select} value={lateAfter} onChange={e => setLateAfter(Number(e.target.value))}>
                                         {[5, 10, 15, 20].map(v => <option key={v} value={v}>{v} min</option>)}
                                     </select>
                                 </div>
                             </div>
                             <button style={{ ...s.btn, ...s.btnPrimary, opacity: loading ? 0.7 : 1 }} onClick={handleGenerate} disabled={loading}>
-                                {loading ? '⌛ Generating...' : '🚀 Generate QR Attendance'}
+                                {loading ? 'Generating...' : 'Generate QR Attendance'}
                             </button>
                         </div>
                     ) : (
@@ -231,7 +232,7 @@ const FacultyQRAttendancePage: React.FC = () => {
                                 <div>
                                     <div style={s.courseTag}>{session.course.code}</div>
                                     <div style={s.sessionName}>{session.sessionLabel} {session.topic ? `— ${session.topic}` : ''}</div>
-                                    {session.room && <div style={s.roomTag}>📍 {session.room}</div>}
+                                    {session.room && <div style={s.roomTag}>{session.room}</div>}
                                 </div>
                                 <div style={s.countdownBox}>
                                     <div style={{ ...s.countdown, color: remaining < 60 ? '#ef4444' : '#10b981' }}>{countdown}</div>
@@ -248,7 +249,7 @@ const FacultyQRAttendancePage: React.FC = () => {
                             <div style={s.qrWrap}>
                                 {session.status === 'paused' && (
                                     <div style={s.qrOverlay}>
-                                        <div style={{ fontSize: 48 }}>⏸</div>
+                                        <div style={{ color: 'var(--text-muted)' }}><PauseCircle size={36} strokeWidth={1.5} /></div>
                                         <div style={{ color: '#f59e0b', fontWeight: 700, marginTop: 8 }}>PAUSED</div>
                                     </div>
                                 )}
@@ -259,13 +260,13 @@ const FacultyQRAttendancePage: React.FC = () => {
                             {/* Controls */}
                             <div style={s.controls}>
                                 {session.status === 'active' && (
-                                    <button style={{ ...s.btn, ...s.btnWarning }} onClick={() => handleStatus('paused')}>⏸ Pause</button>
+                                    <button style={{ ...s.btn, ...s.btnWarning }} onClick={() => handleStatus('paused')}>Pause</button>
                                 )}
                                 {session.status === 'paused' && (
                                     <button style={{ ...s.btn, ...s.btnSuccess }} onClick={() => handleStatus('active')}>▶ Resume</button>
                                 )}
-                                <button style={{ ...s.btn, background: '#1e293b', color: '#94a3b8', border: '1px solid #334155' }} onClick={handleRegenerate}>🔄 Regenerate QR</button>
-                                <button style={{ ...s.btn, ...s.btnDanger }} onClick={() => handleStatus('ended')}>⏹ End Session</button>
+                                <button style={{ ...s.btn, background: '#1e293b', color: '#94a3b8', border: '1px solid #334155' }} onClick={handleRegenerate}>Regenerate QR</button>
+                                <button style={{ ...s.btn, ...s.btnDanger }} onClick={() => handleStatus('ended')}>End Session</button>
                             </div>
                         </div>
                     )}
@@ -297,10 +298,10 @@ const FacultyQRAttendancePage: React.FC = () => {
 
                             {/* Live Feed */}
                             <div style={s.card}>
-                                <h3 style={s.cardTitle}>📡 Live Attendance Feed</h3>
+                                <h3 style={s.cardTitle}>Live Attendance Feed</h3>
                                 {session.scans.length === 0 ? (
                                     <div style={s.emptyFeed}>
-                                        <div style={{ fontSize: 40 }}>👀</div>
+                                        <div style={{ color: 'var(--text-muted)' }}><ScanLine size={30} strokeWidth={1.5} /></div>
                                         <p>Waiting for students to scan...</p>
                                     </div>
                                 ) : (
@@ -321,7 +322,7 @@ const FacultyQRAttendancePage: React.FC = () => {
                                                         background: scan.attendanceStatus === 'present' ? '#064e3b' : '#78350f',
                                                         color: scan.attendanceStatus === 'present' ? '#6ee7b7' : '#fcd34d',
                                                     }}>
-                                                        {scan.attendanceStatus === 'present' ? '✓ On Time' : '⏰ Late'}
+                                                        {scan.attendanceStatus === 'present' ? '✓ On Time' : 'Late'}
                                                     </span>
                                                     <button style={s.removeBtn} title="Remove scan" onClick={() => handleRemoveScan(sid)}>✕</button>
                                                 </div>
@@ -336,7 +337,7 @@ const FacultyQRAttendancePage: React.FC = () => {
                     {!session && (
                         <div style={s.card}>
                             <div style={s.emptyFeed}>
-                                <div style={{ fontSize: 56 }}>📲</div>
+                                <div style={{ color: 'var(--text-muted)' }}><Smartphone size={42} strokeWidth={1.5} /></div>
                                 <h3 style={{ color: '#94a3b8', margin: '12px 0 4px' }}>No Active Session</h3>
                                 <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Generate a QR session to start taking attendance</p>
                             </div>

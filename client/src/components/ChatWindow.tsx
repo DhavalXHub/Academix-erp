@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSocket, Message } from '@/contexts/SocketContext';
 import { getConversation, sendMessage, markConversationRead } from '@/services/messageService';
 import MessageBubble from './MessageBubble';
+import { Loader2, MessageSquare, Send } from 'lucide-react';
 
 interface ChatWindowProps {
     recipientId: string;
@@ -161,7 +162,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ recipientId, recipientName, onM
                     <div style={styles.infoText}>Loading messages...</div>
                 ) : messages.length === 0 ? (
                     <div style={styles.emptyChat}>
-                        <div style={{ fontSize: 56, marginBottom: 12 }}>👋</div>
+                        <div style={{ color: 'var(--text-muted)', marginBottom: 12 }}><MessageSquare size={42} strokeWidth={1.5} /></div>
                         <p style={{ fontWeight: 600, color: 'var(--text-main)', margin: '0 0 6px' }}>
                             Say hello to {recipientName}!
                         </p>
@@ -204,7 +205,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({ recipientId, recipientName, onM
                         transform: newMessage.trim() && !isSending ? 'scale(1)' : 'scale(0.95)',
                     }}
                 >
-                    {isSending ? '⏳' : '➤'}
+                    {isSending ? <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> : <Send size={16} />}
                 </button>
             </form>
         </div>

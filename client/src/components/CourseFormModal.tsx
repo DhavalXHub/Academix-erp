@@ -43,7 +43,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({ isOpen, onClose, onSu
         <div style={styles.overlay} onClick={onClose}>
             <div style={styles.modal} onClick={e => e.stopPropagation()}>
                 <div style={styles.header}>
-                    <h2 style={styles.title}>{isEdit ? '✏️ Edit Course' : '➕ New Course'}</h2>
+                    <h2 style={styles.title}>{isEdit ? 'Edit Course' : 'New Course'}</h2>
                     <button style={styles.closeBtn} onClick={onClose}>✕</button>
                 </div>
 

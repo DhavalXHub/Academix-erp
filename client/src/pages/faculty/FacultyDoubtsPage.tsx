@@ -75,7 +75,7 @@ const FacultyDoubtsPage: React.FC = () => {
             const res = await replyToDoubt(accessToken, selectedDoubt._id, replyMsg);
             setSelectedDoubt(res.doubt);
             setReplyMsg('');
-            showToast('✅ Reply sent!');
+            showToast('Reply sent!');
             if (selectedCourse) loadDoubts(selectedCourse._id);
         } catch (e: any) {
             showToast(e.message || 'Failed to submit reply.', false);
@@ -89,7 +89,7 @@ const FacultyDoubtsPage: React.FC = () => {
         const newStatus = currentStatus === 'open' ? 'resolved' : 'open';
         try {
             await updateDoubtStatus(accessToken, doubtId, newStatus);
-            showToast(newStatus === 'resolved' ? '✅ Query marked as Resolved!' : '🔄 Query re-opened.');
+            showToast(newStatus === 'resolved' ? 'Query marked as Resolved!' : 'Query re-opened.');
             loadDoubts(selectedCourse._id);
         } catch (e: any) {
             showToast('Failed to update status.', false);
@@ -174,8 +174,8 @@ const FacultyDoubtsPage: React.FC = () => {
                                             </div>
                                             <p style={styles.doubtDescExcerpt}>{d.description}</p>
                                             <div style={styles.doubtMeta}>
-                                                <span>👤 {d.student?.name || 'Student'}</span>
-                                                <span>💬 {d.replies.length} replies</span>
+                                                <span>{d.student?.name || 'Student'}</span>
+                                                <span>{d.replies.length} replies</span>
                                             </div>
                                         </div>
                                     );
@@ -220,7 +220,7 @@ const FacultyDoubtsPage: React.FC = () => {
                                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
                                             <User size={16} color="#6366f1" />
                                             <strong style={{ fontSize: 13, color: '#312e81' }}>{selectedDoubt.student?.name} (Student)</strong>
-                                            <span style={styles.timeText}>📅 {new Date(selectedDoubt.createdAt).toLocaleString()}</span>
+                                            <span style={styles.timeText}>{new Date(selectedDoubt.createdAt).toLocaleString()}</span>
                                         </div>
                                         <p style={styles.originalDesc}>{selectedDoubt.description}</p>
                                     </div>
@@ -244,7 +244,7 @@ const FacultyDoubtsPage: React.FC = () => {
                                                     >
                                                         <div style={styles.replyHeader}>
                                                             <strong style={{ fontSize: 12, color: isFacultyReply ? '#1e3a8a' : '#334155' }}>
-                                                                {reply.user?.name} {isFacultyReply && '👨‍🏫'}
+                                                                {reply.user?.name} {isFacultyReply && <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--primary)', marginLeft: 4 }}>Faculty</span>}
                                                             </strong>
                                                             <span style={styles.timeText}>{new Date(reply.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                                         </div>

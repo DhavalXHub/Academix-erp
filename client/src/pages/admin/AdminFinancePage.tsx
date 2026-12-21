@@ -5,6 +5,8 @@ import api from '@/services/api';
 import FinanceStatsCards from '@/components/FinanceStatsCards';
 import InvoiceCard from '@/components/InvoiceCard';
 import PaymentHistoryTable from '@/components/PaymentHistoryTable';
+import { formatMoney } from '@/utils/money';
+import { Wallet, AlertCircle, FileText } from 'lucide-react';
 
 const AdminFinancePage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -60,9 +62,9 @@ const AdminFinancePage: React.FC = () => {
     const totalInvoices = invoices.length;
 
     const stats = [
-        { label: 'Total Revenue', value: `$${totalRevenue.toLocaleString()}`, color: '#10b981', icon: '💰' },
-        { label: 'Pending Dues', value: `$${pendingDues.toLocaleString()}`, color: '#ef4444', icon: '📉' },
-        { label: 'Invoices Issued', value: totalInvoices, color: '#3b82f6', icon: '📄' },
+        { label: 'Fees collected', value: formatMoney(totalRevenue), color: '#10b981', icon: <Wallet size={22} /> },
+        { label: 'Pending dues', value: formatMoney(pendingDues), color: '#ef4444', icon: <AlertCircle size={22} /> },
+        { label: 'Invoices issued', value: totalInvoices, color: '#3b82f6', icon: <FileText size={22} /> },
     ];
 
     if (isLoading) return <div style={{ padding: 40, textAlign: 'center' }}>Loading Finance Hub...</div>;
@@ -94,7 +96,7 @@ const AdminFinancePage: React.FC = () => {
                             </select>
                             
                             <div style={{ display: 'flex', gap: 12 }}>
-                                <input required type="number" min="1" step="0.01" placeholder="Amount Due ($)" style={styles.input} 
+                                <input required type="number" min="1" step="0.01" placeholder="Amount due (₹)" style={styles.input} 
                                     value={formData.amountDue} onChange={e => setFormData({ ...formData, amountDue: e.target.value })} />
                                 <input required type="date" style={styles.input} 
                                     value={formData.dueDate} onChange={e => setFormData({ ...formData, dueDate: e.target.value })} />

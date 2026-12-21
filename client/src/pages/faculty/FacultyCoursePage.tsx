@@ -328,7 +328,7 @@ const FacultyCoursePage: React.FC = () => {
             {/* Toast feedback */}
             {toast && (
                 <div style={{ ...styles.toast, background: toast.ok ? '#d1fae5' : '#fee2e2', color: toast.ok ? '#065f46' : '#991b1b', borderColor: toast.ok ? '#a7f3d0' : '#fca5a5' }}>
-                    {toast.ok ? '✅' : '⚠️'} {toast.msg}
+                    {toast.msg}
                 </div>
             )}
 
@@ -367,11 +367,11 @@ const FacultyCoursePage: React.FC = () => {
                                     style={activeTab === tab ? styles.activeTab : styles.tab}
                                     onClick={() => setActiveTab(tab)}
                                 >
-                                    {tab === 'materials' && '📚 Resources'}
-                                    {tab === 'assignments' && '📝 Assignments'}
-                                    {tab === 'grading' && '🎓 Submissions'}
-                                    {tab === 'announcements' && '📢 Announcements'}
-                                    {tab === 'syllabus' && '📖 Syllabus'}
+                                    {tab === 'materials' && 'Resources'}
+                                    {tab === 'assignments' && 'Assignments'}
+                                    {tab === 'grading' && 'Submissions'}
+                                    {tab === 'announcements' && 'Announcements'}
+                                    {tab === 'syllabus' && 'Syllabus'}
                                 </button>
                             );
                         })}
@@ -395,8 +395,8 @@ const FacultyCoursePage: React.FC = () => {
                                         <h4 style={{ margin: '0 0 16px', fontSize: 16, color: 'var(--text-main)', fontWeight: 700 }}>Upload Course Resource</h4>
                                         
                                         <div style={styles.toggleRow}>
-                                            <button type="button" style={mUploadType === 'file' ? styles.toggleBtnActive : styles.toggleBtn} onClick={() => setMUploadType('file')}>📁 Local File Upload</button>
-                                            <button type="button" style={mUploadType === 'link' ? styles.toggleBtnActive : styles.toggleBtn} onClick={() => setMUploadType('link')}>🔗 Shared Drive Link</button>
+                                            <button type="button" style={mUploadType === 'file' ? styles.toggleBtnActive : styles.toggleBtn} onClick={() => setMUploadType('file')}>Local File Upload</button>
+                                            <button type="button" style={mUploadType === 'link' ? styles.toggleBtnActive : styles.toggleBtn} onClick={() => setMUploadType('link')}>Shared Drive Link</button>
                                         </div>
 
                                         <div style={styles.formGrid}>
@@ -469,7 +469,7 @@ const FacultyCoursePage: React.FC = () => {
                                         )}
 
                                         <button type="submit" disabled={isSaving} style={{ ...styles.submitBtn, marginTop: 16 }}>
-                                            {isSaving ? 'Uploading resource...' : '📁 Add Resource'}
+                                            {isSaving ? 'Uploading resource...' : 'Add Resource'}
                                         </button>
                                     </form>
                                 )}
@@ -482,7 +482,7 @@ const FacultyCoursePage: React.FC = () => {
                                             const colors = getCategoryColor(m.category);
                                             return (
                                                 <div key={m._id} style={m.isPinned ? styles.materialRowPinned : styles.materialRow}>
-                                                    <span style={{ fontSize: 24, marginRight: 4 }}>{getFileIcon(m.mimeType, m.isExternalLink)}</span>
+                                                    <span style={{ marginRight: 4, color: 'var(--text-muted)', display: 'inline-flex' }}>{React.createElement(getFileIcon(m.mimeType, m.isExternalLink), { size: 22, strokeWidth: 1.75 })}</span>
                                                     <div style={styles.mDetails}>
                                                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                                             <strong style={styles.mTitle}>{m.title}</strong>
@@ -577,7 +577,7 @@ const FacultyCoursePage: React.FC = () => {
                                             </div>
                                         </div>
                                         <button type="submit" disabled={isSaving} style={{ ...styles.submitBtn, marginTop: 16 }}>
-                                            {isSaving ? 'Publishing...' : '📝 Publish Assignment'}
+                                            {isSaving ? 'Publishing...' : 'Publish Assignment'}
                                         </button>
                                     </form>
                                 )}
@@ -595,7 +595,7 @@ const FacultyCoursePage: React.FC = () => {
                                                     </div>
                                                     <div style={styles.assignActions}>
                                                         <button style={styles.primaryOutlineBtn} onClick={() => handleViewSubmissions(a)}>
-                                                            🎓 Submissions
+                                                            Submissions
                                                         </button>
                                                         <button 
                                                             style={styles.deleteBtn}
@@ -613,7 +613,7 @@ const FacultyCoursePage: React.FC = () => {
                                                 <p style={styles.assignDesc}>{a.description}</p>
                                                 {a.attachmentUrl && (
                                                     <a href={getSecureUrl(a.attachmentUrl)} target="_blank" rel="noreferrer" style={styles.attachLink}>
-                                                        📎 View Assignment Resource
+                                                        View Assignment Resource
                                                     </a>
                                                 )}
                                             </div>
@@ -651,7 +651,7 @@ const FacultyCoursePage: React.FC = () => {
                                                             <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>Roll: {rollNum || 'N/A'}</p>
                                                         </div>
                                                         <a href={getSecureUrl(sub.fileUrl)} target="_blank" rel="noreferrer" style={styles.openSubBtn}>
-                                                            📎 View Submission
+                                                            View Submission
                                                         </a>
                                                     </div>
                                                     
@@ -686,7 +686,7 @@ const FacultyCoursePage: React.FC = () => {
                                                                 handleGrade(sub._id, mVal, fVal);
                                                             }}
                                                         >
-                                                            🎓 Save Grade
+                                                            Save Grade
                                                         </button>
                                                     </div>
                                                 </div>
@@ -729,7 +729,7 @@ const FacultyCoursePage: React.FC = () => {
                                             </div>
                                         </div>
                                         <button type="submit" disabled={isSaving} style={{ ...styles.submitBtn, marginTop: 16 }}>
-                                            {isSaving ? 'Posting...' : '📢 Publish Announcement'}
+                                            {isSaving ? 'Posting...' : 'Publish Announcement'}
                                         </button>
                                     </form>
                                 )}

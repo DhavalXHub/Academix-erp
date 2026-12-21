@@ -9,6 +9,7 @@ import {
 } from '@/services/lmsService';
 import ReminderSettings from '@/components/ReminderSettings';
 import { fetchMyReminders, timeUntil, type ReminderSettings as ReminderInfo } from '@/services/reminderService';
+import { Upload } from 'lucide-react';
 
 type StatusFilter = 'all' | 'pending' | 'submitted' | 'graded';
 
@@ -118,7 +119,7 @@ const StudentAssignmentsPage: React.FC = () => {
         setIsSubmitting(true); setSubmitError('');
         try {
             await submitAssignment(accessToken, activeAssignment._id, fileUrl.trim());
-            showToast('✅ Assignment submitted successfully!');
+            showToast('Assignment submitted successfully!');
             setFileUrl('');
             const [r2, subs] = await Promise.all([
                 fetchMySubmission(accessToken, activeAssignment._id),
@@ -154,7 +155,7 @@ const StudentAssignmentsPage: React.FC = () => {
         graded: { background: '#d1fae5', color: '#065f46' },
     };
     const statusLabel: Record<string, string> = {
-        pending: 'Pending', overdue: '⚠ Overdue', submitted: 'Submitted', graded: '✓ Graded',
+        pending: 'Pending', overdue: 'Overdue', submitted: 'Submitted', graded: '✓ Graded',
     };
 
     return (
@@ -208,7 +209,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                         <span style={s.upName}>{u.title}</span>
                                         <span style={s.upMeta}>
                                             {ASSIGNMENT_CATEGORY_LABEL[u.category] || 'Assignment'}{course?.code ? ` · ${course.code}` : ''}
-                                            {' · '}{u.muted ? '🔕 Reminders off' : u.nextReminderAt ? `🔔 Next reminder in ${timeUntil(u.nextReminderAt)}` : '🔔 No more reminders'}
+                                            {' · '}{u.muted ? 'Reminders off' : u.nextReminderAt ? `Next reminder in ${timeUntil(u.nextReminderAt)}` : 'No more reminders'}
                                         </span>
                                     </button>
                                 </li>
@@ -265,13 +266,13 @@ const StudentAssignmentsPage: React.FC = () => {
                                         <div style={s.aTitle}>{a.title}</div>
                                         {a.description && <div style={{ ...s.aMeta, marginTop: 2 }}>{a.description.slice(0, 80)}{a.description.length > 80 ? '…' : ''}</div>}
                                         <div className="responsive-meta-row" style={s.aMeta}>
-                                            📅 Due: {new Date(a.dueDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                                            Due: {new Date(a.dueDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
                                             {status === 'pending' && <strong style={{ color: (new Date(a.dueDate).getTime() - Date.now()) <= 86400000 ? '#b45309' : 'var(--text-main)' }}> ({timeUntil(a.dueDate)} left)</strong>}
                                             &nbsp;•&nbsp; Max: {a.maxMarks} marks
                                         </div>
                                         {status === 'graded' && sub && (
                                             <div style={{ marginTop: 4, fontWeight: 700, color: '#059669', fontSize: 13 }}>
-                                                🏆 Score: {sub.marksAwarded} / {a.maxMarks}
+                                                Score: {sub.marksAwarded} / {a.maxMarks}
                                             </div>
                                         )}
                                     </div>
@@ -284,7 +285,7 @@ const StudentAssignmentsPage: React.FC = () => {
                     {/* Detail panel */}
                     <div style={s.card}>
                         {!activeAssignment ? (
-                            <div style={s.stateSm}>👈 Select an assignment to view details and submit.</div>
+                            <div style={s.stateSm}>Select an assignment to view details and submit.</div>
                         ) : isLoadingDetail ? (
                             <div style={s.stateSm}>Loading…</div>
                         ) : (
@@ -296,7 +297,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                     </div>
                                     {(activeAssignment as any).attachmentUrl && (
                                         <a href={getSecureUrl((activeAssignment as any).attachmentUrl)} target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontSize: 13, display: 'block', marginTop: 6 }}>
-                                            📎 View Assignment File
+                                            View Assignment File
                                         </a>
                                     )}
                                     {activeAssignment.description && (
@@ -327,7 +328,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                 {/* Already submitted, awaiting grade */}
                                 {mySubmission && mySubmission.marksAwarded === null && (
                                     <div style={s.submittedBox}>
-                                        <div style={{ fontSize: 24 }}>📤</div>
+                                        <div style={{ color: 'var(--text-muted)' }}><Upload size={20} strokeWidth={1.5} /></div>
                                         <div style={{ fontWeight: 700, fontSize: 15, marginTop: 6 }}>Submitted!</div>
                                         <div style={{ fontSize: 13, color: '#475569', marginTop: 4 }}>Awaiting faculty review.</div>
                                         <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
@@ -336,7 +337,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                         {mySubmission.fileUrl && (
                                             <a href={getSecureUrl(mySubmission.fileUrl)} target="_blank" rel="noreferrer"
                                                 style={{ display: 'inline-block', marginTop: 10, fontSize: 13, color: '#2563eb' }}>
-                                                📎 View your submission
+                                                View your submission
                                             </a>
                                         )}
                                     </div>
@@ -352,7 +353,7 @@ const StudentAssignmentsPage: React.FC = () => {
                                             value={fileUrl} onChange={e => setFileUrl(e.target.value)} />
                                         {submitError && <div style={{ color: '#ef4444', fontSize: 13 }}>{submitError}</div>}
                                         <button type="submit" disabled={isSubmitting} style={s.btnSubmit}>
-                                            {isSubmitting ? 'Submitting…' : '📤 Submit Assignment'}
+                                            {isSubmitting ? 'Submitting…' : 'Submit Assignment'}
                                         </button>
                                     </form>
                                 )}
@@ -370,7 +371,7 @@ const StudentAssignmentsPage: React.FC = () => {
             {/* All Graded Submissions */}
             {allSubmissions.filter(s => s.marksAwarded !== null).length > 0 && (
                 <div style={{ marginTop: 40 }}>
-                    <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-main)', margin: '0 0 14px' }}>📊 All Graded Results</h2>
+                    <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-main)', margin: '0 0 14px' }}>All Graded Results</h2>
                     <div style={{ display: 'grid', gap: 10 }}>
                         {allSubmissions.filter(s => s.marksAwarded !== null).map(s => {
                             const a = s.assignment as any;

@@ -15,6 +15,8 @@ export interface FacultyAnalytics {
     attendanceTrends: any[];
     assignmentStats: any[];
     quizDistributions: any[];
+    pendingGrading?: number;
+    quizAverage?: number | null;
 }
 
 export interface AdminAnalytics {

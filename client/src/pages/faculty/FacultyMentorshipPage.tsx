@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSocket } from '@/contexts/SocketContext';
 import { Clipboard, AlertTriangle, ShieldAlert, Calendar, Check, X } from 'lucide-react';
-import api from '@/services/api';
 import { fetchMentees, recordMentorshipNote, updateMentorshipMeetingStatus, requestMentorshipMeeting, type MentorshipMeeting } from '@/services/facultyAddonsService';
 
 interface Mentee {
@@ -11,19 +10,12 @@ interface Mentee {
     department: string;
     semester: number;
     user: { name: string; email: string };
-    gpa: number;
-    attendanceRate: number;
-    backlogsCount: number;
+    resultAverage: number | null;
+    attendanceRate: number | null;
+    backlogsCount: number | null;
     notes: string[];
     meetings: MentorshipMeeting[];
 }
-
-const DEFAULT_MENTEES = [
-    { name: 'Aarav Sharma', roll: '2023CS01', dept: 'CSE', sem: 6, gpa: 8.7, att: 84, backlogs: 0, notes: ['Aarav is showing great interest in deep learning. Wants to apply for a research internship.'], meetings: [] },
-    { name: 'Kavya Iyer', roll: '2023CS12', dept: 'CSE', sem: 6, gpa: 7.2, att: 71, backlogs: 1, notes: ['Low attendance in Quantum Mechanics. Discussed health issues, advised her to submit leave proofs.'], meetings: [] },
-    { name: 'Aditya Verma', roll: '2023CS25', dept: 'CSE', sem: 6, gpa: 9.4, att: 96, backlogs: 0, notes: ['Top performer. Advised him to prepare for competitive coding contests like ACM ICPC.'], meetings: [] },
-    { name: 'Ananya Sen', roll: '2023CS44', dept: 'CSE', sem: 6, gpa: 6.1, att: 65, backlogs: 3, notes: ['Critical backlog alert in Discrete Mathematics. Set up weekly doubt solving drills.'], meetings: [] },
-];
 
 const FacultyMentorshipPage: React.FC = () => {
     const { accessToken, user } = useAuth();
@@ -56,53 +48,14 @@ const FacultyMentorshipPage: React.FC = () => {
         fetchMentees(accessToken)
             .then((res: any) => {
                 const fetched = res.mentees || [];
-                if (fetched.length === 0) {
-                    api.get('/faculty/students', accessToken)
-                        .then(stdRes => {
-                            const students = stdRes.data || [];
-                            const enriched = students.map((st: any, idx: number) => {
-                                const mockData = DEFAULT_MENTEES[idx % DEFAULT_MENTEES.length];
-                                return {
-                                    _id: st._id,
-                                    rollNumber: st.rollNumber || mockData.roll,
-                                    department: st.department?.name || mockData.dept,
-                                    semester: st.semester || mockData.sem,
-                                    user: {
-                                        name: st?.name || st.name || mockData.name,
-                                        email: st?.email || st.email || 'student@academix.edu',
-                                    },
-                                    gpa: Number((6.0 + (idx * 0.73) % 4.0).toFixed(2)),
-                                    attendanceRate: Math.round(62 + (idx * 9.7) % 38),
-                                    backlogsCount: (idx % 4 === 0) ? (idx % 2 === 0 ? 2 : 1) : 0,
-                                    notes: [...mockData.notes],
-                                    meetings: [],
-                                };
-                            });
-                            setMentees(enriched);
-                            if (enriched.length > 0) {
-                                // Match previously selected or pick first
-                                setSelectedMentee(prev => {
-                                    if (prev) {
-                                        const match = enriched.find((m: any) => m._id === prev._id);
-                                        if (match) return match;
-                                    }
-                                    return enriched[0];
-                                });
-                            }
-                        })
-                        .catch(() => setMentees([]));
-                } else {
-                    setMentees(fetched);
-                    if (fetched.length > 0) {
-                        setSelectedMentee(prev => {
-                            if (prev) {
-                                const match = fetched.find((m: any) => m._id === prev._id);
-                                if (match) return match;
-                            }
-                            return fetched[0];
-                        });
+                setMentees(fetched);
+                setSelectedMentee(prev => {
+                    if (prev) {
+                        const match = fetched.find((m: any) => m._id === prev._id);
+                        if (match) return match;
                     }
-                }
+                    return fetched[0] || null;
+                });
                 setIsLoading(false);
             })
             .catch((err: any) => {
@@ -135,9 +88,8 @@ const FacultyMentorshipPage: React.FC = () => {
             await recordMentorshipNote(accessToken, {
                 studentId: selectedMentee._id,
                 note: newNote,
-                gpa: selectedMentee.gpa,
-                attendanceRate: selectedMentee.attendanceRate,
-                backlogsCount: selectedMentee.backlogsCount,
+                attendanceRate: selectedMentee.attendanceRate ?? undefined,
+                backlogsCount: selectedMentee.backlogsCount ?? undefined,
             });
 
             // Append note locally
@@ -151,7 +103,7 @@ const FacultyMentorshipPage: React.FC = () => {
             setMentees(updatedMentees);
             setSelectedMentee(prev => prev ? { ...prev, notes: [newNote, ...prev.notes] } : null);
             setNewNote('');
-            showToast('✅ Advisor log recorded successfully!');
+            showToast('Advisor log recorded successfully!');
         } catch (e) {
             showToast('Failed to save log entry.', false);
         } finally {
@@ -183,7 +135,7 @@ const FacultyMentorshipPage: React.FC = () => {
                 scheduledAt,
                 targetUserId: selectedMentee._id,
             });
-            showToast('✅ Mentorship meeting proposed successfully!');
+            showToast('Mentorship meeting proposed successfully!');
             setMeetingTitle('');
             setMeetingDesc('');
             setScheduledAt('');
@@ -197,7 +149,8 @@ const FacultyMentorshipPage: React.FC = () => {
     };
 
     // Calculate mentoring summary
-    const criticalCount = mentees.filter(m => m.attendanceRate < 75 || m.backlogsCount > 0).length;
+    const needsAttention = (m: Mentee) => (m.attendanceRate !== null && m.attendanceRate < 75) || (m.backlogsCount ?? 0) > 0;
+    const criticalCount = mentees.filter(needsAttention).length;
 
     return (
         <div className="responsive-page responsive-mentorship-page responsive-faculty-mentorship-page" style={styles.page}>
@@ -214,13 +167,13 @@ const FacultyMentorshipPage: React.FC = () => {
 
             <div className="responsive-header" style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>Mentorship & Advising Panel</h1>
-                    <p style={styles.subtitle}>Monitor CGPAs, attendance percentages, backlog logs, and register direct advising notes.</p>
+                    <h1 style={styles.title}>Mentorship</h1>
+                    <p style={styles.subtitle}>Students in your department, their attendance and results, and your advising notes.</p>
                 </div>
             </div>
 
             {isLoading && mentees.length === 0 ? (
-                <div style={styles.empty}>Assembling mentee database...</div>
+                <div style={styles.empty}>Loading students…</div>
             ) : (
                 <div className="responsive-split-grid responsive-mentorship-grid" style={styles.grid}>
                     {/* LEFT COLUMN: Roster of Mentees */}
@@ -230,14 +183,14 @@ const FacultyMentorshipPage: React.FC = () => {
                             {criticalCount > 0 && (
                                 <span style={styles.alertPill}>
                                     <ShieldAlert size={12} />
-                                    {criticalCount} Critical
+                                    {criticalCount} need attention
                                 </span>
                             )}
                         </div>
 
                         <div style={styles.listContainer}>
                             {mentees.map(m => {
-                                const isCritical = m.attendanceRate < 75 || m.backlogsCount > 0;
+                                const isCritical = needsAttention(m);
                                 const isActive = selectedMentee?._id === m._id;
                                 return (
                                     <div 
@@ -252,14 +205,14 @@ const FacultyMentorshipPage: React.FC = () => {
                                         <div style={styles.menteeTop}>
                                             <h4 style={styles.menteeName}>{m.user.name}</h4>
                                             {isCritical && (
-                                                <span style={styles.warningIcon} title="Attention Required!"><AlertTriangle size={14} color="#dc2626" /></span>
+                                                <span style={styles.warningIcon} title="Attendance below 75% or a failed final"><AlertTriangle size={14} color="#dc2626" /></span>
                                             )}
                                         </div>
                                         <div style={styles.menteeMeta}>
                                             <span>Roll: {m.rollNumber}</span>
-                                            <span>GPA: {m.gpa}</span>
-                                            <span style={{ color: m.attendanceRate < 75 ? '#b91c1c' : 'var(--text-muted)', fontWeight: m.attendanceRate < 75 ? 600 : 400 }}>
-                                                Att: {m.attendanceRate}%
+                                            <span>Results: {m.resultAverage !== null ? `${m.resultAverage}%` : '—'}</span>
+                                            <span style={{ color: m.attendanceRate !== null && m.attendanceRate < 75 ? '#b91c1c' : 'var(--text-muted)', fontWeight: m.attendanceRate !== null && m.attendanceRate < 75 ? 600 : 400 }}>
+                                                Att: {m.attendanceRate !== null ? `${m.attendanceRate}%` : '—'}
                                             </span>
                                         </div>
                                     </div>
@@ -273,7 +226,7 @@ const FacultyMentorshipPage: React.FC = () => {
                         {!selectedMentee ? (
                             <div style={styles.emptyState}>
                                 <Clipboard size={32} style={{ color: 'var(--text-muted)', marginBottom: 8 }} />
-                                <p>Select a student to view their complete academic advising portfolio.</p>
+                                <p>{mentees.length ? 'Select a student to see their record and notes.' : 'No students in your department yet.'}</p>
                             </div>
                         ) : (
                             <div style={styles.menteeFile}>
@@ -293,28 +246,28 @@ const FacultyMentorshipPage: React.FC = () => {
                                 {/* Academics Metrics */}
                                 <div style={styles.statsRoster}>
                                     <div style={styles.statBox}>
-                                        <div style={styles.statLabel}>Current CGPA</div>
-                                        <div style={{ ...styles.statVal, color: selectedMentee.gpa >= 8.5 ? '#10b981' : selectedMentee.gpa < 7.0 ? '#ef4444' : 'var(--text-main)' }}>
-                                            {selectedMentee.gpa}
+                                        <div style={styles.statLabel}>Results average</div>
+                                        <div style={{ ...styles.statVal, color: selectedMentee.resultAverage === null ? 'var(--text-muted)' : selectedMentee.resultAverage < 40 ? '#ef4444' : 'var(--text-main)' }}>
+                                            {selectedMentee.resultAverage !== null ? `${selectedMentee.resultAverage}%` : '—'}
                                         </div>
                                     </div>
                                     <div style={styles.statBox}>
-                                        <div style={styles.statLabel}>Attendance Rate</div>
-                                        <div style={{ ...styles.statVal, color: selectedMentee.attendanceRate < 75 ? '#ef4444' : '#10b981' }}>
-                                            {selectedMentee.attendanceRate}%
+                                        <div style={styles.statLabel}>Attendance</div>
+                                        <div style={{ ...styles.statVal, color: selectedMentee.attendanceRate === null ? 'var(--text-muted)' : selectedMentee.attendanceRate < 75 ? '#ef4444' : '#10b981' }}>
+                                            {selectedMentee.attendanceRate !== null ? `${selectedMentee.attendanceRate}%` : '—'}
                                         </div>
                                     </div>
                                     <div style={styles.statBox}>
-                                        <div style={styles.statLabel}>Backlogs Count</div>
-                                        <div style={{ ...styles.statVal, color: selectedMentee.backlogsCount > 0 ? '#ef4444' : 'var(--text-muted)' }}>
-                                            {selectedMentee.backlogsCount}
+                                        <div style={styles.statLabel}>Failed finals</div>
+                                        <div style={{ ...styles.statVal, color: (selectedMentee.backlogsCount ?? 0) > 0 ? '#ef4444' : 'var(--text-muted)' }}>
+                                            {selectedMentee.backlogsCount ?? '—'}
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Meetings section */}
                                 <div style={styles.meetingsSection}>
-                                    <h4 style={styles.sectionHeading}>🗓️ Mentorship Meetings</h4>
+                                    <h4 style={styles.sectionHeading}>Meetings</h4>
                                     <div style={styles.meetingsList}>
                                         {(!selectedMentee.meetings || selectedMentee.meetings.length === 0) ? (
                                             <p style={styles.noNotes}>No advising meetings scheduled.</p>
@@ -327,7 +280,7 @@ const FacultyMentorshipPage: React.FC = () => {
                                                             <div>
                                                                 <h5 style={styles.meetingTitle}>{m.title}</h5>
                                                                 {m.description && <p style={styles.meetingDesc}>{m.description}</p>}
-                                                                <span style={styles.meetingTime}>🕒 {new Date(m.scheduledAt).toLocaleString()}</span>
+                                                                <span style={styles.meetingTime}>{new Date(m.scheduledAt).toLocaleString()}</span>
                                                                 <span style={{ marginLeft: 8, fontSize: 10, color: 'var(--text-muted)' }}>
                                                                     ({isStudentReq ? 'Requested by Student' : 'Scheduled by You'})
                                                                 </span>
@@ -377,7 +330,7 @@ const FacultyMentorshipPage: React.FC = () => {
 
                                 {/* Advising Logs Form */}
                                 <div style={styles.logsSection}>
-                                    <h4 style={styles.sectionHeading}>📝 Register Advising Note</h4>
+                                    <h4 style={styles.sectionHeading}>Register Advising Note</h4>
                                     <form onSubmit={handleAddNote} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                                                                     <div className="responsive-advisor-row" style={styles.advisorRow}>
                                         <textarea 
@@ -399,7 +352,7 @@ const FacultyMentorshipPage: React.FC = () => {
                                     </form>
 
                                     {/* Advisor Timeline Logs */}
-                                    <h4 style={styles.sectionHeading}>🕒 Previous Advising Logs</h4>
+                                    <h4 style={styles.sectionHeading}>Previous Advising Logs</h4>
                                     <div style={styles.notesTimeline}>
                                         {selectedMentee.notes.length === 0 ? (
                                             <p style={styles.noNotes}>No advising logs exist for this student.</p>

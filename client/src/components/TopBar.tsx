@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { Search, ChevronDown, User, Settings, LogOut, Home, X, Menu } from 'lucide-react';
+import { Search, ChevronDown, User, Settings, LogOut, Home, X, Menu, BarChart3, BookOpen, Calendar, ClipboardCheck, FileQuestion, Library, Megaphone, MessageSquare, PenLine, QrCode, Sparkles } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import NotificationBell from './NotificationBell';
 
@@ -12,25 +12,25 @@ interface SearchSuggestion {
     id: number;
     label: string;
     category: string;
-    icon: string;
+    icon: React.ReactNode;
     path: string;
     roles?: Array<'student' | 'faculty' | 'admin'>;
 }
 const ALL_SUGGESTIONS: SearchSuggestion[] = [
-    { id: 1,  label: 'Dashboard',      category: 'Page', icon: '🏠', path: 'dashboard' },
-    { id: 2,  label: 'Announcements',  category: 'Page', icon: '📢', path: 'announcements' },
-    { id: 3,  label: 'Courses',        category: 'Page', icon: '📚', path: 'courses', roles: ['student', 'faculty', 'admin'] },
-    { id: 4,  label: 'Attendance',     category: 'Page', icon: '📋', path: 'attendance', roles: ['student', 'faculty'] },
-    { id: 5,  label: 'QR Attendance',  category: 'Page', icon: '📷', path: 'qr-attendance', roles: ['student', 'faculty'] },
-    { id: 6,  label: 'Assignments',    category: 'Page', icon: '📝', path: 'assignments', roles: ['student', 'faculty'] },
-    { id: 7,  label: 'Quizzes',        category: 'Page', icon: '🧪', path: 'quizzes', roles: ['student', 'faculty'] },
-    { id: 8,  label: 'AI Studio',      category: 'AI',   icon: '✨', path: 'ai-studio', roles: ['faculty'] },
-    { id: 9,  label: 'Question Bank',  category: 'AI',   icon: '🗂️', path: 'question-bank', roles: ['faculty'] },
-    { id: 10, label: 'AI Tutor',       category: 'AI',   icon: '✨', path: 'ai-tutor', roles: ['student'] },
-    { id: 11, label: 'Results',        category: 'Page', icon: '📊', path: 'results' },
-    { id: 12, label: 'Calendar',       category: 'Page', icon: '📅', path: 'calendar' },
-    { id: 13, label: 'Messages',       category: 'Page', icon: '💬', path: 'messages' },
-    { id: 14, label: 'Profile',        category: 'Page', icon: '👤', path: 'profile' },
+    { id: 1,  label: 'Dashboard',      category: 'Page', icon: <Home size={16} />, path: 'dashboard' },
+    { id: 2,  label: 'Announcements',  category: 'Page', icon: <Megaphone size={16} />, path: 'announcements' },
+    { id: 3,  label: 'Courses',        category: 'Page', icon: <BookOpen size={16} />, path: 'courses', roles: ['student', 'faculty', 'admin'] },
+    { id: 4,  label: 'Attendance',     category: 'Page', icon: <ClipboardCheck size={16} />, path: 'attendance', roles: ['student', 'faculty'] },
+    { id: 5,  label: 'QR Attendance',  category: 'Page', icon: <QrCode size={16} />, path: 'qr-attendance', roles: ['student', 'faculty'] },
+    { id: 6,  label: 'Assignments',    category: 'Page', icon: <PenLine size={16} />, path: 'assignments', roles: ['student', 'faculty'] },
+    { id: 7,  label: 'Quizzes',        category: 'Page', icon: <FileQuestion size={16} />, path: 'quizzes', roles: ['student', 'faculty'] },
+    { id: 8,  label: 'AI Studio',      category: 'AI',   icon: <Sparkles size={16} />, path: 'ai-studio', roles: ['faculty'] },
+    { id: 9,  label: 'Question Bank',  category: 'AI',   icon: <Library size={16} />, path: 'question-bank', roles: ['faculty'] },
+    { id: 10, label: 'AI Tutor',       category: 'AI',   icon: <Sparkles size={16} />, path: 'ai-tutor', roles: ['student'] },
+    { id: 11, label: 'Results',        category: 'Page', icon: <BarChart3 size={16} />, path: 'results' },
+    { id: 12, label: 'Calendar',       category: 'Page', icon: <Calendar size={16} />, path: 'calendar' },
+    { id: 13, label: 'Messages',       category: 'Page', icon: <MessageSquare size={16} />, path: 'messages' },
+    { id: 14, label: 'Profile',        category: 'Page', icon: <User size={16} />, path: 'profile' },
 ];
 
 /* ─────────────────────────────────────────────
@@ -187,7 +187,7 @@ const TopBar: React.FC<TopBarProps> = ({ pageTitle, onMenuClick }) => {
                     <div style={s.searchDropdown}>
                         {results.length === 0 ? (
                             <div style={s.searchNoResult}>
-                                <span style={{ fontSize: 22 }}>🔍</span>
+                                <Search size={20} color="var(--text-muted)" />
                                 <span>No results for "<strong>{searchQuery}</strong>"</span>
                             </div>
                         ) : (

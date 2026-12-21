@@ -3,7 +3,7 @@ import React from 'react';
 interface FeatureCardProps {
     title: string;
     description: string;
-    icon: string;
+    icon: React.ReactNode;
 }
 
 const FeatureCard: React.FC<FeatureCardProps> = ({ title, description, icon }) => {

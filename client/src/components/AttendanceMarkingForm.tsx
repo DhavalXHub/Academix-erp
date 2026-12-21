@@ -104,7 +104,7 @@ const AttendanceMarkingForm: React.FC<AttendanceMarkingFormProps> = ({
                     ))}
                 </div>
                 <input
-                    placeholder="🔍 Search student..."
+                    placeholder="Search student..."
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.1)', background: 'rgba(255,255,255,0.05)', color: 'var(--text-main)', fontSize: 13, outline: 'none', width: 200 }}
@@ -176,7 +176,7 @@ const AttendanceMarkingForm: React.FC<AttendanceMarkingFormProps> = ({
                 </button>
                 <button type="submit" disabled={isSubmitting}
                     style={{ padding: '10px 24px', borderRadius: 9, border: 'none', background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: '#fff', cursor: 'pointer', fontWeight: 700, fontSize: 14, opacity: isSubmitting ? 0.7 : 1 }}>
-                    {isSubmitting ? '⌛ Saving...' : '✅ Save Attendance'}
+                    {isSubmitting ? 'Saving...' : 'Save Attendance'}
                 </button>
             </div>
         </form>

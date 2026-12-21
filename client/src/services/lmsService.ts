@@ -1,3 +1,4 @@
+import { File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, Link2, Presentation, type LucideIcon } from 'lucide-react';
 import api, { client, API_BASE_URL } from './api';
 import type { Course } from './courseService';
 
@@ -193,18 +194,17 @@ export const formatFileSize = (bytes: number): string => {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
-/** Returns the appropriate icon emoji for a file type */
-export const getFileIcon = (mimeType: string, isExternalLink: boolean): string => {
-    if (isExternalLink) return '🔗';
-    if (mimeType?.includes('pdf')) return '📄';
-    if (mimeType?.includes('presentation') || mimeType?.includes('powerpoint')) return '📊';
-    if (mimeType?.includes('word') || mimeType?.includes('document')) return '📝';
-    if (mimeType?.includes('spreadsheet') || mimeType?.includes('excel')) return '📈';
-    if (mimeType?.includes('video')) return '🎬';
-    if (mimeType?.includes('image')) return '🖼️';
-    if (mimeType?.includes('zip')) return '🗜️';
-    if (mimeType?.includes('text')) return '📃';
-    return '📁';
+/** Returns the lucide icon component for a file type. */
+export const getFileIcon = (mimeType: string, isExternalLink: boolean): LucideIcon => {
+    if (isExternalLink) return Link2;
+    if (mimeType?.includes('pdf')) return FileText;
+    if (mimeType?.includes('presentation') || mimeType?.includes('powerpoint')) return Presentation;
+    if (mimeType?.includes('word') || mimeType?.includes('document')) return FileText;
+    if (mimeType?.includes('spreadsheet') || mimeType?.includes('excel')) return FileSpreadsheet;
+    if (mimeType?.includes('video')) return FileVideo;
+    if (mimeType?.includes('image')) return FileImage;
+    if (mimeType?.includes('zip')) return FileArchive;
+    return File;
 };
 
 /** Returns color for file category badge */

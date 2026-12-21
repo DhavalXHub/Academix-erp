@@ -7,11 +7,11 @@ const Footer: React.FC = () => {
             <div className="lp-footer-inner">
                 <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                        <img src="/favicon.png?v=2" alt="Academix Logo" style={{ width: 28, height: 28, objectFit: 'contain' }} />
-                        <span className="lp-footer-brand" style={{ margin: 0 }}>Academix ERP</span>
+                        <img src="/favicon.png?v=2" alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} />
+                        <span className="lp-footer-brand" style={{ margin: 0 }}>Academix</span>
                     </div>
                     <p className="lp-footer-tagline">
-                        A modern, secure, and lightning-fast enterprise resource planning platform engineered specifically for scalable academic institutions.
+                        Academic management for colleges: courses, attendance, coursework, quizzes, results and fees, with AI quiz drafts that faculty review before students see them.
                     </p>
                 </div>
                 <div className="lp-footer-col">
@@ -19,22 +19,20 @@ const Footer: React.FC = () => {
                     <ul>
                         <li><a href="#features">Features</a></li>
                         <li><a href="#roles">Portals</a></li>
-                        <li><a href="#process">Workflow</a></li>
-                        <li><Link to="/login">Sign In</Link></li>
+                        <li><a href="#process">AI quizzes</a></li>
+                        <li><Link to="/login">Sign in</Link></li>
                     </ul>
                 </div>
                 <div className="lp-footer-col">
-                    <h3>Legal</h3>
+                    <h3>Students</h3>
                     <ul>
-                        <li><a href="#">Privacy Policy</a></li>
-                        <li><a href="#">Terms of Service</a></li>
-                        <li><a href="#">Security</a></li>
+                        <li><Link to="/admissions/apply">Apply for admission</Link></li>
+                        <li><Link to="/login">Student sign-in</Link></li>
                     </ul>
                 </div>
             </div>
             <div className="lp-footer-bottom">
-                <span>&copy; {new Date().getFullYear()} Academix Inc. All rights reserved.</span>
-                <span className="lp-footer-bottom-badge">✦ Production Grade</span>
+                <span>&copy; {new Date().getFullYear()} Academix</span>
             </div>
         </footer>
     );

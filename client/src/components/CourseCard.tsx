@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Course } from '@/services/courseService';
 import { getFacultyDisplayName, getDepartmentDisplayName } from '@/services/courseService';
+import { BookOpen, User, Users } from 'lucide-react';
 
 interface CourseCardProps {
     course: Course;
@@ -45,10 +46,10 @@ const CourseCard: React.FC<CourseCardProps> = ({ course, actionSlot, showRosterC
 
             {/* Stats row */}
             <div style={styles.statsRow}>
-                <StatChip icon="📚" value={`${course.credits} credits`} />
-                <StatChip icon="👨‍🏫" value={facultyName} />
+                <StatChip icon={<BookOpen size={13} />} value={`${course.credits} credits`} />
+                <StatChip icon={<User size={13} />} value={facultyName} />
                 {showRosterCount && course.enrolledCount !== undefined && (
-                    <StatChip icon="👥" value={`${course.enrolledCount} enrolled`} />
+                    <StatChip icon={<Users size={13} />} value={`${course.enrolledCount} enrolled`} />
                 )}
             </div>
 
@@ -63,8 +64,8 @@ const CourseCard: React.FC<CourseCardProps> = ({ course, actionSlot, showRosterC
     );
 };
 
-const StatChip: React.FC<{ icon: string; value: string }> = ({ icon, value }) => (
-    <span style={styles.chip}>{icon} {value}</span>
+const StatChip: React.FC<{ icon: React.ReactNode; value: string }> = ({ icon, value }) => (
+    <span style={{ ...styles.chip, display: 'inline-flex', alignItems: 'center', gap: 5 }}>{icon} {value}</span>
 );
 
 const styles: Record<string, React.CSSProperties> = {

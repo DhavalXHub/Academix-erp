@@ -230,6 +230,34 @@ const MentorshipMeeting = require('../models/MentorshipMeeting');
 const Student = require('../models/Student');
 const Faculty = require('../models/Faculty');
 const User = require('../models/User');
+const mongoose = require('mongoose');
+
+const AttendanceRecord = require('../models/AttendanceRecord');
+const ExamResult = require('../models/ExamResult');
+
+/**
+ * Real academic indicators for a student (User._id), computed from records:
+ *  attendanceRate  % of recorded classes attended (null if none recorded)
+ *  resultAverage   % across published exam results (null if none)
+ *  backlogsCount   courses whose published final result is below 40% (null if no finals)
+ */
+const studentMetrics = async (userId) => {
+    const uid = new mongoose.Types.ObjectId(String(userId));
+    const [att] = await AttendanceRecord.aggregate([
+        { $unwind: '$records' },
+        { $match: { 'records.student': uid } },
+        { $group: { _id: null, total: { $sum: 1 }, present: { $sum: { $cond: [{ $in: ['$records.status', ['present', 'late', 'excused']] }, 1, 0] } } } },
+    ]);
+    const results = await ExamResult.find({ student: uid, status: 'published' }).select('course score maxScore assessmentType').lean();
+    const scored = results.filter((r) => r.maxScore > 0);
+    const finals = scored.filter((r) => r.assessmentType === 'final');
+    const failed = new Set(finals.filter((r) => r.score / r.maxScore < 0.4).map((r) => String(r.course)));
+    return {
+        attendanceRate: att && att.total ? Math.round((att.present / att.total) * 100) : null,
+        resultAverage: scored.length ? Math.round((scored.reduce((a, r) => a + r.score / r.maxScore, 0) / scored.length) * 100) : null,
+        backlogsCount: finals.length ? failed.size : null,
+    };
+};
 
 // @desc    Get all mentees for advisor (Faculty/Admin)
 // @route   GET /api/v1/faculty-addons/mentorship/mentees
@@ -251,7 +279,7 @@ router.get('/mentorship/mentees', protect, authorize('faculty', 'admin'), asyncH
         mentees.push({
             _id: st.user._id, // User._id
             rollNumber: st.rollNumber,
-            department: st.department?.name || 'Computer Science',
+            department: st.department?.name || '',
             semester: st.semester,
             user: {
                 name: st.user.name,
@@ -260,6 +288,7 @@ router.get('/mentorship/mentees', protect, authorize('faculty', 'admin'), asyncH
             notes: notes.map(n => n.note),
             notesFull: notes,
             meetings,
+            ...(await studentMetrics(st.user._id)),
         });
     }
 
@@ -278,9 +307,9 @@ router.post('/mentorship/notes', protect, authorize('faculty', 'admin'), asyncHa
         mentor: req.user.id,
         student: studentId,
         note,
-        gpa: gpa || 0,
-        attendanceRate: attendanceRate || 0,
-        backlogsCount: backlogsCount || 0,
+        gpa: Number.isFinite(Number(gpa)) ? Number(gpa) : undefined,
+        attendanceRate: Number.isFinite(Number(attendanceRate)) ? Number(attendanceRate) : undefined,
+        backlogsCount: Number.isFinite(Number(backlogsCount)) ? Number(backlogsCount) : undefined,
     });
 
     // Notify student in real-time
@@ -327,6 +356,7 @@ router.get('/mentorship/student', protect, authorize('student'), asyncHandler(as
         },
         notes,
         meetings,
+        metrics: await studentMetrics(req.user.id),
     });
 }));
 

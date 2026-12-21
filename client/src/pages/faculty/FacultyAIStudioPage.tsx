@@ -724,7 +724,7 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
                         <h3 id="approve-title" style={{ margin: '0 0 12px', fontSize: 16, color: 'var(--text-main)' }}>Approve &amp; publish</h3>
                         {unverifiedCount > 0 && (
                             <p role="status" style={{ ...s.verifyWarn, margin: '0 0 12px' }}>
-                                ⚠ {unverifiedCount} of {questions.length} question{questions.length === 1 ? '' : 's'} {unverifiedCount === 1 ? 'is' : 'are'} unverified ({unverifiedNums.map((n) => `Q${n}`).join(', ')}). Check {unverifiedCount === 1 ? 'it' : 'them'} against the material before approving.
+                                {unverifiedCount} of {questions.length} question{questions.length === 1 ? '' : 's'} {unverifiedCount === 1 ? 'is' : 'are'} unverified ({unverifiedNums.map((n) => `Q${n}`).join(', ')}). Check {unverifiedCount === 1 ? 'it' : 'them'} against the material before approving.
                             </p>
                         )}
                         <div style={s.row2}>
@@ -796,7 +796,7 @@ const QuestionEditor: React.FC<QEProps> = ({ q, index, editable, busy, onChange,
                 <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {q.origin === 'faculty' ? <span style={s.tag}>Written by you</span> : q.edited ? <span style={s.tag}>AI · edited</span> : <span style={s.tagAi}>AI generated</span>}
                     {page != null && <span style={s.tag} title={q.source?.section || undefined}>p. {page}{q.source?.section ? ` · ${q.source.section.slice(0, 40)}` : ''}</span>}
-                    {vinfo && <span style={vinfo.tone === 'warn' ? s.tagWarn : vinfo.tone === 'ok' ? s.tagOk : s.tag} title={vinfo.detail}>{vinfo.tone === 'warn' ? '⚠ ' : ''}{vinfo.label}</span>}
+                    {vinfo && <span style={vinfo.tone === 'warn' ? s.tagWarn : vinfo.tone === 'ok' ? s.tagOk : s.tag} title={vinfo.detail}>{vinfo.tone === 'warn' ? '' : ''}{vinfo.label}</span>}
                 </span>
             </div>
             {vinfo?.needsCheck && <p style={s.verifyWarn}>{vinfo.detail}</p>}

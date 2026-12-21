@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Invoice } from '@/services/financeService';
+import { formatMoney } from '@/utils/money';
 
 interface PaymentFormProps {
     invoice: Invoice;
@@ -41,7 +42,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ invoice, onSubmit, onCancel }
                 
                 <form onSubmit={handleSubmit} style={{ marginTop: 24 }}>
                     <div style={styles.field}>
-                        <label style={styles.label}>Amount to Pay ($)</label>
+                        <label style={styles.label}>Amount to pay (₹)</label>
                         <input 
                             type="number" 
                             step="0.01" 
@@ -82,7 +83,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ invoice, onSubmit, onCancel }
                     <div style={styles.actions}>
                         <button type="button" onClick={onCancel} style={styles.cancelBtn} disabled={isSubmitting}>Cancel</button>
                         <button type="submit" style={styles.submitBtn} disabled={isSubmitting}>
-                            {isSubmitting ? 'Processing...' : `Pay $${Number(amount).toFixed(2)}`}
+                            {isSubmitting ? 'Processing...' : `Pay ${formatMoney(amount, { decimals: true })}`}
                         </button>
                     </div>
                 </form>

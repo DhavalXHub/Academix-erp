@@ -48,7 +48,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
                 {/* Header */}
                 <div style={styles.modalHeader}>
                     <h2 style={styles.modalTitle}>
-                        {isEditMode ? `✏️ Edit User` : '➕ Create New User'}
+                        {isEditMode ? `Edit User` : 'Create New User'}
                     </h2>
                     <button style={styles.closeBtn} onClick={onClose} aria-label="Close">✕</button>
                 </div>

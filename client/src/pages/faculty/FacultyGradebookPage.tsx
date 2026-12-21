@@ -143,7 +143,7 @@ const FacultyGradebookPage: React.FC = () => {
                 maxScore: item.maxMarks || 100,
                 status: 'published',
             });
-            showToast('✅ Assessment score updated!');
+            showToast('Assessment score updated!');
             setEditingCell(null);
             
             // Reload results
@@ -288,7 +288,7 @@ const FacultyGradebookPage: React.FC = () => {
             {/* Sliders Drawer Widget */}
             {showSliders && selectedCourse && (
                 <div style={styles.slidersCard}>
-                    <h4 style={styles.slidersTitle}>🎛️ Gradebook Category Weights (Total: {assignWeight + quizWeight + attendanceWeight}%)</h4>
+                    <h4 style={styles.slidersTitle}>Gradebook Category Weights (Total: {assignWeight + quizWeight + attendanceWeight}%)</h4>
                     <div style={styles.slidersGrid}>
                         <div style={styles.sliderGroup}>
                             <label style={styles.sliderLabel}>Assignments: {assignWeight}%</label>
@@ -325,7 +325,7 @@ const FacultyGradebookPage: React.FC = () => {
                         </div>
                     </div>
                     {assignWeight + quizWeight + attendanceWeight !== 100 && (
-                        <p style={styles.errorText}>⚠️ Category weights must sum to exactly 100% to calculate GPA.</p>
+                        <p style={styles.errorText}>Category weights must sum to exactly 100% to calculate GPA.</p>
                     )}
                 </div>
             )}
@@ -340,7 +340,7 @@ const FacultyGradebookPage: React.FC = () => {
                 <div style={styles.gradebookBox}>
                     <div style={styles.tipBox}>
                         <AlertCircle size={15} />
-                        <span>💡 Double-click any score cell to edit grades. Press Enter or click Check icon to save!</span>
+                        <span>Double-click any score cell to edit grades. Press Enter or click Check icon to save!</span>
                     </div>
 
                     <div style={styles.tableWrap}>

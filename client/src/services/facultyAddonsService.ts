@@ -125,7 +125,7 @@ export const recordMentorshipNote = (
 
 export const fetchStudentMentorship = (
     token: string
-): Promise<{ mentor: { _id: string; name: string; email: string } | null; notes: MentorshipNote[]; meetings: MentorshipMeeting[] }> =>
+): Promise<{ mentor: { _id: string; name: string; email: string } | null; notes: MentorshipNote[]; meetings: MentorshipMeeting[]; metrics?: { attendanceRate: number | null; resultAverage: number | null; backlogsCount: number | null } }> =>
     api.get('/faculty-addons/mentorship/student', token);
 
 export const requestMentorshipMeeting = (

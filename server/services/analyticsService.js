@@ -180,11 +180,12 @@ const getFacultyAnalytics = async (userId, courseId) => {
 
     const cId = new mongoose.Types.ObjectId(courseId);
 
-    // 1. Class Attendance Trends (last 10 sessions)
+    // 1. Class Attendance Trends (the 10 most recent sessions, oldest first)
     const attendanceTrends = await AttendanceRecord.aggregate([
         { $match: { course: cId } },
-        { $sort: { date: 1 } },
+        { $sort: { date: -1 } },
         { $limit: 10 },
+        { $sort: { date: 1 } },
         {
             $project: {
                 date: 1,
@@ -216,7 +217,8 @@ const getFacultyAnalytics = async (userId, courseId) => {
     // 3. Quiz Score Distribution
     const quizzes = await Quiz.find({ course: cId });
     const quizDistributions = await Promise.all(quizzes.map(async (quiz) => {
-        const attempts = await QuizAttempt.find({ quiz: quiz._id });
+        // Only submitted attempts have a final score.
+        const attempts = await QuizAttempt.find({ quiz: quiz._id, endTime: { $ne: null } });
         const maxScore = quiz.questions.reduce((sum, q) => sum + (q.marks || 1), 0);
 
         let avgScore = 0;
@@ -231,10 +233,22 @@ const getFacultyAnalytics = async (userId, courseId) => {
         };
     }));
 
+    // 4. Submissions waiting for a grade, and the course's overall quiz average
+    const pendingGrading = assignments.length
+        ? await Submission.countDocuments({ assignment: { $in: assignments.map((a) => a._id) }, $or: [{ marksAwarded: null }, { marksAwarded: { $exists: false } }] })
+        : 0;
+    const attempted = quizDistributions.filter((q) => q.attemptCount > 0);
+    const quizAverage = attempted.length
+        ? Math.round(attempted.reduce((sum, q) => sum + q.averageScorePercentage * q.attemptCount, 0)
+            / attempted.reduce((sum, q) => sum + q.attemptCount, 0))
+        : null;
+
     return {
         attendanceTrends,
         assignmentStats,
-        quizDistributions
+        quizDistributions,
+        pendingGrading,
+        quizAverage,
     };
 };
 

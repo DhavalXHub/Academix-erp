@@ -88,7 +88,7 @@ const StudentDoubtsPage: React.FC = () => {
                 title,
                 description
             });
-            showToast('✅ Academic doubt posted successfully!');
+            showToast('Academic doubt posted successfully!');
             setTitle('');
             setDescription('');
             setSelectedCourseId('');

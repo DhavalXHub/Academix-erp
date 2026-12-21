@@ -5,7 +5,7 @@ interface FinanceStatsCardsProps {
         label: string;
         value: string | number;
         color: string;
-        icon: string;
+        icon: React.ReactNode;
     }[];
 }
 
@@ -14,7 +14,7 @@ const FinanceStatsCards: React.FC<FinanceStatsCardsProps> = ({ stats }) => {
         <div style={styles.grid}>
             {stats.map((stat, idx) => (
                 <div key={idx} style={styles.card}>
-                    <div style={{ ...styles.iconBox, background: `${stat.color}15`, color: stat.color }}>
+                    <div style={{ ...styles.iconBox, background: `color-mix(in srgb, ${stat.color} 12%, transparent)`, color: stat.color }} aria-hidden>
                         {stat.icon}
                     </div>
                     <div>

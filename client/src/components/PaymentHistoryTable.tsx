@@ -2,6 +2,7 @@ import React from 'react';
 import type { Payment } from '@/services/financeService';
 import { generateReceiptPDF } from '@/utils/receiptPdf';
 import { Download } from 'lucide-react';
+import { formatMoney } from '@/utils/money';
 
 interface PaymentHistoryTableProps {
     payments: Payment[];
@@ -47,7 +48,7 @@ const PaymentHistoryTable: React.FC<PaymentHistoryTableProps> = ({ payments, isA
                             )}
                             <td style={styles.td}><span style={styles.txnId}>{p.transactionId}</span></td>
                             <td style={styles.td}>{p.method.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}</td>
-                            <td style={{ ...styles.td, fontWeight: 600, color: '#16a34a' }}>₹{p.amount.toFixed(2)}</td>
+                            <td style={{ ...styles.td, fontWeight: 600, color: '#16a34a' }}>{formatMoney(p.amount, { decimals: true })}</td>
                             <td style={styles.td}>
                                 <button
                                     style={styles.downloadBtn}

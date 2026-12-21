@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchAdminAnalytics } from '@/services/analyticsService';
 import type { AdminAnalytics } from '@/services/analyticsService';
+import { formatMoney, formatMoneyShort } from '@/utils/money';
 import {
     ResponsiveContainer,
     BarChart,
@@ -14,21 +15,7 @@ import {
     Line,
     Legend,
 } from 'recharts';
-
-/* ── Mock fallback so charts always render ── */
-const MOCK_REVENUE = [
-    { label: 'Jan', revenue: 42000 }, { label: 'Feb', revenue: 58000 },
-    { label: 'Mar', revenue: 51000 }, { label: 'Apr', revenue: 67000 },
-    { label: 'May', revenue: 73000 }, { label: 'Jun', revenue: 89000 },
-    { label: 'Jul', revenue: 95000 }, { label: 'Aug', revenue: 81000 },
-];
-const MOCK_DEPT = [
-    { department: 'Computer Science', enrollments: 312 },
-    { department: 'Mathematics', enrollments: 198 },
-    { department: 'Physics', enrollments: 143 },
-    { department: 'Biology', enrollments: 221 },
-    { department: 'Chemistry', enrollments: 167 },
-];
+import { BarChart3 } from 'lucide-react';
 
 const AdminAnalyticsPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -59,8 +46,8 @@ const AdminAnalyticsPage: React.FC = () => {
             { label: 'Students', value: data.totalStudents, color: '#3b82f6' },
             { label: 'Faculty', value: data.totalFaculty, color: '#8b5cf6' },
             { label: 'Courses', value: data.totalCourses, color: '#10b981' },
-            { label: 'Revenue', value: `$${Number(data.totalRevenue || 0).toLocaleString()}`, color: '#059669' },
-            { label: 'Pending Dues', value: `$${Number(data.pendingDues || 0).toLocaleString()}`, color: '#ef4444' },
+            { label: 'Revenue', value: formatMoney(data.totalRevenue), color: '#059669' },
+            { label: 'Pending Dues', value: formatMoney(data.pendingDues), color: '#ef4444' },
         ];
     }, [data]);
 
@@ -68,7 +55,7 @@ const AdminAnalyticsPage: React.FC = () => {
 
     if (error) return (
         <div style={styles.errorContainer}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>📊</div>
+            <div style={{ color: 'var(--text-muted)', marginBottom: 16 }}><BarChart3 size={36} strokeWidth={1.5} /></div>
             <h3 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-main)', margin: '0 0 8px' }}>Something went wrong</h3>
             <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 24px', lineHeight: 1.6 }}>
                 Unable to load analytics data. Please try again.
@@ -84,14 +71,14 @@ const AdminAnalyticsPage: React.FC = () => {
 
     if (!data) return null;
 
-    const revenueData = (data.revenueTrend && data.revenueTrend.length > 0) ? data.revenueTrend : MOCK_REVENUE;
-    const deptData = (data.deptPerformance && data.deptPerformance.length > 0) ? data.deptPerformance : MOCK_DEPT;
+    const revenueData = data.revenueTrend || [];
+    const deptData = data.deptPerformance || [];
 
     return (
         <div style={styles.page}>
             <div style={styles.header}>
-                <h1 style={styles.title}>Deep Analytics</h1>
-                <p style={styles.subtitle}>Student performance and revenue telemetry</p>
+                <h1 style={styles.title}>Analytics</h1>
+                <p style={styles.subtitle}>Enrollment and fee collection across departments.</p>
             </div>
 
             <div style={styles.kpiGrid}>
@@ -106,10 +93,11 @@ const AdminAnalyticsPage: React.FC = () => {
             <div style={styles.chartsGrid}>
                 <div style={styles.chartCard}>
                     <div style={styles.chartHeader}>
-                        <h3 style={styles.chartTitle}>Department Enrollment</h3>
+                        <h3 style={styles.chartTitle}>Enrollment by department</h3>
                         <span style={styles.chartHint}>Students per department</span>
                     </div>
                     <div style={styles.chartBody}>
+                        {deptData.length === 0 ? <p style={styles.emptyChart}>No enrollments yet.</p> : (
                         <ResponsiveContainer width="100%" height={320}>
                             <BarChart data={deptData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -122,16 +110,17 @@ const AdminAnalyticsPage: React.FC = () => {
                                 <Legend />
                                 <Bar dataKey="enrollments" fill="var(--primary)" radius={[6, 6, 0, 0]} />
                             </BarChart>
-                        </ResponsiveContainer>
+                        </ResponsiveContainer>)}
                     </div>
                 </div>
 
                 <div style={styles.chartCard}>
                     <div style={styles.chartHeader}>
-                        <h3 style={styles.chartTitle}>Revenue Trend</h3>
-                        <span style={styles.chartHint}>Monthly revenue trajectory</span>
+                        <h3 style={styles.chartTitle}>Fees collected</h3>
+                        <span style={styles.chartHint}>By month</span>
                     </div>
                     <div style={styles.chartBody}>
+                        {revenueData.length === 0 ? <p style={styles.emptyChart}>No payments recorded yet.</p> : (
                         <ResponsiveContainer width="100%" height={320}>
                             <LineChart data={revenueData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
@@ -139,16 +128,16 @@ const AdminAnalyticsPage: React.FC = () => {
                                 <YAxis
                                     tick={{ fontSize: 12, fill: 'var(--text-muted)' }}
                                     axisLine={false} tickLine={false}
-                                    tickFormatter={(v) => `$${v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v}`}
+                                    tickFormatter={(v) => formatMoneyShort(v)}
                                 />
                                 <Tooltip
                                     contentStyle={{ borderRadius: 10, border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
-                                    formatter={(v: number) => [`$${v.toLocaleString()}`, 'Revenue']}
+                                    formatter={(v: number) => [formatMoney(v), 'Revenue']}
                                 />
                                 <Legend />
                                 <Line type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={3} dot={{ r: 4, fill: '#10b981', stroke:'var(--card-bg)', strokeWidth: 2 }} activeDot={{ r: 6 }} />
                             </LineChart>
-                        </ResponsiveContainer>
+                        </ResponsiveContainer>)}
                     </div>
                 </div>
             </div>
@@ -162,6 +151,7 @@ const styles: Record<string, React.CSSProperties> = {
     title: { fontSize: 26, fontWeight: 800, color: 'var(--text-main)', margin: 0 },
     subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '6px 0 0' },
     state: { padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' },
+    emptyChart: { margin: '4rem 0', fontSize: 14, color: 'var(--text-muted)', textAlign: 'center' },
     errorContainer: { padding: '5rem 2rem', textAlign: 'center', maxWidth: 400, margin: '0 auto' },
 
     kpiGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 20 },

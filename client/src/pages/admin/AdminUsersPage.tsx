@@ -98,7 +98,7 @@ const AdminUsersPage: React.FC = () => {
             {/* Toast */}
             {toast && (
                 <div style={{ ...styles.toast, background: toast.type === 'error' ? '#fee2e2' : '#d1fae5', color: toast.type === 'error' ? '#991b1b' : '#065f46', borderColor: toast.type === 'error' ? '#fca5a5' : '#6ee7b7' }}>
-                    {toast.type === 'error' ? '⚠️' : '✅'} {toast.msg}
+                    {toast.msg}
                 </div>
             )}
 

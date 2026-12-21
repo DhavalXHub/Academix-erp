@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Invoice } from '@/services/financeService';
+import { formatMoney } from '@/utils/money';
 
 interface InvoiceCardProps {
     invoice: Invoice;
@@ -39,17 +40,17 @@ const InvoiceCard: React.FC<InvoiceCardProps> = ({ invoice, onPay, isAdminView }
                 
                 <div style={styles.amountRow}>
                     <span style={styles.label}>Total:</span>
-                    <span style={styles.value}>${invoice.amountDue.toFixed(2)}</span>
+                    <span style={styles.value}>{formatMoney(invoice.amountDue, { decimals: true })}</span>
                 </div>
                 {invoice.amountPaid > 0 && (
                     <div style={styles.amountRow}>
                         <span style={styles.label}>Paid:</span>
-                        <span style={styles.valueSuccess}>${invoice.amountPaid.toFixed(2)}</span>
+                        <span style={styles.valueSuccess}>{formatMoney(invoice.amountPaid, { decimals: true })}</span>
                     </div>
                 )}
                 <div style={{ ...styles.amountRow, borderTop: '1px solid var(--border-color)', paddingTop: 8, marginTop: 8 }}>
                     <span style={styles.labelDark}>Remaining:</span>
-                    <span style={styles.valueDanger}>${amountRemaining.toFixed(2)}</span>
+                    <span style={styles.valueDanger}>{formatMoney(amountRemaining, { decimals: true })}</span>
                 </div>
             </div>
 

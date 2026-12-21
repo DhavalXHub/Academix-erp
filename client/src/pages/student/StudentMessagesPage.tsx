@@ -4,6 +4,7 @@ import { useSocket } from '@/contexts/SocketContext';
 import { fetchUsers } from '@/services/userService';
 import type { UserRecord } from '@/services/userService';
 import ChatWindow from '@/components/ChatWindow';
+import { MessageSquare } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -144,7 +145,7 @@ const StudentMessagesPage: React.FC = () => {
                         />
                     ) : (
                         <div style={styles.noChatState}>
-                            <div style={styles.noChatIcon}>💬</div>
+                            <div style={styles.noChatIcon}><MessageSquare size={40} strokeWidth={1.5} /></div>
                             <h3 style={styles.noChatTitle}>Select a contact to start chatting</h3>
                             <p style={styles.noChatSub}>
                                 Choose a faculty member or admin from the list to open a conversation.

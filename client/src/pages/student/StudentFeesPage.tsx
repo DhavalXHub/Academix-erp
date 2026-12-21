@@ -5,6 +5,8 @@ import FinanceStatsCards from '@/components/FinanceStatsCards';
 import InvoiceCard from '@/components/InvoiceCard';
 import PaymentHistoryTable from '@/components/PaymentHistoryTable';
 import PaymentForm from '@/components/PaymentForm';
+import { formatMoney } from '@/utils/money';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 
 const StudentFeesPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -44,8 +46,8 @@ const StudentFeesPage: React.FC = () => {
     const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
 
     const stats = [
-        { label: 'Total Pending Dues', value: `$${pendingTotal.toFixed(2)}`, color: '#ef4444', icon: '⚠' },
-        { label: 'Total Paid', value: `$${totalPaid.toFixed(2)}`, color: '#10b981', icon: '✓' },
+        { label: 'Pending dues', value: formatMoney(pendingTotal, { decimals: true }), color: '#ef4444', icon: <AlertCircle size={22} /> },
+        { label: 'Paid', value: formatMoney(totalPaid, { decimals: true }), color: '#10b981', icon: <CheckCircle2 size={22} /> },
     ];
 
     if (isLoading) return <div style={{ padding: 40, textAlign: 'center' }}>Loading Fees...</div>;
@@ -64,7 +66,7 @@ const StudentFeesPage: React.FC = () => {
                 <div style={{ flex: 1, minWidth: 320 }}>
                     <h3 style={styles.sectionTitle}>Active Invoices</h3>
                     {invoices.length === 0 ? (
-                        <div style={styles.empty}>Zero dues pending! 🎉</div>
+                        <div style={styles.empty}>Zero dues pending!</div>
                     ) : (
                         <div style={{ display: 'grid', gap: 16 }}>
                             {invoices.map(inv => (

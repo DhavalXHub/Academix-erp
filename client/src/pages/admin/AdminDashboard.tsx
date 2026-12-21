@@ -5,17 +5,8 @@ import { showErrorToast } from '@/utils/errorHandler';
 import FinanceStatsCards from '@/components/FinanceStatsCards';
 import RevenueChart from '@/components/analytics/RevenueChart';
 import DepartmentComparisonChart from '@/components/analytics/DepartmentComparisonChart';
-
-/* ── Mock fallback so charts never render empty on a fresh install ── */
-const MOCK_REVENUE: { label: string; revenue: number }[] = [
-    { label: 'Jan', revenue: 42000 }, { label: 'Feb', revenue: 58000 },
-    { label: 'Mar', revenue: 51000 }, { label: 'Apr', revenue: 67000 },
-    { label: 'May', revenue: 73000 }, { label: 'Jun', revenue: 89000 },
-];
-const MOCK_DEPT: { department: string; enrollments: number }[] = [
-    { department: 'CS', enrollments: 312 }, { department: 'Math', enrollments: 198 },
-    { department: 'Physics', enrollments: 143 }, { department: 'Bio', enrollments: 221 },
-];
+import { formatMoney } from '@/utils/money';
+import { GraduationCap, Users, BookOpen, Wallet, AlertTriangle } from 'lucide-react';
 
 const AdminDashboard: React.FC = () => {
     const { accessToken } = useAuth();
@@ -41,7 +32,7 @@ const AdminDashboard: React.FC = () => {
 
     if (errorMsg) return (
         <div style={styles.errorContainer}>
-            <div style={styles.errorIcon}>⚠️</div>
+            <div style={styles.errorIcon}><AlertTriangle size={40} strokeWidth={1.5} /></div>
             <h3 style={styles.errorTitle}>Something went wrong</h3>
             <p style={styles.errorText}>Unable to load dashboard data. Please try again later.</p>
             <button style={styles.retryBtn} onClick={() => window.location.reload()}>Retry</button>
@@ -51,22 +42,20 @@ const AdminDashboard: React.FC = () => {
     if (!analytics) return null;
 
     const topLevelStats = [
-        { label: 'Active Students', value: analytics.totalStudents, color: 'var(--primary)', icon: '👨‍🎓' },
-        { label: 'Total Faculty', value: analytics.totalFaculty, color: '#10b981', icon: '👨‍🏫' },
-        { label: 'Active Courses', value: analytics.totalCourses, color: '#f59e0b', icon: '📚' },
-        { label: 'Pending Dues ($)', value: `$${analytics.pendingDues.toLocaleString()}`, color: '#ef4444', icon: '⏳' },
+        { label: 'Active students', value: analytics.totalStudents, color: 'var(--primary)', icon: <GraduationCap size={22} /> },
+        { label: 'Faculty', value: analytics.totalFaculty, color: '#10b981', icon: <Users size={22} /> },
+        { label: 'Active courses', value: analytics.totalCourses, color: '#f59e0b', icon: <BookOpen size={22} /> },
+        { label: 'Pending dues', value: formatMoney(analytics.pendingDues), color: '#ef4444', icon: <Wallet size={22} /> },
     ];
 
-    const revenueData = (analytics.revenueTrend && analytics.revenueTrend.length > 0)
-        ? analytics.revenueTrend : MOCK_REVENUE;
-    const deptData = (analytics.deptPerformance && analytics.deptPerformance.length > 0)
-        ? analytics.deptPerformance : MOCK_DEPT;
+    const revenueData = analytics.revenueTrend || [];
+    const deptData = analytics.deptPerformance || [];
 
     return (
         <div style={styles.page}>
             <div style={styles.header}>
-                <h1 style={styles.title}>System Control Center</h1>
-                <p style={styles.subtitle}>Elevated privileges: monitoring campus vitals and cashflow trajectories.</p>
+                <h1 style={styles.title}>Dashboard</h1>
+                <p style={styles.subtitle}>Students, faculty, courses and fee collection across the institution.</p>
             </div>
 
             <FinanceStatsCards stats={topLevelStats} />
@@ -74,17 +63,21 @@ const AdminDashboard: React.FC = () => {
             <div className="chart-grid">
                 <div className="erp-card" style={{ padding: 24 }}>
                     <div style={styles.cardHeader}>
-                        <h3 style={styles.cardTitle}>Revenue Collection Trajectory</h3>
-                        <span style={styles.badgeSuccess}>Total: ${analytics.totalRevenue.toLocaleString()}</span>
+                        <h3 style={styles.cardTitle}>Fees collected by month</h3>
+                        <span style={styles.badgeSuccess}>Total: {formatMoney(analytics.totalRevenue)}</span>
                     </div>
-                    <div className="chart-container"><RevenueChart data={revenueData} /></div>
+                    {revenueData.length
+                        ? <div className="chart-container"><RevenueChart data={revenueData} /></div>
+                        : <p style={styles.emptyChart}>No payments recorded yet. Collected fees will be charted here by month.</p>}
                 </div>
 
                 <div className="erp-card" style={{ padding: 24 }}>
                     <div style={styles.cardHeader}>
-                        <h3 style={styles.cardTitle}>Department Scale</h3>
+                        <h3 style={styles.cardTitle}>Enrollments by department</h3>
                     </div>
-                    <div className="chart-container"><DepartmentComparisonChart data={deptData} /></div>
+                    {deptData.length
+                        ? <div className="chart-container"><DepartmentComparisonChart data={deptData} /></div>
+                        : <p style={styles.emptyChart}>No enrollments yet.</p>}
                 </div>
             </div>
         </div>
@@ -94,6 +87,7 @@ const AdminDashboard: React.FC = () => {
 const styles: Record<string, React.CSSProperties> = {
     page: { maxWidth: 1400, margin: '0 auto', fontFamily: "'Inter', sans-serif" },
     header: { marginBottom: 32 },
+    emptyChart: { margin: '2rem 0', fontSize: 14, color: 'var(--text-muted)', textAlign: 'center' },
     title: { fontSize: 26, fontWeight: 700, color: 'var(--text-main)', margin: 0 },
     subtitle: { fontSize: 14, color: 'var(--text-muted)', margin: '4px 0 0' },
     loader: { padding: '4rem', textAlign: 'center', fontSize: 15, color: 'var(--text-muted)' },

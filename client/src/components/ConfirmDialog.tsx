@@ -6,6 +6,7 @@
  * Mount <ConfirmDialogHost /> once (App.tsx).
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 
 export interface ConfirmOptions {
     title: string;
@@ -29,7 +30,11 @@ const TONE_BG: Record<string, string> = {
     success: 'linear-gradient(135deg,#10b981,#059669)',
     primary: 'var(--primary)',
 };
-const TONE_ICON: Record<string, string> = { danger: '⚠️', success: '✅', primary: 'ℹ️' };
+const TONE_ICON: Record<string, React.ReactNode> = {
+    danger: <AlertTriangle size={32} color="#dc2626" />,
+    success: <CheckCircle2 size={32} color="#059669" />,
+    primary: <Info size={32} color="var(--primary)" />,
+};
 
 export const ConfirmDialogHost: React.FC = () => {
     const [current, setCurrent] = useState<Pending | null>(null);

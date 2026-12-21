@@ -3,16 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchMyProfile, updateMyProfile, fetchPublicProfile } from '@/services/userService';
 import type { ProfileData } from '@/services/userService';
-
-type ActiveTab = 'identity' | 'analytics' | 'activity' | 'achievements' | 'settings';
-
-interface Achievement {
-    id: string;
-    title: string;
-    icon: string;
-    description: string;
-    unlockedAt: string;
-}
+import { Github, Linkedin } from 'lucide-react';
 
 const ProfilePage: React.FC = () => {
     const { userId } = useParams<{ userId?: string }>();
@@ -25,7 +16,6 @@ const ProfilePage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
-    const [activeTab, setActiveTab] = useState<ActiveTab>('identity');
 
     // Custom Profile Personalization States
     const [form, setForm] = useState<Record<string, string>>({});
@@ -36,7 +26,7 @@ const ProfilePage: React.FC = () => {
     const [newSkill, setNewSkill] = useState<string>('');
     const [githubLink, setGithubLink] = useState<string>('');
     const [linkedinLink, setLinkedinLink] = useState<string>('');
-    const [socials, setSocials] = useState<Array<{ platform: string; url: string; icon: string }>>([]);
+    const [socials, setSocials] = useState<Array<{ platform: string; url: string }>>([]);
 
     const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
@@ -58,25 +48,25 @@ const ProfilePage: React.FC = () => {
                 // Set default form
                 setForm({
                     name: data.user.name,
-                    department: (data.profile as any)?.department || 'Engineering',
-                    designation: (data.profile as any)?.designation || 'Lecturer',
-                    semester: String((data.profile as any)?.semester || '1'),
+                    department: (data.profile as any)?.department || '',
+                    designation: (data.profile as any)?.designation || '',
+                    semester: String((data.profile as any)?.semester || ''),
                     bio: data.user.bio || (data.profile as any)?.bio || '',
                 });
 
                 // Extrapolate customizable personalization fields from base user or profile
-                setPronouns(data.user.pronouns || (data.profile as any)?.pronouns || 'He/Him');
-                setSkills(data.user.skills || (data.profile as any)?.skills || ['Systems Architecture', 'Node.js', 'React', 'MongoDB']);
+                setPronouns(data.user.pronouns || (data.profile as any)?.pronouns || '');
+                setSkills(data.user.skills || (data.profile as any)?.skills || []);
                 setBannerGradient(data.user.bannerGradient || (data.profile as any)?.bannerGradient || 'linear-gradient(135deg, #1e1b4b, #3b82f6)');
                 setAccentColor(data.user.accentColor || (data.profile as any)?.accentColor || 'var(--primary)');
 
-                const initialSocials = data.user.socials || (data.profile as any)?.socials || [
-                    { platform: 'GitHub', url: 'https://github.com/academix-user', icon: '💻' },
-                    { platform: 'LinkedIn', url: 'https://linkedin.com/in/academix-user', icon: '🔗' },
-                ];
+                // Only links the user actually saved; older records may hold bare placeholder URLs.
+                const placeholder = /^https?:\/\/(www\.)?(github\.com|linkedin\.com)\/?$|academix-user/i;
+                const initialSocials = ((data.user.socials || (data.profile as any)?.socials || []) as Array<{ platform: string; url: string }>)
+                    .filter((x) => x?.url && !placeholder.test(x.url));
                 setSocials(initialSocials);
-                if (initialSocials[0]) setGithubLink(initialSocials[0].url);
-                if (initialSocials[1]) setLinkedinLink(initialSocials[1].url);
+                setGithubLink(initialSocials.find((x) => x.platform === 'GitHub')?.url || '');
+                setLinkedinLink(initialSocials.find((x) => x.platform === 'LinkedIn')?.url || '');
 
             } catch (e: any) {
                 showToast(e.message || 'Failed to load profile.', 'error');
@@ -92,9 +82,9 @@ const ProfilePage: React.FC = () => {
         setIsSaving(true);
         try {
             const updatedSocials = [
-                { platform: 'GitHub', url: githubLink || 'https://github.com', icon: '💻' },
-                { platform: 'LinkedIn', url: linkedinLink || 'https://linkedin.com', icon: '🔗' },
-            ];
+                { platform: 'GitHub', url: githubLink.trim() },
+                { platform: 'LinkedIn', url: linkedinLink.trim() },
+            ].filter((x) => /^https?:\/\//i.test(x.url));
             
             const payload = {
                 ...form,
@@ -109,7 +99,7 @@ const ProfilePage: React.FC = () => {
             setProfileData(updated);
             setSocials(updatedSocials);
             setIsEditing(false);
-            showToast('Digital Identity updated successfully!');
+            showToast('Profile saved.');
         } catch (e: any) {
             showToast(e.message || 'Update failed.', 'error');
         } finally {
@@ -131,27 +121,21 @@ const ProfilePage: React.FC = () => {
         setSkills(skills.filter((_, i) => i !== index));
     };
 
-    if (isLoading) return <div style={styles.loading}>Loading digital identity...</div>;
+    if (isLoading) return <div style={styles.loading}>Loading profile…</div>;
     if (!profileData) return <div style={styles.loading}>Profile not found.</div>;
 
     const { user: u, profile } = profileData;
     const p = profile as any;
-    const isStudent = user?.role === 'student';
-    const isFaculty = user?.role === 'faculty';
-    const isAdmin = user?.role === 'admin';
+    // Describe the profile being viewed, not the viewer.
+    const isStudent = u.role === 'student';
+    const isFaculty = u.role === 'faculty';
+    const isAdmin = u.role === 'admin';
 
-    // Verification Badges & Streaks Configuration
-    const verificationBadge = isAdmin
-        ? { text: 'Systems Admin ⚙️', color: '#dc2626' }
+        const verificationBadge = isAdmin
+        ? { text: 'Administrator', color: '#dc2626' }
         : isFaculty
-        ? { text: 'Senior Faculty 🏫', color: '#059669' }
-        : { text: 'Verified Student 🎓', color: 'var(--primary)' };
-
-    const mockAchievements: Achievement[] = [
-        { id: '1', title: 'Perfect attendance', icon: '🌟', description: 'Maintained above 95% attendance during active semester.', unlockedAt: '2 days ago' },
-        { id: '2', title: 'Top class performance', icon: '🏆', description: 'Scored full marks in dynamic assessment benchmarks.', unlockedAt: '1 week ago' },
-        { id: '3', title: 'Code Pioneer', icon: '⚡', description: 'Successfully configured complex full-stack ERP modules.', unlockedAt: 'Recently' },
-    ];
+        ? { text: 'Faculty', color: '#059669' }
+        : { text: 'Student', color: 'var(--primary)' };
 
     const gradients = [
         'linear-gradient(135deg, #1e1b4b, #3b82f6)',
@@ -170,7 +154,7 @@ const ProfilePage: React.FC = () => {
                     borderColor: toast.type === 'error' ? '#ef4444' : '#10b981',
                     color: toast.type === 'error' ? '#ef4444' : '#10b981'
                 }}>
-                    {toast.type === 'error' ? '⚠️' : '✅'} {toast.msg}
+                    {toast.msg}
                 </div>
             )}
 
@@ -215,9 +199,8 @@ const ProfilePage: React.FC = () => {
                             {pronouns && <span style={styles.pronounsTag}>{pronouns}</span>}
                         </div>
                         <p style={styles.profileTagline}>
-                            {isStudent ? `Semester ${p.semester} • ${p.department} Department` : isFaculty ? `${p.designation} • ${p.department} Department` : 'System Administrator'}
+                            {isStudent ? [p?.semester && `Semester ${p.semester}`, p?.department?.name || p?.department].filter(Boolean).join(' • ') : isFaculty ? [p?.designation, p?.department?.name || p?.department].filter(Boolean).join(' • ') : 'Administrator'}
                         </p>
-                        <p style={styles.profileMeta}>📍 Academix ERP Ecosystem • Active Session</p>
                     </div>
 
                     {isOwnProfile && (
@@ -227,7 +210,7 @@ const ProfilePage: React.FC = () => {
                                 onClick={() => isEditing ? handleSave() : setIsEditing(true)}
                                 disabled={isSaving}
                             >
-                                {isSaving ? '⏳ Saving...' : isEditing ? '✅ Save Identity' : '✏️ Personalize Profile'}
+                                {isSaving ? 'Saving…' : isEditing ? 'Save' : 'Edit profile'}
                             </button>
                             {isEditing && (
                                 <button style={styles.cancelBtn} onClick={() => setIsEditing(false)}>Cancel</button>
@@ -237,37 +220,20 @@ const ProfilePage: React.FC = () => {
                 </div>
             </div>
 
-            {/* ── DASHBOARD SUB-NAVIGATION ── */}
-            <div style={styles.tabsRow}>
-                {(['identity', 'analytics', 'activity', 'achievements', 'settings'] as ActiveTab[]).map(t => (
-                    <button
-                        key={t}
-                        style={{
-                            ...styles.tabBtn,
-                            color: activeTab === t ? 'var(--text-main)' : 'var(--text-muted)',
-                            borderBottom: activeTab === t ? `3px solid ${accentColor}` : '3px solid transparent',
-                            fontWeight: activeTab === t ? 700 : 500
-                        }}
-                        onClick={() => setActiveTab(t)}
-                    >
-                        {t.charAt(0).toUpperCase() + t.slice(1)}
-                    </button>
-                ))}
-            </div>
-
             {/* ── PROFILE CONTENT AREA ── */}
             <div style={styles.contentBody}>
                 {/* ── TAB 1: IDENTITY & CUSTOMIZATION ── */}
-                {activeTab === 'identity' && (
+                {(
                     <div style={styles.grid}>
                         {/* Left Card: Core Credentials */}
                         <div style={styles.card}>
-                            <h3 style={styles.cardTitle}>Identity & Bio</h3>
+                            <h3 style={styles.cardTitle}>About</h3>
                             {isEditing ? (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                     <div>
                                         <label style={styles.inputLabel}>Pronouns</label>
                                         <select style={styles.inputField} value={pronouns} onChange={e => setPronouns(e.target.value)}>
+                                            <option value="">Not specified</option>
                                             <option value="He/Him">He/Him</option>
                                             <option value="She/Her">She/Her</option>
                                             <option value="They/Them">They/Them</option>
@@ -280,18 +246,17 @@ const ProfilePage: React.FC = () => {
                                             style={{ ...styles.inputField, height: 80, resize: 'vertical' }}
                                             value={form.bio}
                                             onChange={e => setForm(f => ({ ...f, bio: e.target.value }))}
-                                            placeholder="Introduce yourself to the campus..."
+                                            placeholder="A line or two about you"
                                         />
                                     </div>
                                 </div>
                             ) : (
                                 <div>
-                                    <p style={styles.bioText}>{p?.bio || 'Introduce yourself to the campus — add a bio using the personalization control!'}</p>
+                                    <p style={styles.bioText}>{p?.bio || u.bio || (isOwnProfile ? 'No bio yet. Use Edit profile to add one.' : 'No bio yet.')}</p>
                                     <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
-                                        <InfoBlock label="Verification status" value="🟢 Verified Profile" />
-                                        <InfoBlock label="Email Address" value={u.email} />
-                                        <InfoBlock label="Account Authority" value={u.role.toUpperCase()} />
-                                        <InfoBlock label="Member ID" value={isStudent ? p.rollNumber : isFaculty ? p.employeeId : 'ADM-01'} />
+                                        <InfoBlock label="Email" value={u.email} />
+                                        <InfoBlock label="Role" value={verificationBadge.text} />
+                                        {(isStudent ? p?.rollNumber : isFaculty ? p?.employeeId : null) && <InfoBlock label={isStudent ? 'Roll number' : 'Employee ID'} value={isStudent ? p.rollNumber : p.employeeId} />}
                                     </div>
                                 </div>
                             )}
@@ -299,7 +264,8 @@ const ProfilePage: React.FC = () => {
 
                         {/* Right Card: Skills Tagging System & Personalizer */}
                         <div style={styles.card}>
-                            <h3 style={styles.cardTitle}>Skills & Competencies</h3>
+                            <h3 style={styles.cardTitle}>Skills</h3>
+                            {skills.length === 0 && !isEditing && <p style={styles.bioText}>No skills added.</p>}
                             <div style={styles.skillsContainer}>
                                 {skills.map((s, idx) => (
                                     <span key={s} style={styles.skillTag}>
@@ -314,7 +280,7 @@ const ProfilePage: React.FC = () => {
                                 <div style={{ display: 'flex', gap: 8, marginTop: '1rem' }}>
                                     <input
                                         style={{ ...styles.inputField, flex: 1 }}
-                                        placeholder="Add new skill tag..."
+                                        placeholder="Add a skill"
                                         value={newSkill}
                                         onChange={e => setNewSkill(e.target.value)}
                                         onKeyDown={e => e.key === 'Enter' && addSkill()}
@@ -326,7 +292,7 @@ const ProfilePage: React.FC = () => {
                             {/* Theme Customizer Panel */}
                             {isEditing && (
                                 <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--border-color)', paddingTop: '1.25rem' }}>
-                                    <h4 style={{ ...styles.cardTitle, fontSize: 13, marginBottom: 8 }}>Dynamic Accent Highlight</h4>
+                                    <h4 style={{ ...styles.cardTitle, fontSize: 13, marginBottom: 8 }}>Accent colour</h4>
                                     <div style={{ display: 'flex', gap: 10 }}>
                                         {['#2563EB', '#8B5CF6', '#10B981', '#F59E0B'].map(color => (
                                             <button
@@ -345,7 +311,7 @@ const ProfilePage: React.FC = () => {
 
                             {/* Connected Socials */}
                             <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--border-color)', paddingTop: '1.25rem' }}>
-                                <h4 style={{ ...styles.cardTitle, fontSize: 13, marginBottom: 12 }}>Digital Portfolios</h4>
+                                <h4 style={{ ...styles.cardTitle, fontSize: 13, marginBottom: 12 }}>Links</h4>
                                 {isEditing ? (
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                                         <input
@@ -363,6 +329,7 @@ const ProfilePage: React.FC = () => {
                                     </div>
                                 ) : (
                                     <div style={{ display: 'flex', gap: 12 }}>
+                                        {socials.length === 0 && <p style={styles.bioText}>No links added.</p>}
                                         {socials.map((s, idx) => (
                                             <a 
                                                 key={idx} 
@@ -371,7 +338,7 @@ const ProfilePage: React.FC = () => {
                                                 rel="noreferrer" 
                                                 style={{ ...styles.socialChip, border: `1px solid var(--border-color)` }}
                                             >
-                                                {s.icon} {s.platform}
+                                                {s.platform === 'GitHub' ? <Github size={14} /> : <Linkedin size={14} />} {s.platform}
                                             </a>
                                         ))}
                                     </div>
@@ -381,117 +348,6 @@ const ProfilePage: React.FC = () => {
                     </div>
                 )}
 
-                {/* ── TAB 2: ANALYTICS TELEMETRY (PREMIUM SVG CHARTS) ── */}
-                {activeTab === 'analytics' && (
-                    <div style={styles.grid}>
-                        {/* Attendance Tracker Widget */}
-                        <div style={styles.card}>
-                            <h3 style={styles.cardTitle}>Engagement Telemetry</h3>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-                                {/* SVG Circular Metric Gauge */}
-                                <svg width="90" height="90" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
-                                    <path
-                                        stroke="var(--border-color)"
-                                        strokeWidth="3"
-                                        fill="none"
-                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                    />
-                                    <path
-                                        stroke={accentColor}
-                                        strokeWidth="3.5"
-                                        strokeDasharray="88, 100"
-                                        strokeLinecap="round"
-                                        fill="none"
-                                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                    />
-                                    <text x="18" y="20.35" textAnchor="middle" fontSize="8" fill="var(--text-main)" fontWeight="700">88%</text>
-                                </svg>
-                                <div>
-                                    <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'var(--text-main)' }}>Outstanding Compliance</h4>
-                                    <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                                        Your cumulative attendance scores are comfortably above the standard compliance threshold limit.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Performance analytics chart placeholder */}
-                        <div style={styles.card}>
-                            <h3 style={styles.cardTitle}>Academic Streaks</h3>
-                            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                                <div style={{ ...styles.metricBadge, border: `1px solid var(--border-color)` }}>
-                                    <span style={{ fontSize: 24 }}>🔥</span>
-                                    <div>
-                                        <span style={styles.metricVal}>14 Days</span>
-                                        <span style={styles.metricLabel}>Study Streak</span>
-                                    </div>
-                                </div>
-                                <div style={{ ...styles.metricBadge, border: `1px solid var(--border-color)` }}>
-                                    <span style={{ fontSize: 24 }}>🎯</span>
-                                    <div>
-                                        <span style={styles.metricVal}>9.2 / 10</span>
-                                        <span style={styles.metricLabel}>Grade Average</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* ── TAB 3: LIVE REFRESHING CHRONOLOGY TIMELINE ── */}
-                {activeTab === 'activity' && (
-                    <div style={styles.card}>
-                        <h3 style={styles.cardTitle}>Digital Activity Ledger</h3>
-                        <div style={styles.timeline}>
-                            <TimelineNode title="Personalized banner & accent colors updated" desc="You updated your digital identity and profile colors." time="Just now" />
-                            <TimelineNode title="Assigned Course Syllabus completed 88%" desc="Materials files & coursework documents synchronized." time="2 hours ago" />
-                            <TimelineNode title="ERP Authentication Session Verified" desc="Access credentials granted via silent OAuth refresh interceptor." time="Today at 10:24 AM" />
-                        </div>
-                    </div>
-                )}
-
-                {/* ── TAB 4: GAMIFIED ACHIEVEMENTS ── */}
-                {activeTab === 'achievements' && (
-                    <div style={styles.grid}>
-                        {mockAchievements.map(a => (
-                            <div key={a.id} style={{ ...styles.achievementCard, border: `1px solid var(--border-color)` }}>
-                                <div style={styles.achievementIcon}>{a.icon}</div>
-                                <div>
-                                    <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text-main)' }}>{a.title}</h4>
-                                    <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{a.description}</p>
-                                    <span style={{ fontSize: 10, color: accentColor, fontWeight: 700, textTransform: 'uppercase', marginTop: 8, display: 'inline-block' }}>
-                                        🔓 Unlocked {a.unlockedAt}
-                                    </span>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                {/* ── TAB 5: ADVANCED SETTINGS PANEL ── */}
-                {activeTab === 'settings' && (
-                    <div style={styles.grid}>
-                        <div style={styles.card}>
-                            <h3 style={styles.cardTitle}>Account Security & Controls</h3>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                                <div style={styles.settingRow}>
-                                    <div>
-                                        <span style={styles.settingTitle}>Two-Factor Authentication</span>
-                                        <span style={styles.settingDesc}>Secure your portal logins with an extra verification code layer.</span>
-                                    </div>
-                                    <button style={{ ...styles.pillBtn, color: accentColor, border: `1px solid ${accentColor}` }}>Configure</button>
-                                </div>
-                                <div style={styles.settingRow}>
-                                    <div>
-                                        <span style={styles.settingTitle}>Session Management</span>
-                                        <span style={styles.settingDesc}>You are currently logged in to this dynamic window.</span>
-                                    </div>
-                                    <span style={{ fontSize: 12, fontWeight: 700, color: '#10b981' }}>Current Active</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );
@@ -502,23 +358,6 @@ const InfoBlock: React.FC<{ label: string; value: string }> = ({ label, value })
     <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid var(--border-color)' }}>
         <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>{label}</span>
         <span style={{ fontSize: 13, color: 'var(--text-main)', fontWeight: 500 }}>{value}</span>
-    </div>
-);
-
-// Sub-Component: Chronology Timeline Node
-const TimelineNode: React.FC<{ title: string; desc: string; time: string }> = ({ title, desc, time }) => (
-    <div style={{ display: 'flex', gap: 16, position: 'relative', paddingBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <div style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--primary)', zIndex: 2 }} />
-            <div style={{ width: 2, flex: 1, background: 'var(--border-color)' }} />
-        </div>
-        <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text-main)' }}>{title}</h4>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{time}</span>
-            </div>
-            <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>{desc}</p>
-        </div>
     </div>
 );
 

@@ -5,14 +5,12 @@ import { Menu, X } from 'lucide-react';
 
 const NAV_LINKS = [
     { label: 'Features', href: '#features' },
-    { label: 'Solutions', href: '#roles' },
-    { label: 'Pricing', to: '/pricing' },
-    { label: 'About', href: '#process' },
-    { label: 'Contact', href: '#contact' },
+    { label: 'AI quizzes', href: '#process' },
+    { label: 'Portals', href: '#roles' },
+    { label: 'Admissions', to: '/admissions/apply' },
 ];
 
 const Navbar: React.FC = () => {
-    const [showSolutions, setShowSolutions] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -49,39 +47,23 @@ const Navbar: React.FC = () => {
             <div className="lp-nav-inner">
                 {/* ── Logo ── */}
                 <Link to="/" className="lp-logo" style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                    <img src="/favicon.png?v=2" alt="Academix Logo" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+                    <img src="/favicon.png?v=2" alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />
                     <span>Academix</span>
                 </Link>
 
                 {/* ── Desktop nav links ── */}
                 <ul className="lp-nav-links">
                     <li><a href="#features">Features</a></li>
-                    <li
-                        style={{ position: 'relative' }}
-                        onMouseEnter={() => setShowSolutions(true)}
-                        onMouseLeave={() => setShowSolutions(false)}
-                    >
-                        <a href="#roles" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            Solutions <span style={{ fontSize: 10 }}>▼</span>
-                        </a>
-                        {showSolutions && (
-                            <div style={dropdownStyle}>
-                                <a href="#roles" style={dropItemStyle}>🎓 Student Portal</a>
-                                <a href="#roles" style={dropItemStyle}>🏫 Faculty Portal</a>
-                                <a href="#roles" style={dropItemStyle}>⚙️ Admin Console</a>
-                            </div>
-                        )}
-                    </li>
-                    <li><Link to="/pricing" style={{ color: 'inherit', textDecoration: 'none', fontSize: 'inherit', fontWeight: 'inherit' }}>Pricing</Link></li>
-                    <li><a href="#process">About</a></li>
-                    <li><a href="#contact">Contact</a></li>
+                    <li><a href="#process">AI quizzes</a></li>
+                    <li><a href="#roles">Portals</a></li>
+                    <li><Link to="/admissions/apply" style={{ color: 'inherit', textDecoration: 'none', fontSize: 'inherit', fontWeight: 'inherit' }}>Admissions</Link></li>
                 </ul>
 
                 {/* ── Desktop right actions ── */}
                 <div className="lp-nav-right">
                     <ThemeToggle />
-                    <Link to="/login" className="lp-btn-secondary lp-nav-login">Login</Link>
-                    <Link to="/login" className="lp-btn-primary lp-nav-cta-btn">Get Started →</Link>
+                    <Link to="/admissions/apply" className="lp-btn-secondary lp-nav-login">Apply</Link>
+                    <Link to="/login" className="lp-btn-primary lp-nav-cta-btn">Sign in</Link>
                 </div>
 
                 {/* ── Mobile: Theme + Hamburger ── */}
@@ -118,11 +100,11 @@ const Navbar: React.FC = () => {
                             ))}
                         </ul>
                         <div className="lp-mobile-cta">
-                            <Link to="/login" className="lp-btn-secondary" onClick={closeMobile} style={{ textAlign: 'center' }}>
-                                Login
+                            <Link to="/admissions/apply" className="lp-btn-secondary" onClick={closeMobile} style={{ textAlign: 'center' }}>
+                                Apply
                             </Link>
                             <Link to="/login" className="lp-btn-primary" onClick={closeMobile} style={{ textAlign: 'center' }}>
-                                Get Started →
+                                Sign in
                             </Link>
                         </div>
                     </div>
@@ -130,18 +112,6 @@ const Navbar: React.FC = () => {
             )}
         </nav>
     );
-};
-
-const dropdownStyle: React.CSSProperties = {
-    position: 'absolute', top: '100%', left: '50%', transform: 'translateX(-50%)',
-    background: 'var(--card-bg)', borderRadius: 14, border: '1px solid #e5e7eb',
-    boxShadow: '0 16px 40px rgba(0,0,0,0.1)', padding: 8, minWidth: 200, zIndex: 100,
-    display: 'flex', flexDirection: 'column', gap: 2, marginTop: 8,
-};
-
-const dropItemStyle: React.CSSProperties = {
-    display: 'block', padding: '10px 14px', borderRadius: 8, fontSize: 13.5,
-    fontWeight: 600, color: 'var(--text-main)', textDecoration: 'none', transition: 'background 0.15s',
 };
 
 export default Navbar;

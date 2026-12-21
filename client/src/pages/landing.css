@@ -1146,3 +1146,13 @@
   color: var(--text-muted);
 }
 
+
+/* Lucide icons in feature / role cards, and the real hero screenshot */
+.lp-feature-icon { color: var(--primary); }
+.lp-feature-card:hover .lp-feature-icon { color: #fff; }
+.lp-role-icon { color: var(--primary-light); }
+.lp-mockup-shot { display: block; min-height: 0; background: var(--card-bg); }
+.lp-mockup-shot img { display: block; width: 100%; height: auto; }
+/* Facts bar: three short facts on one row on desktop */
+.lp-stats-inner { max-width: 1040px; gap: 3rem; }
+.lp-stat-number { font-size: 2rem; }

@@ -207,12 +207,12 @@ const StudentQuizPage: React.FC = () => {
                                     <div key={q._id} style={styles.quizCard}>
                                         <h3 style={styles.qTitle}>{q.title}</h3>
                                         <p style={styles.qMeta}>
-                                            ⏱️ {q.timeLimitMinutes} Mins &nbsp; • &nbsp; 📝 {q.questions?.length || 0} Questions
+                                            {q.timeLimitMinutes} Mins &nbsp; • &nbsp; {q.questions?.length || 0} Questions
                                         </p>
                                         <p style={styles.qDesc}>{q.description || 'No instructions provided.'}</p>
                                         
                                         {isAttempted ? (
-                                            <button style={styles.doneBtn} disabled>Completed ✅</button>
+                                            <button style={styles.doneBtn} disabled>Completed</button>
                                         ) : (
                                             <button style={styles.startBtn} onClick={() => openQuizInstructions(q)}>
                                                 {activeAttempt ? 'Resume Quiz' : 'View Instructions & Start'}

@@ -8,6 +8,7 @@ import {
     getFileIcon, formatFileSize, getCategoryColor,
     type CourseMaterial, type Assignment, type Submission, type CourseAnnouncement,
 } from '@/services/lmsService';
+import { BookOpen, CheckSquare, Home, Megaphone, PenLine, Square } from 'lucide-react';
 
 type Tab = 'overview' | 'materials' | 'assignments' | 'announcements';
 
@@ -96,11 +97,11 @@ const StudentCoursePage: React.FC = () => {
         window.open(getSecureUrl(mat.fileUrl), '_blank');
     };
 
-    const TABS: { id: Tab; label: string; icon: string }[] = [
-        { id: 'overview', label: 'Overview', icon: '🏠' },
-        { id: 'materials', label: 'Materials', icon: '📚' },
-        { id: 'assignments', label: 'Assignments', icon: '📝' },
-        { id: 'announcements', label: 'Announcements', icon: '📢' },
+    const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
+        { id: 'overview', label: 'Overview', icon: <Home size={15} /> },
+        { id: 'materials', label: 'Materials', icon: <BookOpen size={15} /> },
+        { id: 'assignments', label: 'Assignments', icon: <PenLine size={15} /> },
+        { id: 'announcements', label: 'Announcements', icon: <Megaphone size={15} /> },
     ];
 
     const getDaysLeft = (due: string) => {
@@ -138,7 +139,7 @@ const StudentCoursePage: React.FC = () => {
             {/* Toast */}
             {toast && (
                 <div style={{ ...s.toast, background: toast.ok ? '#d1fae5' : '#fee2e2', color: toast.ok ? '#065f46' : '#991b1b' }}>
-                    {toast.ok ? '✅' : '⚠️'} {toast.msg}
+                    {toast.msg}
                 </div>
             )}
 
@@ -149,10 +150,10 @@ const StudentCoursePage: React.FC = () => {
                     <span style={s.codeChip}>{course.code}</span>
                     <h1 style={s.bannerTitle}>{course.title}</h1>
                     <div style={s.bannerMeta}>
-                        {dept && <span style={s.metaChip}>🏛 {dept}</span>}
-                        <span style={s.metaChip}>📅 Semester {course.semester}</span>
-                        <span style={s.metaChip}>⭐ {course.credits} Credits</span>
-                        {faculty && <span style={s.metaChip}>👨‍🏫 {faculty.name}</span>}
+                        {dept && <span style={s.metaChip}>{dept}</span>}
+                        <span style={s.metaChip}>Semester {course.semester}</span>
+                        <span style={s.metaChip}>{course.credits} Credits</span>
+                        {faculty && <span style={s.metaChip}>{faculty.name}</span>}
                     </div>
                 </div>
             </div>
@@ -172,13 +173,13 @@ const StudentCoursePage: React.FC = () => {
                 {activeTab === 'overview' && (
                     <div style={s.overviewGrid}>
                         <div style={s.card}>
-                            <h3 style={s.cardTitle}>📋 Course Description</h3>
+                            <h3 style={s.cardTitle}>Course Description</h3>
                             <p style={{ margin: 0, color: 'var(--text-main)', lineHeight: 1.7, fontSize: 14 }}>
                                 {course.description || 'No description provided.'}
                             </p>
                         </div>
                         <div style={s.card}>
-                            <h3 style={s.cardTitle}>📖 Syllabus Progress</h3>
+                            <h3 style={s.cardTitle}>Syllabus Progress</h3>
                             <div style={{ marginBottom: 12 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
                                     <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Coverage</span>
@@ -190,14 +191,14 @@ const StudentCoursePage: React.FC = () => {
                             </div>
                             {(course.syllabusUnits || []).map((u: any, i: number) => (
                                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border-color)' }}>
-                                    <span style={{ fontSize: 16 }}>{u.isCompleted ? '✅' : '⬜'}</span>
+                                    <span style={{ fontSize: 16 }}>{u.isCompleted ? <CheckSquare size={16} color="#059669" /> : <Square size={16} color="var(--text-muted)" />}</span>
                                     <span style={{ fontSize: 13, color: u.isCompleted ? '#10b981' : '#374151', textDecoration: u.isCompleted ? 'line-through' : 'none' }}>{u.title}</span>
                                 </div>
                             ))}
                         </div>
                         {faculty && (
                             <div style={s.card}>
-                                <h3 style={s.cardTitle}>👨‍🏫 Instructor</h3>
+                                <h3 style={s.cardTitle}>Instructor</h3>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                                     <div style={s.facultyAvatar}>{faculty.name?.charAt(0)}</div>
                                     <div>
@@ -214,17 +215,17 @@ const StudentCoursePage: React.FC = () => {
                 {activeTab === 'materials' && (
                     <div>
                         {materials.length === 0 ? (
-                            <div style={s.empty}>📁 No materials uploaded yet. Check back soon.</div>
+                            <div style={s.empty}>No materials uploaded yet. Check back soon.</div>
                         ) : (Object.entries(byModule) as [string, CourseMaterial[]][]).map(([mod, items]) => (
                             <div key={mod} style={{ marginBottom: '2rem' }}>
-                                <div style={s.moduleLabel}>📂 {mod}</div>
+                                <div style={s.moduleLabel}>{mod}</div>
                                 <div style={s.materialGrid}>
                                     {items.map(mat => {
                                         const colors = getCategoryColor(mat.category);
                                         return (
                                             <div key={mat._id} style={s.materialCard}>
-                                                {mat.isPinned && <span style={s.pinBadge}>📌 Pinned</span>}
-                                                <div style={s.materialIcon}>{getFileIcon(mat.mimeType, mat.isExternalLink)}</div>
+                                                {mat.isPinned && <span style={s.pinBadge}>Pinned</span>}
+                                                <div style={s.materialIcon}>{React.createElement(getFileIcon(mat.mimeType, mat.isExternalLink), { size: 26, strokeWidth: 1.75 })}</div>
                                                 <div style={s.materialInfo}>
                                                     <p style={s.materialTitle}>{mat.title}</p>
                                                     <p style={s.materialMeta}>
@@ -237,7 +238,7 @@ const StudentCoursePage: React.FC = () => {
                                                     </span>
                                                 </div>
                                                 <button style={s.dlBtn} onClick={() => handleDownload(mat)}>
-                                                    {mat.isExternalLink ? '🔗 Open' : '⬇ Download'}
+                                                    {mat.isExternalLink ? 'Open' : '⬇ Download'}
                                                 </button>
                                             </div>
                                         );
@@ -252,7 +253,7 @@ const StudentCoursePage: React.FC = () => {
                 {activeTab === 'assignments' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                         {assignments.length === 0 ? (
-                            <div style={s.empty}>📝 No assignments posted yet.</div>
+                            <div style={s.empty}>No assignments posted yet.</div>
                         ) : assignments.map(a => {
                             const sub = mySubmissions[a._id];
                             const dl = getDaysLeft(a.dueDate);
@@ -273,23 +274,23 @@ const StudentCoursePage: React.FC = () => {
                                     </div>
                                     {graded && (
                                         <div style={s.gradedBox}>
-                                            ✅ Graded: <strong>{sub.marksAwarded}/{a.maxMarks}</strong>
+                                            Graded: <strong>{sub.marksAwarded}/{a.maxMarks}</strong>
                                             {sub.feedback && <> · <em>{sub.feedback}</em></>}
                                         </div>
                                     )}
                                     {!graded && submitted && (
                                         <div style={s.submittedBox}>
-                                            📤 Submitted — awaiting review
+                                            Submitted — awaiting review
                                         </div>
                                     )}
                                     {a.attachmentUrl && (
                                         <a href={getSecureUrl(a.attachmentUrl)} target="_blank" rel="noreferrer" style={s.attachLink}>
-                                            📎 View Assignment Brief
+                                            View Assignment Brief
                                         </a>
                                     )}
                                     {!submitted && (
                                         <button style={s.submitBtn} onClick={() => { setSubmitModal(a); setSubmitUrl(''); }}>
-                                            📤 Submit Assignment
+                                            Submit Assignment
                                         </button>
                                     )}
                                 </div>
@@ -302,14 +303,14 @@ const StudentCoursePage: React.FC = () => {
                 {activeTab === 'announcements' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                         {announcements.length === 0 ? (
-                            <div style={s.empty}>📢 No announcements yet.</div>
+                            <div style={s.empty}>No announcements yet.</div>
                         ) : announcements.map(ann => {
                             const pColors = ann.priority === 'urgent' ? { bg: '#fef2f2', border: '#fca5a5', text: '#dc2626' }
                                 : ann.priority === 'important' ? { bg: '#fff7ed', border: '#fed7aa', text: '#c2410c' }
                                 : { bg: '#f9fafb', border: 'var(--border-color)', text: '#374151' };
                             return (
                                 <div key={ann._id} style={{ ...s.annCard, background: pColors.bg, borderColor: pColors.border }}>
-                                    {ann.isPinned && <span style={s.pinBadge}>📌 Pinned</span>}
+                                    {ann.isPinned && <span style={s.pinBadge}>Pinned</span>}
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
                                         <h3 style={{ ...s.annTitle, color: pColors.text }}>{ann.title}</h3>
                                         {ann.priority !== 'normal' && (
@@ -320,7 +321,7 @@ const StudentCoursePage: React.FC = () => {
                                     </div>
                                     <p style={s.annBody}>{ann.body}</p>
                                     <div style={s.annFoot}>
-                                        <span>👨‍🏫 {ann.postedBy?.name}</span>
+                                        <span>{ann.postedBy?.name}</span>
                                         <span>{new Date(ann.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
                                     </div>
                                 </div>
@@ -350,7 +351,7 @@ const StudentCoursePage: React.FC = () => {
                             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 24 }}>
                                 <button type="button" onClick={() => setSubmitModal(null)} style={s.cancelBtn}>Cancel</button>
                                 <button type="submit" disabled={isSaving} style={s.primaryBtn}>
-                                    {isSaving ? 'Submitting...' : '📤 Confirm Submission'}
+                                    {isSaving ? 'Submitting...' : 'Confirm Submission'}
                                 </button>
                             </div>
                         </form>
@@ -372,8 +373,8 @@ const s: Record<string, React.CSSProperties> = {
     bannerMeta: { display: 'flex', flexWrap: 'wrap', gap: 10 },
     metaChip: { background: 'rgba(255,255,255,0.15)', padding: '5px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600 },
     tabs: { display: 'flex', gap: 4, borderBottom: '2px solid var(--border-color)', marginBottom: '2rem' },
-    tab: { background: 'none', border: 'none', padding: '10px 18px', fontSize: 14, fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer', borderRadius: '8px 8px 0 0' },
-    tabActive: { background: 'none', border: 'none', padding: '10px 18px', fontSize: 14, fontWeight: 800, color: '#2563eb', cursor: 'pointer', borderBottom: '3px solid #2563eb', marginBottom: -2 },
+    tab: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: '10px 18px', fontSize: 14, fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer', borderRadius: '8px 8px 0 0' },
+    tabActive: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: '10px 18px', fontSize: 14, fontWeight: 800, color: '#2563eb', cursor: 'pointer', borderBottom: '3px solid #2563eb', marginBottom: -2 },
     content: { minHeight: 400 },
     overviewGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: '1.25rem' },
     card: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 24, boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },
@@ -384,7 +385,7 @@ const s: Record<string, React.CSSProperties> = {
     materialGrid: { display: 'flex', flexDirection: 'column', gap: 10 },
     materialCard: { display: 'flex', alignItems: 'center', gap: 14, background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 12, padding: '14px 18px', position: 'relative' },
     pinBadge: { position: 'absolute', top: 8, right: 12, fontSize: 11, fontWeight: 700, color: '#92400e' },
-    materialIcon: { fontSize: 28, flexShrink: 0 },
+    materialIcon: { flexShrink: 0, color: 'var(--primary)', display: 'flex' },
     materialInfo: { flex: 1, minWidth: 0 },
     materialTitle: { margin: '0 0 3px', fontSize: 14, fontWeight: 700, color: 'var(--text-main)' },
     materialMeta: { margin: '0 0 5px', fontSize: 12, color: '#9ca3af' },

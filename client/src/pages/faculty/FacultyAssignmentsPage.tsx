@@ -118,7 +118,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                     attachmentUrl: modal.data.attachmentUrl || undefined,
                     category: modal.data.category,
                 });
-                showToast('✅ Assignment created! Students have been notified.');
+                showToast('Assignment created! Students have been notified.');
             } else if (modal.editId) {
                 await updateAssignment(accessToken, modal.editId, {
                     title: modal.data.title,
@@ -127,7 +127,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                     maxMarks: Number(modal.data.maxMarks),
                     category: modal.data.category,
                 });
-                showToast('✅ Assignment updated! Students have been notified.');
+                showToast('Assignment updated! Students have been notified.');
             }
             setModal({ open: false, mode: 'create', data: emptyForm });
             await loadAssignments(selectedCourse._id);
@@ -155,7 +155,7 @@ const FacultyAssignmentsPage: React.FC = () => {
         }
         try {
             await gradeSubmission(accessToken, subId, marks, gradeForm.feedback);
-            showToast('✅ Graded! Student has been notified.');
+            showToast('Graded! Student has been notified.');
             setGradingId(null);
             setGradeForm({ marks: '', feedback: '' });
             await loadSubmissions(selectedAssignment);
@@ -215,7 +215,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                                                 {a.description && <div style={s.aMeta}>{a.description}</div>}
                                                 <div style={s.aMeta}>
                                                     <span style={{ color: over ? '#ef4444' : '#64748b' }}>
-                                                        {over ? '⚠ Overdue' : '📅 Due'}: {new Date(a.dueDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                                                        {over ? 'Overdue' : 'Due'}: {new Date(a.dueDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
                                                     </span>
                                                     &nbsp;•&nbsp; Max: {a.maxMarks} marks
                                                 </div>
@@ -241,7 +241,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                         </h3>
 
                         {!selectedAssignment ? (
-                            <div style={s.stateSm}>👈 Click an assignment to see student submissions.</div>
+                            <div style={s.stateSm}>Click an assignment to see student submissions.</div>
                         ) : isLoadingSubmissions ? (
                             <div style={s.stateSm}>Loading submissions…</div>
                         ) : submissions.length === 0 ? (
@@ -258,7 +258,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                                                     <div style={s.aTitle}>{st?.name || 'Student'}</div>
                                                     <div style={s.aMeta}>{st?.rollNumber} • Submitted {new Date(sub.submittedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</div>
                                                     {sub.fileUrl && (
-                                                        <a href={getSecureUrl(sub.fileUrl)} target="_blank" rel="noreferrer" style={s.link}>📎 View Submission</a>
+                                                        <a href={getSecureUrl(sub.fileUrl)} target="_blank" rel="noreferrer" style={s.link}>View Submission</a>
                                                     )}
                                                 </div>
                                                 <div style={{ textAlign: 'right' }}>
@@ -271,7 +271,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                                             </div>
 
                                             {sub.feedback && !isGrading && (
-                                                <div style={s.feedbackBox}>💬 {sub.feedback}</div>
+                                                <div style={s.feedbackBox}>{sub.feedback}</div>
                                             )}
 
                                             {isGrading ? (
@@ -310,7 +310,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                 <div style={s.overlay} onClick={() => setModal(m => ({ ...m, open: false }))}>
                     <div style={s.modalBox} onClick={e => e.stopPropagation()}>
                         <h3 style={{ margin: '0 0 18px', fontSize: 18, fontWeight: 800 }}>
-                            {modal.mode === 'create' ? '+ New Assignment' : '✏ Edit Assignment'}
+                            {modal.mode === 'create' ? '+ New Assignment' : 'Edit Assignment'}
                         </h3>
                         <form onSubmit={handleSave} style={{ display: 'grid', gap: 12 }}>
                             <input style={s.input} required placeholder="Title *" value={modal.data.title}

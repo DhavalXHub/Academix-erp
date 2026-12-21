@@ -105,7 +105,7 @@ const StudentCoursesPage: React.FC = () => {
             <div style={s.searchBar}>
                 <input
                     style={s.searchInput}
-                    placeholder="🔍  Search courses by name or code..."
+                    placeholder="Search courses by name or code..."
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                 />
@@ -140,7 +140,7 @@ const StudentCoursesPage: React.FC = () => {
             {/* Empty State */}
             {!isLoading && !error && enrollments.length === 0 && (
                 <div style={s.emptyBox}>
-                    <div style={s.emptyIcon}>📚</div>
+                    <div style={s.emptyIcon}><BookOpen size={40} strokeWidth={1.5} /></div>
                     <h3 style={s.emptyTitle}>No Courses Allocated Yet</h3>
                     <p style={s.emptySub}>
                         Your semester courses haven't been allocated yet. Please check back after the academic office

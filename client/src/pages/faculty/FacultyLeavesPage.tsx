@@ -56,7 +56,7 @@ const FacultyLeavesPage: React.FC = () => {
                 reason,
                 alternativeClassArrangement: arrangement,
             });
-            showToast('✅ Leave request submitted successfully.');
+            showToast('Leave request submitted successfully.');
             setStartDate('');
             setEndDate('');
             setReason('');
@@ -122,7 +122,7 @@ const FacultyLeavesPage: React.FC = () => {
             <div style={styles.mainGrid}>
                 {/* Apply Form */}
                 <div style={styles.formCard}>
-                    <h2 style={styles.cardTitle}>📜 New Leave Application</h2>
+                    <h2 style={styles.cardTitle}>New Leave Application</h2>
                     <form onSubmit={handleSubmit} style={styles.form}>
                         <div style={styles.formRow}>
                             <div style={styles.formGroup}>
@@ -167,7 +167,7 @@ const FacultyLeavesPage: React.FC = () => {
 
                 {/* History List */}
                 <div style={styles.historyCard}>
-                    <h2 style={styles.cardTitle}>📊 Leave History & Status</h2>
+                    <h2 style={styles.cardTitle}>Leave History & Status</h2>
                     {isLoading ? (
                         <div style={styles.emptyState}>Compiling leave history...</div>
                     ) : leaves.length === 0 ? (
@@ -192,7 +192,7 @@ const FacultyLeavesPage: React.FC = () => {
                                         </span>
                                     </div>
                                     <div style={styles.leaveDates}>
-                                        📅 {new Date(leave.startDate).toLocaleDateString()} to {new Date(leave.endDate).toLocaleDateString()}
+                                        {new Date(leave.startDate).toLocaleDateString()} to {new Date(leave.endDate).toLocaleDateString()}
                                     </div>
                                     <p style={styles.leaveReason}>
                                         <strong>Reason:</strong> {leave.reason}
@@ -204,7 +204,7 @@ const FacultyLeavesPage: React.FC = () => {
                                     )}
                                     {leave.comments && (
                                         <div style={styles.leaveComments}>
-                                            💬 <strong>Feedback:</strong> {leave.comments}
+                                            <strong>Feedback:</strong> {leave.comments}
                                         </div>
                                     )}
                                 </div>

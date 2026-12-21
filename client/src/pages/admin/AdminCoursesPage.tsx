@@ -9,6 +9,7 @@ import {
 } from '@/services/courseService';
 import api from '@/services/api';
 import type { Course, CreateCoursePayload, DepartmentInfo } from '@/services/courseService';
+import { AlertTriangle, BookOpen, CheckCircle2 } from 'lucide-react';
 
 // ── In-app confirmation modal (replaces window.confirm) ──────────────────────
 interface ConfirmModalProps {
@@ -34,7 +35,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <div style={cm.overlay} onClick={onCancel}>
             <div style={cm.modal} onClick={e => e.stopPropagation()}>
                 <div style={cm.iconWrap}>
-                    {confirmStyle === 'danger' ? '⚠️' : '✅'}
+                    {confirmStyle === 'danger' ? <AlertTriangle size={32} color="#dc2626" /> : <CheckCircle2 size={32} color="#059669" />}
                 </div>
                 <h3 style={cm.title}>{title}</h3>
                 <p style={cm.msg}>{message}</p>
@@ -151,10 +152,10 @@ const AdminCoursesPage: React.FC = () => {
         try {
             if (editCourse) {
                 await updateCourse(accessToken, editCourse._id, data);
-                showToast(`✅ "${data.title}" updated successfully.`);
+                showToast(`"${data.title}" updated successfully.`);
             } else {
                 await createCourse(accessToken, data);
-                showToast(`✅ "${data.title}" created successfully.`);
+                showToast(`"${data.title}" created successfully.`);
             }
             setModalOpen(false);
             setEditCourse(null);
@@ -179,10 +180,10 @@ const AdminCoursesPage: React.FC = () => {
         try {
             if (confirmAction === 'deactivate') {
                 await deleteCourse(accessToken, confirmCourse._id);
-                showToast(`🔒 "${confirmCourse.code}" deactivated. Enrolled students notified.`);
+                showToast(`"${confirmCourse.code}" deactivated. Enrolled students notified.`);
             } else {
                 await api.patch(`/courses/${confirmCourse._id}/reactivate`, {}, accessToken);
-                showToast(`✅ "${confirmCourse.code}" is now active.`);
+                showToast(`"${confirmCourse.code}" is now active.`);
             }
             setConfirmAction(null);
             setConfirmCourse(null);
@@ -266,7 +267,7 @@ const AdminCoursesPage: React.FC = () => {
                 </div>
             ) : courses.length === 0 ? (
                 <div style={styles.empty}>
-                    <div style={{ fontSize: 40, marginBottom: 12 }}>📚</div>
+                    <div style={{ color: 'var(--text-muted)', marginBottom: 12 }}><BookOpen size={30} strokeWidth={1.5} /></div>
                     <div style={{ fontWeight: 700, marginBottom: 6, color: 'var(--text-main)' }}>No courses found</div>
                     <div style={{ fontSize: 13 }}>Try adjusting your search or create a new course.</div>
                 </div>
@@ -282,21 +283,21 @@ const AdminCoursesPage: React.FC = () => {
                                         style={styles.btnEdit}
                                         onClick={() => { setEditCourse(course); setModalOpen(true); }}
                                     >
-                                        ✏️ Edit
+                                        Edit
                                     </button>
                                     {course.isActive ? (
                                         <button
                                             style={styles.btnDelete}
                                             onClick={() => askConfirm(course, 'deactivate')}
                                         >
-                                            🔒 Deactivate
+                                            Deactivate
                                         </button>
                                     ) : (
                                         <button
                                             style={styles.btnReactivate}
                                             onClick={() => askConfirm(course, 'reactivate')}
                                         >
-                                            ✅ Reactivate
+                                            Reactivate
                                         </button>
                                     )}
                                 </div>

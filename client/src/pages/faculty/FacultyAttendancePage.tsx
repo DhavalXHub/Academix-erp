@@ -5,6 +5,7 @@ import { markAttendance, fetchCourseAttendance } from '@/services/attendanceServ
 import type { Course } from '@/services/courseService';
 import type { MarkAttendanceRecord, CourseAttendanceData } from '@/services/attendanceService';
 import AttendanceMarkingForm from '@/components/AttendanceMarkingForm';
+import { AlertTriangle, BarChart3, BookOpen, CalendarDays, GraduationCap, Inbox, Loader2, Users } from 'lucide-react';
 
 /* ─── safe name helpers ──────────────────────────────────────────────────────── */
 const getName = (st: any): string =>
@@ -75,7 +76,7 @@ const FacultyAttendancePage: React.FC = () => {
         setIsSubmitting(true);
         try {
             await markAttendance(accessToken, { courseId: selectedCourse._id, date, records });
-            showToast(`✅ Attendance saved for ${new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`);
+            showToast(`Attendance saved for ${new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`);
             // Refresh analytics
             const a = await fetchCourseAttendance(accessToken, selectedCourse._id);
             setAnalytics(a);
@@ -106,7 +107,7 @@ const FacultyAttendancePage: React.FC = () => {
             {/* Header */}
             <div style={pg.header}>
                 <div>
-                    <h1 style={pg.title}>📋 Attendance Management</h1>
+                    <h1 style={pg.title}>Attendance Management</h1>
                     <p style={pg.sub}>Record and monitor student attendance across your courses</p>
                 </div>
             </div>
@@ -141,12 +142,12 @@ const FacultyAttendancePage: React.FC = () => {
             {/* No course selected */}
             {!selectedCourse && (
                 <div style={pg.emptyState}>
-                    <div style={{ fontSize: 64 }}>📚</div>
+                    <div style={{ color: 'var(--text-muted)' }}><BookOpen size={44} strokeWidth={1.5} /></div>
                     <h3 style={{ color: '#94a3b8', margin: '16px 0 8px' }}>Select a Course to Begin</h3>
                     <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>Choose one of your courses above to mark or view attendance</p>
                     {courses.length === 0 && (
                         <p style={{ color: '#ef4444', fontSize: 13, marginTop: 8 }}>
-                            ⚠️ No courses assigned. Contact admin to assign courses to your account.
+                            No courses assigned. Contact admin to assign courses to your account.
                         </p>
                     )}
                 </div>
@@ -155,7 +156,7 @@ const FacultyAttendancePage: React.FC = () => {
             {/* Loading */}
             {selectedCourse && isLoading && (
                 <div style={pg.emptyState}>
-                    <div style={{ fontSize: 40, animation: 'spin 1s linear infinite', display: 'inline-block' }}>⌛</div>
+                    <div style={{ color: 'var(--text-muted)', animation: 'spin 1s linear infinite', display: 'inline-block' }}><Loader2 size={30} strokeWidth={1.5} /></div>
                     <p style={{ color: '#94a3b8', marginTop: 12 }}>Loading class roster...</p>
                 </div>
             )}
@@ -165,22 +166,22 @@ const FacultyAttendancePage: React.FC = () => {
                 <>
                     {/* Stats cards */}
                     <div style={pg.statsGrid}>
-                        <StatCard icon="👥" value={totalStudents} label="Enrolled Students" color="#6366f1" />
-                        <StatCard icon="📅" value={totalClasses} label="Sessions Held" color="#10b981" />
-                        <StatCard icon="📊" value={`${avgAttendance}%`} label="Avg Attendance" color={avgAttendance >= 75 ? '#10b981' : '#f59e0b'} />
-                        <StatCard icon="⚠️" value={atRiskStudents.length} label="At-Risk Students" color={atRiskStudents.length > 0 ? '#ef4444' : '#10b981'} />
+                        <StatCard icon={<Users size={20} />} value={totalStudents} label="Enrolled Students" color="#6366f1" />
+                        <StatCard icon={<CalendarDays size={20} />} value={totalClasses} label="Sessions Held" color="#10b981" />
+                        <StatCard icon={<BarChart3 size={20} />} value={`${avgAttendance}%`} label="Avg Attendance" color={avgAttendance >= 75 ? '#10b981' : '#f59e0b'} />
+                        <StatCard icon={<AlertTriangle size={20} />} value={atRiskStudents.length} label="At-Risk Students" color={atRiskStudents.length > 0 ? '#ef4444' : '#10b981'} />
                     </div>
 
                     {/* Tabs */}
                     <div style={pg.tabs}>
                         <button style={{ ...pg.tab, ...(activeTab === 'mark' ? pg.tabOn : {}) }} onClick={() => setActiveTab('mark')}>
-                            ✏️ Mark Attendance
+                            Mark Attendance
                         </button>
                         <button style={{ ...pg.tab, ...(activeTab === 'history' ? pg.tabOn : {}) }} onClick={() => setActiveTab('history')}>
-                            📋 Session History
+                            Session History
                         </button>
                         <button style={{ ...pg.tab, ...(activeTab === 'analytics' ? pg.tabOn : {}) }} onClick={() => setActiveTab('analytics')}>
-                            📊 Student Analytics
+                            Student Analytics
                         </button>
                     </div>
 
@@ -198,7 +199,7 @@ const FacultyAttendancePage: React.FC = () => {
 
                             {roster.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
-                                    <div style={{ fontSize: 48 }}>👨‍🎓</div>
+                                    <div style={{ color: 'var(--text-muted)' }}><GraduationCap size={36} strokeWidth={1.5} /></div>
                                     <p style={{ marginTop: 12 }}>No students enrolled in this course yet.</p>
                                 </div>
                             ) : (
@@ -218,10 +219,10 @@ const FacultyAttendancePage: React.FC = () => {
                     {/* ── SESSION HISTORY TAB ── */}
                     {activeTab === 'history' && (
                         <div style={pg.card}>
-                            <h2 style={{ ...pg.cardTitle, marginBottom: '1.5rem' }}>📅 Session History</h2>
+                            <h2 style={{ ...pg.cardTitle, marginBottom: '1.5rem' }}>Session History</h2>
                             {!analytics?.sessions?.length ? (
                                 <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
-                                    <div style={{ fontSize: 48 }}>📭</div>
+                                    <div style={{ color: 'var(--text-muted)' }}><Inbox size={36} strokeWidth={1.5} /></div>
                                     <p style={{ marginTop: 12 }}>No attendance sessions recorded yet.</p>
                                     <p style={{ fontSize: 13, marginTop: 4 }}>Use the Mark Attendance tab to record your first session.</p>
                                 </div>
@@ -258,13 +259,13 @@ const FacultyAttendancePage: React.FC = () => {
                     {/* ── ANALYTICS TAB ── */}
                     {activeTab === 'analytics' && (
                         <div style={pg.card}>
-                            <h2 style={{ ...pg.cardTitle, marginBottom: '1.5rem' }}>📊 Student Analytics</h2>
+                            <h2 style={{ ...pg.cardTitle, marginBottom: '1.5rem' }}>Student Analytics</h2>
 
                             {/* At-risk alert */}
                             {atRiskStudents.length > 0 && (
                                 <div style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 12, padding: '1rem', marginBottom: '1.5rem' }}>
                                     <div style={{ fontWeight: 700, color: '#fca5a5', marginBottom: 8 }}>
-                                        ⚠️ {atRiskStudents.length} student{atRiskStudents.length > 1 ? 's' : ''} below 75% — At Risk of Detainment
+                                        {atRiskStudents.length} student{atRiskStudents.length > 1 ? 's' : ''} below 75% — At Risk of Detainment
                                     </div>
                                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                         {atRiskStudents.map(r => (
@@ -278,7 +279,7 @@ const FacultyAttendancePage: React.FC = () => {
 
                             {!analytics?.aggregateRoster?.length ? (
                                 <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>
-                                    <div style={{ fontSize: 48 }}>📭</div>
+                                    <div style={{ color: 'var(--text-muted)' }}><Inbox size={36} strokeWidth={1.5} /></div>
                                     <p style={{ marginTop: 12 }}>No data yet. Mark attendance sessions first.</p>
                                 </div>
                             ) : (
@@ -337,9 +338,9 @@ const FacultyAttendancePage: React.FC = () => {
 };
 
 /* ─── Stat Card component ────────────────────────────────────────────────────── */
-const StatCard: React.FC<{ icon: string; value: string | number; label: string; color: string }> = ({ icon, value, label, color }) => (
+const StatCard: React.FC<{ icon: React.ReactNode; value: string | number; label: string; color: string }> = ({ icon, value, label, color }) => (
     <div style={{ background: 'var(--card-bg)', borderRadius: 14, padding: '1.25rem', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 14 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 12, background: `${color}22`, border: `1px solid ${color}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20 }}>
+        <div style={{ width: 44, height: 44, borderRadius: 12, background: `${color}22`, border: `1px solid ${color}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', color }}>
             {icon}
         </div>
         <div>

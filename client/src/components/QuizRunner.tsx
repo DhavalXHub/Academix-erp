@@ -109,7 +109,7 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit, onSave
             <div style={styles.topBar}>
                 <h2 style={styles.title}>{quiz.title}</h2>
                 <div style={timeLeftSeconds < 60 ? styles.timerWarning : styles.timer}>
-                    ⏱️ Time Remaining: {formatTime(timeLeftSeconds)}
+                    Time Remaining: {formatTime(timeLeftSeconds)}
                 </div>
             </div>
 
