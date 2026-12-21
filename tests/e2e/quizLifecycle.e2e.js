@@ -63,7 +63,7 @@ class Client {
     }
 }
 
-const waitForDraft = async (client, id, timeoutMs = 30000) => {
+const waitForDraft = async (client, id, timeoutMs = 240000) => { // Groq free tier: ~1,000 output tokens/min
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
         const r = await client.req('GET', `/api/v1/ai/drafts/${id}`);

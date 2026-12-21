@@ -5,8 +5,10 @@ export interface StudentAnalytics {
     assignmentAverage: number;
     quizAverage: number;
     overallScore: number;
-    enrolledCourses?: { code: string; name: string; progress: number; color: string; icon: string }[];
-    upcomingTasks?: { id: string | number; type: string; title: string; course: string; due: string; priority: string; icon: string }[];
+    hasData?: { attendance: boolean; assignments: boolean; quizzes: boolean };
+    enrolledCourses?: { id?: string; code: string; name: string; progress: number | null; attendance: number | null; color: string }[];
+    upcomingTasks?: { id: string; type: 'assignment' | 'quiz'; title: string; course: string; due: string | null; priority: 'high' | 'medium' | 'low' }[];
+    weeklyActivity?: { date: string; classes: number; submissions: number; quizzes: number }[];
 }
 
 export interface FacultyAnalytics {

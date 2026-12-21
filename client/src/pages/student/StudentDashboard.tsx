@@ -1,171 +1,64 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { LucideIcon } from 'lucide-react';
+import { Award, CalendarCheck, ClipboardList, FileText, ListChecks, NotebookPen, AlertTriangle, TrendingUp, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchStudentAnalytics, StudentAnalytics } from '@/services/analyticsService';
 import Skeleton from '@/components/Skeleton';
 
-/* ─────────────────────────────────────────────
-   Fallback / dummy data used when API is empty
-───────────────────────────────────────────── */
-const FALLBACK_ANALYTICS: StudentAnalytics = {
-    attendancePercentage: 82,
-    assignmentAverage: 76,
-    quizAverage: 71,
-    overallScore: 77,
-};
+type Icon = LucideIcon;
+type Day = NonNullable<StudentAnalytics['weeklyActivity']>[number];
+type Task = NonNullable<StudentAnalytics['upcomingTasks']>[number];
+type CourseRow = NonNullable<StudentAnalytics['enrolledCourses']>[number];
 
-const WEEKLY_ACTIVITY = [
-    { day: 'Mon', attendance: 90, assignments: 80, quizzes: 70 },
-    { day: 'Tue', attendance: 85, assignments: 90, quizzes: 60 },
-    { day: 'Wed', attendance: 95, assignments: 70, quizzes: 85 },
-    { day: 'Thu', attendance: 75, assignments: 85, quizzes: 90 },
-    { day: 'Fri', attendance: 88, assignments: 78, quizzes: 75 },
-    { day: 'Sat', attendance: 60, assignments: 65, quizzes: 55 },
-    { day: 'Sun', attendance: 45, assignments: 40, quizzes: 50 },
-];
+const SERIES = [
+    { key: 'classes', label: 'Classes attended', color: 'var(--primary)' },
+    { key: 'submissions', label: 'Assignments submitted', color: '#0ea5e9' },
+    { key: 'quizzes', label: 'Quizzes taken', color: '#10b981' },
+] as const;
 
-const UPCOMING_TASKS = [
-    { id: 1, type: 'assignment', title: 'Data Structures Lab Report', course: 'CS201', due: 'Tomorrow', priority: 'high', icon: '📝' },
-    { id: 2, type: 'quiz',       title: 'Calculus — Integration Quiz', course: 'MA201', due: 'In 2 days', priority: 'medium', icon: '🧪' },
-    { id: 3, type: 'assignment', title: 'Physics Problem Set 4',       course: 'PH101', due: 'In 3 days', priority: 'medium', icon: '📝' },
-    { id: 4, type: 'quiz',       title: 'English Comprehension Test',  course: 'EN101', due: 'In 5 days', priority: 'low',    icon: '🧪' },
-];
-
-const ENROLLED_COURSES = [
-    { code: 'CS201', name: 'Data Structures', progress: 68, color: 'var(--primary)', icon: '💻' },
-    { code: 'MA201', name: 'Calculus II',     progress: 55, color: '#0ea5e9', icon: '📐' },
-    { code: 'PH101', name: 'Physics Fund.',   progress: 80, color: '#10b981', icon: '⚛️' },
-    { code: 'EN101', name: 'English Comm.',   progress: 90, color: '#f59e0b', icon: '📚' },
-];
-
-/* ─────────────────────────────────────────────
-   SVG Sparkline chart
-───────────────────────────────────────────── */
-interface SparklineProps {
-    data: number[];
-    color: string;
-    width?: number;
-    height?: number;
-}
-const Sparkline: React.FC<SparklineProps> = ({ data, color, width = 80, height = 32 }) => {
-    if (!data.length) return null;
-    const max = Math.max(...data, 1);
-    const min = Math.min(...data, 0);
-    const range = max - min || 1;
-    const pad = 3;
-    const w = width - pad * 2;
-    const h = height - pad * 2;
-    const pts = data.map((v, i) => {
-        const x = pad + (i / (data.length - 1)) * w;
-        const y = pad + h - ((v - min) / range) * h;
-        return `${x},${y}`;
-    });
-    const fillPts = [`${pad},${pad + h}`, ...pts, `${pad + w},${pad + h}`].join(' ');
-    return (
-        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-            <defs>
-                <linearGradient id={`sg-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity="0.25" />
-                    <stop offset="100%" stopColor={color} stopOpacity="0" />
-                </linearGradient>
-            </defs>
-            <polygon points={fillPts} fill={`url(#sg-${color.replace('#', '')})`} />
-            <polyline
-                points={pts.join(' ')}
-                fill="none"
-                stroke={color}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </svg>
-    );
-};
-
-/* ─────────────────────────────────────────────
-   Weekly activity bar chart (SVG)
-───────────────────────────────────────────── */
-interface WeeklyChartProps {
-    data: typeof WEEKLY_ACTIVITY;
-}
-const WeeklyChart: React.FC<WeeklyChartProps> = ({ data }) => {
+/* Activity in the last 7 days: real counts from attendance, submissions and quiz attempts. */
+const WeeklyChart: React.FC<{ data: Day[] }> = ({ data }) => {
     const [hovered, setHovered] = useState<number | null>(null);
-    const chartH = 160;
-    const barW = 28;
+    const chartH = 150;
+    const barW = 30;
     const gap = 18;
     const totalW = data.length * (barW + gap) - gap + 40;
-    const max = 100;
+    const peak = Math.max(1, ...data.flatMap((d) => [d.classes, d.submissions, d.quizzes]));
+    const max = Math.max(4, Math.ceil(peak / 2) * 2);
+    const ticks = [0, max / 2, max];
+    const label = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short' });
 
     return (
-        <svg
-            width="100%"
-            viewBox={`0 0 ${totalW} ${chartH + 32}`}
-            style={{ overflow: 'visible' }}
-        >
-            {/* Y-axis guide lines */}
-            {[0, 25, 50, 75, 100].map(tick => {
+        <svg width="100%" viewBox={`0 0 ${totalW} ${chartH + 30}`} style={{ overflow: 'visible' }} role="img"
+            aria-label={`Activity over the last 7 days: ${data.map((d) => `${label(d.date)} ${d.classes} classes, ${d.submissions} submissions, ${d.quizzes} quizzes`).join('; ')}`}>
+            {ticks.map((tick) => {
                 const y = chartH - (tick / max) * chartH;
                 return (
                     <g key={tick}>
-                        <line x1={20} y1={y} x2={totalW} y2={y}
-                            stroke="#f3f4f6" strokeWidth={1} />
-                        <text x={16} y={y + 4} fill="#d1d5db" fontSize={8} textAnchor="end">{tick}</text>
+                        <line x1={20} y1={y} x2={totalW} y2={y} stroke="var(--border-color)" strokeWidth={1} />
+                        <text x={14} y={y + 3} fill="var(--text-muted)" fontSize={8} textAnchor="end">{tick}</text>
                     </g>
                 );
             })}
-
             {data.map((d, i) => {
-                const x = 24 + i * (barW + gap);
-                const isHov = hovered === i;
-                const attH = (d.attendance / max) * chartH;
-                const quizH = (d.quizzes / max) * chartH;
+                const x = 26 + i * (barW + gap);
                 const segW = barW / 3 - 1;
-
+                const isHov = hovered === i;
                 return (
-                    <g key={d.day}
-                        onMouseEnter={() => setHovered(i)}
-                        onMouseLeave={() => setHovered(null)}
-                        style={{ cursor: 'pointer' }}
-                    >
-                        {/* Hover background */}
-                        {isHov && (
-                            <rect x={x - 4} y={0} width={barW + 8} height={chartH}
-                                fill="#f5f3ff" rx={6} />
-                        )}
-
-                        {/* Attendance bar */}
-                        <rect
-                            x={x} y={chartH - attH} width={segW} height={attH}
-                            fill={isHov ? 'var(--primary-dark)' : 'var(--primary)'} rx={3}
-                            style={{ transition: 'fill 0.15s' }}
-                        />
-                        {/* Assignment bar */}
-                        <rect
-                            x={x + segW + 1} y={chartH - (d.assignments / max) * chartH}
-                            width={segW} height={(d.assignments / max) * chartH}
-                            fill={isHov ? '#0891b2' : '#0ea5e9'} rx={3}
-                            style={{ transition: 'fill 0.15s' }}
-                        />
-                        {/* Quiz bar */}
-                        <rect
-                            x={x + (segW + 1) * 2} y={chartH - quizH} width={segW} height={quizH}
-                            fill={isHov ? '#059669' : '#10b981'} rx={3}
-                            style={{ transition: 'fill 0.15s' }}
-                        />
-
-                        {/* Day label */}
-                        <text x={x + barW / 2} y={chartH + 16} fill={isHov ? 'var(--primary)' : 'var(--text-muted)'}
-                            fontSize={10} textAnchor="middle" fontWeight={isHov ? 700 : 500}>
-                            {d.day}
-                        </text>
-
-                        {/* Tooltip on hover */}
+                    <g key={d.date} onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}>
+                        {isHov && <rect x={x - 4} y={0} width={barW + 8} height={chartH} fill="var(--active-menu-bg)" rx={4} />}
+                        {SERIES.map((sr, j) => {
+                            const h = (d[sr.key] / max) * chartH;
+                            return <rect key={sr.key} x={x + j * (segW + 1)} y={chartH - h} width={segW} height={h} fill={sr.color} rx={2} />;
+                        })}
+                        <text x={x + barW / 2} y={chartH + 15} fill="var(--text-muted)" fontSize={10} textAnchor="middle">{label(d.date)}</text>
                         {isHov && (
                             <g>
-                                <rect x={x - 8} y={-48} width={barW + 16} height={44}
-                                    fill="#1e1b4b" rx={6} />
-                                <text x={x + barW / 2} y={-34} fill="#a5b4fc" fontSize={8} textAnchor="middle">Att {d.attendance}%</text>
-                                <text x={x + barW / 2} y={-22} fill="#7dd3fc" fontSize={8} textAnchor="middle">Asn {d.assignments}%</text>
-                                <text x={x + barW / 2} y={-10} fill="#6ee7b7" fontSize={8} textAnchor="middle">Qiz {d.quizzes}%</text>
+                                <rect x={x - 14} y={-46} width={barW + 28} height={42} fill="#111827" rx={4} />
+                                <text x={x + barW / 2} y={-33} fill="#fff" fontSize={8} textAnchor="middle">{d.classes} class{d.classes === 1 ? '' : 'es'}</text>
+                                <text x={x + barW / 2} y={-22} fill="#fff" fontSize={8} textAnchor="middle">{d.submissions} submitted</text>
+                                <text x={x + barW / 2} y={-11} fill="#fff" fontSize={8} textAnchor="middle">{d.quizzes} quiz{d.quizzes === 1 ? '' : 'zes'}</text>
                             </g>
                         )}
                     </g>
@@ -175,225 +68,114 @@ const WeeklyChart: React.FC<WeeklyChartProps> = ({ data }) => {
     );
 };
 
-/* ─────────────────────────────────────────────
-   Animated progress bar
-───────────────────────────────────────────── */
-interface ProgressBarProps {
-    label: string;
-    value: number;
-    color: string;
-    icon: string;
-}
-const ProgressBar: React.FC<ProgressBarProps> = ({ label, value, color, icon }) => {
-    const [width, setWidth] = useState(0);
-    useEffect(() => {
-        const t = setTimeout(() => setWidth(value), 100);
-        return () => clearTimeout(t);
-    }, [value]);
-
-    const clampedValue = Math.min(Math.max(value, 0), 100);
-
+const ProgressBar: React.FC<{ label: string; value: number; color: string; icon: Icon; empty?: string }> = ({ label, value, color, icon: I, empty }) => {
+    const clamped = Math.min(Math.max(value, 0), 100);
     return (
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 16 }}>{icon}</span>
+                    <I size={16} color={color} aria-hidden />
                     <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-main)' }}>{label}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color }}>
-                        {clampedValue.toFixed(0)}%
-                    </span>
-                    <Sparkline
-                        data={WEEKLY_ACTIVITY.map(w =>
-                            label.toLowerCase().includes('attend') ? w.attendance :
-                            label.toLowerCase().includes('assign') ? w.assignments :
-                            w.quizzes
-                        )}
-                        color={color}
-                    />
-                </div>
+                <span style={{ fontSize: 13, fontWeight: 700, color: empty ? 'var(--text-muted)' : color }}>
+                    {empty || `${clamped.toFixed(0)}%`}
+                </span>
             </div>
-            <div style={{ height: 10, background: 'var(--border-color)', borderRadius: 99, overflow: 'hidden' }}>
-                <div style={{
-                    height: '100%', borderRadius: 99,
-                    width: `${width}%`,
-                    background: `linear-gradient(90deg, ${color}99, ${color})`,
-                    transition: 'width 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                }} />
+            <div style={{ height: 8, background: 'var(--border-color)', borderRadius: 99, overflow: 'hidden' }}
+                role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={empty ? undefined : Math.round(clamped)}>
+                <div style={{ height: '100%', borderRadius: 99, width: `${empty ? 0 : clamped}%`, background: color, transition: 'width 0.6s ease' }} />
             </div>
         </div>
     );
 };
 
-/* ─────────────────────────────────────────────
-   Stat card
-───────────────────────────────────────────── */
-interface StatCardProps {
-    label: string;
-    value: string;
-    color: string;
-    icon: string;
-    trend?: string;
-    trendUp?: boolean;
-}
-const StatCard: React.FC<StatCardProps> = ({ label, value, color, icon, trend, trendUp }) => (
+interface StatCardProps { label: string; value: string; color: string; icon: Icon; note?: string }
+const StatCard: React.FC<StatCardProps> = ({ label, value, color, icon: I, note }) => (
     <div style={{
-        background:'var(--card-bg)', borderRadius: 16, border: '1px solid var(--border-color)',
-        padding: '20px 24px', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)',
-        display: 'flex', alignItems: 'center', gap: 16,
+        background: 'var(--card-bg)', borderRadius: 14, border: '1px solid var(--border-color)',
+        padding: '18px 22px', display: 'flex', alignItems: 'center', gap: 16,
     }}>
         <div style={{
-            width: 52, height: 52, borderRadius: 14, flexShrink: 0,
-            background: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 24,
+            width: 46, height: 46, borderRadius: 12, flexShrink: 0,
+            background: `color-mix(in srgb, ${color} 12%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-            {icon}
+            <I size={22} color={color} strokeWidth={2} aria-hidden />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ margin: '0 0 3px', fontSize: 12, color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                {label}
-            </p>
-            <h3 style={{ margin: 0, fontSize: 26, fontWeight: 800, color: 'var(--text-main)', lineHeight: 1 }}>
-                {value}
-            </h3>
+            <p style={{ margin: '0 0 4px', fontSize: 12.5, color: 'var(--text-muted)', fontWeight: 600 }}>{label}</p>
+            <p style={{ margin: 0, fontSize: 26, fontWeight: 800, color: 'var(--text-main)', lineHeight: 1 }}>{value}</p>
+            {note && <p style={{ margin: '4px 0 0', fontSize: 11.5, color: 'var(--text-muted)' }}>{note}</p>}
         </div>
-        {trend && (
-            <span style={{
-                fontSize: 12, fontWeight: 700, flexShrink: 0,
-                color: trendUp ? '#10b981' : '#ef4444',
-                background: trendUp ? '#d1fae5' : '#fee2e2',
-                borderRadius: 99, padding: '3px 10px',
-            }}>
-                {trendUp ? '▲' : '▼'} {trend}
-            </span>
-        )}
     </div>
 );
 
-/* ─────────────────────────────────────────────
-   Task item
-───────────────────────────────────────────── */
-const PRIORITY_COLORS: Record<string, { bg: string; color: string }> = {
-    high:   { bg: '#fee2e2', color: '#dc2626' },
-    medium: { bg: '#fef3c7', color: '#d97706' },
-    low:    { bg: '#d1fae5', color: '#059669' },
+const PRIORITY_COLORS: Record<string, { bg: string; color: string; label: string }> = {
+    high: { bg: '#fee2e2', color: '#b91c1c', label: 'Due soon' },
+    medium: { bg: '#fef3c7', color: '#b45309', label: 'This week' },
+    low: { bg: '#d1fae5', color: '#047857', label: 'Later' },
+};
+const formatDue = (iso: string | null) => {
+    if (!iso) return 'Open now';
+    const d = new Date(iso);
+    return `Due ${d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}`;
 };
 
-interface TaskItemProps {
-    task: typeof UPCOMING_TASKS[number];
-}
-const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
-    const p = PRIORITY_COLORS[task.priority];
+const TaskItem: React.FC<{ task: Task }> = ({ task }) => {
+    const p = task.type === 'quiz' ? { bg: '#eff6ff', color: '#1d4ed8', label: 'Quiz' } : PRIORITY_COLORS[task.priority] || PRIORITY_COLORS.low;
+    const I = task.type === 'quiz' ? ListChecks : NotebookPen;
     return (
-        <div style={{
+        <Link to={task.type === 'quiz' ? '/student/quizzes' : '/student/assignments'} style={{
             display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0',
-            borderBottom: '1px solid #f9fafb',
+            borderBottom: '1px solid var(--border-color)', textDecoration: 'none', color: 'inherit',
         }}>
             <div style={{
-                width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-                background: task.type === 'quiz' ? '#eff6ff' : '#f5f3ff',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
+                width: 36, height: 36, borderRadius: 10, flexShrink: 0, background: 'var(--page-bg)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-                {task.icon}
+                <I size={17} color="var(--text-muted)" aria-hidden />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ margin: '0 0 2px', fontSize: 13.5, fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {task.title}
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>
-                    {task.course}
+                <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>{task.course} · {formatDue(task.due)}</p>
+            </div>
+            <span style={{ background: p.bg, color: p.color, fontSize: 11, fontWeight: 700, borderRadius: 99, padding: '2px 9px', flexShrink: 0 }}>
+                {p.label}
+            </span>
+        </Link>
+    );
+};
+
+const CourseCard: React.FC<{ course: CourseRow }> = ({ course }) => (
+    <div style={{ border: '1px solid var(--border-color)', borderRadius: 12, padding: '14px 16px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 10 }}>
+            <div style={{ minWidth: 0 }}>
+                <p style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--text-main)' }}>{course.name}</p>
+                <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 600 }}>
+                    {course.code}{course.attendance !== null ? ` · ${course.attendance}% attendance` : ''}
                 </p>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
-                <span style={{ ...p, fontSize: 11, fontWeight: 700, borderRadius: 99, padding: '2px 8px' }}>
-                    {task.priority}
-                </span>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{task.due}</span>
-            </div>
+            <span style={{ marginLeft: 'auto', fontSize: course.progress === null ? 12 : 14, fontWeight: 700, color: course.progress === null ? 'var(--text-muted)' : 'var(--text-main)' }}>
+                {course.progress === null ? 'No graded work yet' : `${course.progress}%`}
+            </span>
         </div>
-    );
-};
-
-/* ─────────────────────────────────────────────
-   Course progress card
-───────────────────────────────────────────── */
-interface CourseCardProps {
-    course: typeof ENROLLED_COURSES[number];
-}
-const CourseCard: React.FC<CourseCardProps> = ({ course }) => {
-    const [w, setW] = useState(0);
-    useEffect(() => {
-        const t = setTimeout(() => setW(course.progress), 200);
-        return () => clearTimeout(t);
-    }, [course.progress]);
-
-    return (
-        <div style={{
-            background:'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 14,
-            padding: '16px 18px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                <div style={{
-                    width: 36, height: 36, borderRadius: 10, flexShrink: 0,
-                    background: `${course.color}18`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
-                }}>
-                    {course.icon}
-                </div>
-                <div style={{ minWidth: 0 }}>
-                    <p style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'var(--text-main)' }}>{course.name}</p>
-                    <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{course.code}</p>
-                </div>
-                <span style={{ marginLeft: 'auto', fontSize: 14, fontWeight: 800, color: course.color }}>
-                    {course.progress}%
-                </span>
-            </div>
-            <div style={{ height: 6, background: 'var(--border-color)', borderRadius: 99, overflow: 'hidden' }}>
-                <div style={{
-                    height: '100%', borderRadius: 99, width: `${w}%`,
-                    background: `linear-gradient(90deg, ${course.color}88, ${course.color})`,
-                    transition: 'width 1.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                }} />
-            </div>
+        <div style={{ height: 6, background: 'var(--border-color)', borderRadius: 99, overflow: 'hidden' }}>
+            <div style={{ height: '100%', borderRadius: 99, width: `${course.progress ?? 0}%`, background: course.color, transition: 'width 0.6s ease' }} />
         </div>
-    );
-};
+    </div>
+);
 
-/* ─────────────────────────────────────────────
-   Main Dashboard
-───────────────────────────────────────────── */
 const StudentDashboard: React.FC = () => {
     const { accessToken, user } = useAuth();
-    const [analytics, setAnalytics] = useState<StudentAnalytics | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [usingFallback, setUsingFallback] = useState(false);
+    const [data, setData] = useState<StudentAnalytics | null>(null);
+    const [error, setError] = useState('');
 
     useEffect(() => {
         if (!accessToken) return;
-        setIsLoading(true);
         fetchStudentAnalytics(accessToken)
-            .then(res => {
-                // If all zeros or trivially empty, use fallback
-                const isEmpty =
-                    !res ||
-                    (res.overallScore === 0 &&
-                        res.attendancePercentage === 0 &&
-                        res.assignmentAverage === 0 &&
-                        res.quizAverage === 0);
-                if (isEmpty) {
-                    setAnalytics(FALLBACK_ANALYTICS);
-                    setUsingFallback(true);
-                } else {
-                    setAnalytics(res);
-                    setUsingFallback(false);
-                }
-            })
-            .catch(() => {
-                setAnalytics(FALLBACK_ANALYTICS);
-                setUsingFallback(true);
-            })
-            .finally(() => setIsLoading(false));
+            .then((res) => { setData(res); setError(''); })
+            .catch((e) => setError(e?.message || 'Could not load your dashboard.'));
     }, [accessToken]);
 
     const greeting = (() => {
@@ -402,187 +184,119 @@ const StudentDashboard: React.FC = () => {
         if (h < 17) return 'Good afternoon';
         return 'Good evening';
     })();
+    const firstName = user?.name?.split(' ')[0] || 'there';
 
-    const firstName = user?.name?.split(' ')[0] || 'Student';
-
-    if (isLoading) {
+    if (error) {
         return (
             <div style={s.page}>
-                <div style={s.header}>
-                    <div>
-                        <Skeleton width={120} height={16} style={{ marginBottom: 4 }} />
-                        <Skeleton width={200} height={32} style={{ marginBottom: 8 }} />
-                        <Skeleton width={300} height={16} />
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                        <Skeleton width={100} height={18} />
-                        <Skeleton width={140} height={14} />
-                    </div>
-                </div>
-
-                <div style={s.statsGrid}>
-                    {[1, 2, 3, 4].map(i => (
-                        <Skeleton key={i} height={100} borderRadius={16} />
-                    ))}
-                </div>
-
-                <div style={s.row2}>
-                    <Skeleton height={350} borderRadius={20} />
-                    <Skeleton height={350} borderRadius={20} />
-                </div>
-
-                <div style={s.row3}>
-                    <Skeleton height={300} borderRadius={20} />
-                    <Skeleton height={300} borderRadius={20} />
-                </div>
+                <h1 style={s.name}>Dashboard</h1>
+                <div style={s.errorBox} role="alert">{error} Try reloading the page.</div>
             </div>
         );
     }
 
-    const data = analytics!;
+    if (!data) {
+        return (
+            <div style={s.page} aria-busy="true">
+                <div style={s.header}>
+                    <div>
+                        <Skeleton width={120} height={16} style={{ marginBottom: 4 }} />
+                        <Skeleton width={200} height={32} style={{ marginBottom: 8 }} />
+                    </div>
+                </div>
+                <div style={s.statsGrid}>{[1, 2, 3, 4].map((i) => <Skeleton key={i} height={90} borderRadius={14} />)}</div>
+                <div style={s.row2}><Skeleton height={320} borderRadius={16} /><Skeleton height={320} borderRadius={16} /></div>
+            </div>
+        );
+    }
 
+    const has = data.hasData || { attendance: true, assignments: true, quizzes: true };
+    const anyData = has.attendance || has.assignments || has.quizzes;
     const stats: StatCardProps[] = [
-        {
-            label: 'Overall Score',
-            value: `${data.overallScore.toFixed(0)}%`,
-            color: 'var(--primary)',
-            icon: '🏆',
-            trend: '2.4%',
-            trendUp: true,
-        },
-        {
-            label: 'Attendance',
-            value: `${data.attendancePercentage.toFixed(0)}%`,
-            color: '#10b981',
-            icon: '📅',
-            trend: '1.2%',
-            trendUp: data.attendancePercentage >= 75,
-        },
-        {
-            label: 'Avg. Assignment',
-            value: `${data.assignmentAverage.toFixed(0)}%`,
-            color: '#f59e0b',
-            icon: '✍️',
-            trend: '3.1%',
-            trendUp: true,
-        },
-        {
-            label: 'Avg. Quiz Score',
-            value: `${data.quizAverage.toFixed(0)}%`,
-            color: '#9333ea',
-            icon: '📝',
-            trend: '0.8%',
-            trendUp: false,
-        },
+        { label: 'Overall score', value: anyData ? `${data.overallScore}%` : '—', color: 'var(--primary)', icon: Award, note: anyData ? undefined : 'Appears after your first graded work' },
+        { label: 'Attendance', value: has.attendance ? `${data.attendancePercentage}%` : '—', color: '#10b981', icon: CalendarCheck, note: has.attendance && data.attendancePercentage < 75 ? 'Below the 75% requirement' : undefined },
+        { label: 'Assignment average', value: has.assignments ? `${data.assignmentAverage}%` : '—', color: '#f59e0b', icon: FileText },
+        { label: 'Quiz average', value: has.quizzes ? `${data.quizAverage}%` : '—', color: '#9333ea', icon: ClipboardList },
     ];
 
-    const perfStatus = data.overallScore >= 80
-        ? { emoji: '🌟', msg: 'Excellent trajectory! You\'re in the top tier.', color: '#059669', bg: '#d1fae5', border: '#a7f3d0' }
-        : data.overallScore >= 60
-        ? { emoji: '📈', msg: 'Good progress. Focus on weak areas to push higher.', color: '#d97706', bg: '#fef3c7', border: '#fde68a' }
-        : { emoji: '⚠️', msg: 'You\'re falling behind. Reach out to your faculty.', color: '#dc2626', bg: '#fee2e2', border: '#fca5a5' };
+    const perfStatus = !anyData ? null
+        : data.overallScore >= 80
+            ? { icon: CheckCircle2, msg: 'You are doing well across your courses.', color: '#047857', bg: '#ecfdf5', border: '#a7f3d0' }
+            : data.overallScore >= 60
+                ? { icon: TrendingUp, msg: 'On track. Your weakest area above is the one to work on next.', color: '#b45309', bg: '#fffbeb', border: '#fde68a' }
+                : { icon: AlertTriangle, msg: 'Your scores are low. Talk to your faculty or use the Doubt Solver.', color: '#b91c1c', bg: '#fef2f2', border: '#fecaca' };
+
+    const weekly = data.weeklyActivity || [];
+    const weekTotal = weekly.reduce((a, d) => a + d.classes + d.submissions + d.quizzes, 0);
+    const tasks = data.upcomingTasks || [];
+    const courses = data.enrolledCourses || [];
 
     return (
         <div style={s.page}>
-
-            {/* ── Fallback notice ── */}
-            {usingFallback && (
-                <div style={s.fallbackBanner}>
-                    📊 Showing sample data — live analytics will appear once your courses have activity.
-                </div>
-            )}
-
-            {/* ── Greeting header ── */}
             <div style={s.header}>
                 <div>
                     <p style={s.greeting}>{greeting},</p>
-                    <h1 style={s.name}>{firstName} 👋</h1>
-                    <p style={s.subtitle}>Here's a snapshot of your academic performance today.</p>
+                    <h1 style={s.name}>{firstName}</h1>
                 </div>
-                <div style={s.headerDate}>
-                    <span style={s.dateDay}>{new Date().toLocaleDateString('en-US', { weekday: 'long' })}</span>
-                    <span style={s.dateFull}>{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
-                </div>
+                <p style={s.dateFull}>{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
             </div>
 
-            {/* ── Stat cards ── */}
             <div style={s.statsGrid}>
-                {stats.map((st, i) => <StatCard key={i} {...st} />)}
+                {stats.map((st) => <StatCard key={st.label} {...st} />)}
             </div>
 
-            {/* ── Row 2: Performance breakdown + Weekly chart ── */}
             <div style={s.row2}>
+                <section style={s.card} aria-labelledby="perf-title">
+                    <h2 id="perf-title" style={s.cardTitle}>Performance</h2>
+                    <ProgressBar label="Attendance" value={data.attendancePercentage} color="#10b981" icon={CalendarCheck} empty={has.attendance ? undefined : 'No classes recorded'} />
+                    <ProgressBar label="Assignments" value={data.assignmentAverage} color="#f59e0b" icon={FileText} empty={has.assignments ? undefined : 'Nothing graded yet'} />
+                    <ProgressBar label="Quizzes" value={data.quizAverage} color="#9333ea" icon={ClipboardList} empty={has.quizzes ? undefined : 'No quizzes taken'} />
+                    <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
+                        Overall score weights attendance 20%, assignments 40% and quizzes 40%.
+                    </p>
+                    {perfStatus && (
+                        <div style={{ ...s.statusBanner, background: perfStatus.bg, border: `1px solid ${perfStatus.border}`, color: perfStatus.color }}>
+                            <perfStatus.icon size={18} aria-hidden />
+                            <span style={{ fontSize: 13, fontWeight: 600 }}>{perfStatus.msg}</span>
+                        </div>
+                    )}
+                </section>
 
-                {/* Performance breakdown */}
-                <div style={s.card}>
-                    <h2 style={s.cardTitle}>Performance Breakdown</h2>
-                    <ProgressBar label="Attendance" value={data.attendancePercentage} color="#10b981" icon="📅" />
-                    <ProgressBar label="Assignments" value={data.assignmentAverage}   color="#f59e0b" icon="✍️" />
-                    <ProgressBar label="Quizzes"     value={data.quizAverage}         color="#9333ea" icon="📝" />
-                    <ProgressBar label="Overall"     value={data.overallScore}        color="var(--primary)" icon="🏆" />
-
-                    {/* Status banner */}
-                    <div style={{ ...s.statusBanner, background: perfStatus.bg, border: `1px solid ${perfStatus.border}`, color: perfStatus.color }}>
-                        <span style={{ fontSize: 18 }}>{perfStatus.emoji}</span>
-                        <span style={{ fontSize: 13, fontWeight: 600 }}>{perfStatus.msg}</span>
-                    </div>
-                </div>
-
-                {/* Weekly activity chart */}
-                <div style={s.card}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
-                        <h2 style={s.cardTitle}>Weekly Activity</h2>
-                        <div style={{ display: 'flex', gap: 12, flexShrink: 0 }}>
-                            {[
-                                { label: 'Attend.', color: 'var(--primary)' },
-                                { label: 'Assign.', color: '#0ea5e9' },
-                                { label: 'Quiz',    color: '#10b981' },
-                            ].map(l => (
-                                <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                                    <div style={{ width: 8, height: 8, borderRadius: 2, background: l.color }} />
-                                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{l.label}</span>
-                                </div>
+                <section style={s.card} aria-labelledby="week-title">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+                        <h2 id="week-title" style={{ ...s.cardTitle, margin: 0 }}>Last 7 days</h2>
+                        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                            {SERIES.map((l) => (
+                                <span key={l.key} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 600 }}>
+                                    <span style={{ width: 8, height: 8, borderRadius: 2, background: l.color }} />{l.label}
+                                </span>
                             ))}
                         </div>
                     </div>
-                    <WeeklyChart data={WEEKLY_ACTIVITY} />
-                    <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>
-                        * Sample weekly breakdown. Live data will reflect actual records.
-                    </p>
-                </div>
+                    {weekTotal > 0
+                        ? <WeeklyChart data={weekly} />
+                        : <p style={s.empty}>No classes, submissions or quizzes recorded in the last 7 days.</p>}
+                </section>
             </div>
 
-            {/* ── Row 3: Course progress + Upcoming tasks ── */}
             <div style={s.row3}>
+                <section style={s.card} aria-labelledby="courses-title">
+                    <h2 id="courses-title" style={s.cardTitle}>My courses</h2>
+                    {courses.length
+                        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{courses.map((c) => <CourseCard key={c.id || c.code} course={c} />)}</div>
+                        : <p style={s.empty}>You are not enrolled in any courses yet.</p>}
+                </section>
 
-                {/* Course progress */}
-                <div style={s.card}>
-                    <h2 style={s.cardTitle}>Course Progress</h2>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                        {(data.enrolledCourses || ENROLLED_COURSES).map(c => <CourseCard key={c.code} course={c} />)}
-                    </div>
-                </div>
-
-                {/* Upcoming tasks */}
-                <div style={s.card}>
+                <section style={s.card} aria-labelledby="tasks-title">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <h2 style={s.cardTitle}>Upcoming Tasks</h2>
-                        <span style={{
-                            background: '#ef444420', color: '#ef4444', borderRadius: 99,
-                            padding: '2px 10px', fontSize: 11, fontWeight: 700,
-                        }}>
-                            {(data.upcomingTasks || UPCOMING_TASKS).length} pending
-                        </span>
+                        <h2 id="tasks-title" style={{ ...s.cardTitle, margin: 0 }}>To do</h2>
+                        {tasks.length > 0 && <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>{tasks.length} open</span>}
                     </div>
-                    <div>
-                        {(data.upcomingTasks || UPCOMING_TASKS).map(task => <TaskItem key={task.id} task={task as any} />)}
-                    </div>
-                    <p style={{ margin: '14px 0 0', fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>
-                        * Live tasks will appear as faculty posts assignments and quizzes.
-                    </p>
-                </div>
+                    {tasks.length
+                        ? <div>{tasks.map((t) => <TaskItem key={t.id} task={t} />)}</div>
+                        : <p style={s.empty}>Nothing due. New assignments and quizzes from your faculty will show up here.</p>}
+                </section>
             </div>
-
         </div>
     );
 };
@@ -609,12 +323,11 @@ const s: Record<string, React.CSSProperties> = {
     },
     loaderText: { fontSize: 15, color: 'var(--text-muted)', fontWeight: 500, margin: 0 },
 
-    /* Fallback banner */
-    fallbackBanner: {
-        background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10,
-        padding: '10px 16px', marginBottom: 20,
-        fontSize: 13, color: '#1d4ed8', fontWeight: 600,
+    errorBox: {
+        background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10,
+        padding: '12px 16px', marginTop: 12, fontSize: 13.5, color: '#b91c1c', fontWeight: 600,
     },
+    empty: { margin: '8px 0 0', fontSize: 13.5, color: 'var(--text-muted)', lineHeight: 1.5 },
 
     /* Header */
     header: {
@@ -639,10 +352,9 @@ const s: Record<string, React.CSSProperties> = {
     /* Card base */
     card: {
         background:'var(--card-bg)',
-        borderRadius: 20,
+        borderRadius: 16,
         border: '1px solid var(--border-color)',
-        padding: '24px 24px 20px',
-        boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03)',
+        padding: '22px 22px 18px',
     },
     cardTitle: {
         margin: '0 0 20px', fontSize: 16, fontWeight: 700, color: 'var(--text-main)', letterSpacing: '-0.3px',
@@ -667,13 +379,5 @@ const s: Record<string, React.CSSProperties> = {
         padding: '12px 14px', borderRadius: 10, marginTop: 20,
     },
 };
-
-// Inject spinner keyframes once
-if (typeof document !== 'undefined' && !document.getElementById('academix-spin')) {
-    const style = document.createElement('style');
-    style.id = 'academix-spin';
-    style.textContent = `@keyframes spin { to { transform: rotate(360deg); } }`;
-    document.head.appendChild(style);
-}
 
 export default StudentDashboard;
