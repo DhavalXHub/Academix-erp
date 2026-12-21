@@ -290,3 +290,25 @@ $env:EVAL_PDFS="D:/Sem 7/CCM/CCM_Unit1.pdf;D:/Sem 7/CCM/CCM_Unit2.pdf;D:/Sem 7/C
 - **Tests run:** Academix `npm test` **45/45**, client `tsc -b && vite build` **pass**, GenQuiz `backend/tests` **98/98**, `reminders.e2e.js` **19/19**, `questionBank.e2e.js` **15/15**, `learningLoop.e2e.js` **9/10** (`AI_NO_MATERIALS` on fresh seed DB without PDFs), RBAC/CSRF/CORS/null-key/non-AI-quiz smoke checks **pass**, browser verification on fresh build **pass** (all 4 live issues re-verified fixed).
 - **Groq quota:** single 1-token probe showed **39/100 requests/day left** (reset in ~14h 38m); large eval halves A/B were intentionally skipped to avoid exhausting quota.
 - **ESLint:** verified `typescript-eslint` is not installed (`@eslint/js` is); left unconfigured to avoid adding new dev packages.
+
+## Overnight cleanup and QA pass (2026-12-22)
+
+Rollback point: tag `checkpoint-2026-12-22` (Academix `8955147`, GenQuiz `02eeba1`); `checkpoint-2026-12-22-worktree` also snapshots the uncommitted files that existed then.
+
+- **AI Studio / Tutor reliability** (`8955147`, `76d7749`): keep-warm ping to GenQuiz every 10 min (`AI_KEEP_WARM=false` disables it); pages retry every 5 s for ~2 min while the host wakes; `genquizClient` treats proxy 502/503/504 and connection resets as "starting up" (retried with backoff, `AI_UNAVAILABLE`), and generation wakes the service first. 5 new resilience tests.
+- **Data correctness** (`de843bf`, `3e7eb23`, `7766ab0`, `3e1a9b7`):
+  - Auto-enrollment no longer re-enrolls students for a new academic year, which had duplicated courses/assignments; reads de-duplicate by course/student.
+  - Student, faculty and admin dashboards show only database values: mock charts, "4 pending / 82% / 42 students" placeholders and an invented timetable are gone; the server now returns `pendingGrading` and `quizAverage`.
+  - Mentorship pages computed fake GPA/attendance/notes; the server now returns attendance %, published-result average and failed finals.
+  - The profile page invented attendance, streaks, achievements and an activity log; those sections are removed. Self-service profile updates can no longer change department or semester.
+  - All money is shown in ₹ (en-IN) via `client/src/utils/money.ts`.
+- **De-slop** (`7766ab0`, `3e1a9b7`, `4f7b1da`): emoji in headings, buttons and toasts removed; icon-only emoji replaced with lucide-react; landing, login, navbar and footer rewritten in plain, specific copy (no fake stats, "Inc.", dead legal links or SaaS pricing link); hero shows a real screenshot (`client/public/screenshots/faculty-dashboard.webp`); 96 px logo replaces the 319 KB favicon in the UI.
+- **Tests run (all against a throwaway local DB `academix_qa` on port 27018):**
+  - `npm test` 67/67; client `tsc -b` and `vite build` pass.
+  - e2e: quizLifecycle 14/14 (real Groq generation), questionBank 15/15, learningLoop 10/10, reminders 19/19.
+  - Playwright crawl of all 46 role pages, desktop and 390 px mobile: no console errors, failed requests or horizontal overflow. The click-through of course pages, tabs, quiz attempts and AI Studio sets is clean. Dark mode was checked on the dashboards and the landing page.
+  - API probe: profile lock, mentorship metrics, faculty analytics fields, 403s for students on faculty data.
+  - Lighthouse (production build, mobile preset): landing 85 / 100 / 96 / 100, login 82 / 100 / 96 / 100 (perf / a11y / best practices / SEO). The best-practices deduction is the session check failing when there is no backend.
+  - autocannon: `/health` ~6.4k req/s (p99 41 ms); `/api/v1/admissions/public/programs` ~2.4k req/s (p99 13 ms), 0 errors. Rate limiting is off in development by design.
+  - gitleaks: new commits clean. History has 2 old findings; `.continue/config.json` (a Google API key) is still tracked and pushed, so **the key should be rotated by the owner**.
+- **Known limits:** GenQuiz on Render (`autoDeploy: false`) sleeps on the free tier; the first AI call after idle can take ~1 min. Groq free tier: 100 requests/day, slow generation. `PricingPage` still exists at `/pricing` but is no longer linked.
