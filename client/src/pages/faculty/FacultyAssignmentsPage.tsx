@@ -118,7 +118,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                     attachmentUrl: modal.data.attachmentUrl || undefined,
                     category: modal.data.category,
                 });
-                showToast('Assignment created! Students have been notified.');
+                showToast('Assignment created. Students have been notified.');
             } else if (modal.editId) {
                 await updateAssignment(accessToken, modal.editId, {
                     title: modal.data.title,
@@ -127,7 +127,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                     maxMarks: Number(modal.data.maxMarks),
                     category: modal.data.category,
                 });
-                showToast('Assignment updated! Students have been notified.');
+                showToast('Assignment updated. Students have been notified.');
             }
             setModal({ open: false, mode: 'create', data: emptyForm });
             await loadAssignments(selectedCourse._id);
@@ -155,7 +155,7 @@ const FacultyAssignmentsPage: React.FC = () => {
         }
         try {
             await gradeSubmission(accessToken, subId, marks, gradeForm.feedback);
-            showToast('Graded! Student has been notified.');
+            showToast('Graded. Student has been notified.');
             setGradingId(null);
             setGradeForm({ marks: '', feedback: '' });
             await loadSubmissions(selectedAssignment);

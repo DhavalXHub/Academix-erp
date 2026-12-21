@@ -116,28 +116,28 @@ const FacultyDashboard: React.FC = () => {
             {/* Quick Stats Grid */}
             <div style={styles.statsGrid}>
                 <div style={styles.statCard}>
-                    <div style={{ ...styles.statIconWrap, background: '#eff6ff', color: '#1e40af' }}><BookOpen size={20} /></div>
+                    <div style={{ ...styles.statIconWrap, background: 'rgba(37,99,235,0.12)', color: '#3b82f6' }}><BookOpen size={20} /></div>
                     <div>
                         <div style={styles.statLabel}>My courses</div>
                         <div style={styles.statVal}>{courses.length}</div>
                     </div>
                 </div>
                 <div style={styles.statCard}>
-                    <div style={{ ...styles.statIconWrap, background: '#ecfdf5', color: '#065f46' }}><Users size={20} /></div>
+                    <div style={{ ...styles.statIconWrap, background: 'rgba(16,185,129,0.12)', color: '#10b981' }}><Users size={20} /></div>
                     <div>
                         <div style={styles.statLabel}>Students</div>
                         <div style={styles.statVal}>{stats.totalStudents}</div>
                     </div>
                 </div>
                 <div style={styles.statCard}>
-                    <div style={{ ...styles.statIconWrap, background: '#fffbeb', color: '#92400e' }}><Edit3 size={20} /></div>
+                    <div style={{ ...styles.statIconWrap, background: 'rgba(245,158,11,0.14)', color: '#d97706' }}><Edit3 size={20} /></div>
                     <div>
                         <div style={styles.statLabel}>Ungraded submissions</div>
                         <div style={styles.statVal}>{analytics ? analytics.pendingGrading ?? 0 : '—'}</div>
                     </div>
                 </div>
                 <div style={styles.statCard}>
-                    <div style={{ ...styles.statIconWrap, background: '#f5f3ff', color: '#5b21b6' }}><Clock size={20} /></div>
+                    <div style={{ ...styles.statIconWrap, background: 'rgba(139,92,246,0.12)', color: '#8b5cf6' }}><Clock size={20} /></div>
                     <div>
                         <div style={styles.statLabel}>Quiz average</div>
                         <div style={styles.statVal}>{analytics?.quizAverage != null ? `${analytics.quizAverage}%` : '—'}</div>

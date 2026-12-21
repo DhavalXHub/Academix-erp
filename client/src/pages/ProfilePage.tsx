@@ -48,9 +48,7 @@ const ProfilePage: React.FC = () => {
                 // Set default form
                 setForm({
                     name: data.user.name,
-                    department: (data.profile as any)?.department || '',
                     designation: (data.profile as any)?.designation || '',
-                    semester: String((data.profile as any)?.semester || ''),
                     bio: data.user.bio || (data.profile as any)?.bio || '',
                 });
 

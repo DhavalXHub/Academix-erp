@@ -61,7 +61,7 @@ const FacultyCoursesPage: React.FC = () => {
         <div style={styles.page}>
             <div style={styles.header}>
                 <h1 style={styles.title}>My Classes</h1>
-                <p style={styles.subtitle}>Manage your assigned courses and student rosters</p>
+                <p style={styles.subtitle}>Courses assigned to you and the students enrolled in each.</p>
             </div>
 
             {isLoading ? (

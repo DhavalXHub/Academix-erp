@@ -225,8 +225,8 @@ const AcademicCalendarPage: React.FC = () => {
 
             <div className="responsive-header" style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>Academic Calendar Ecosystem</h1>
-                    <p style={styles.subtitle}>Exam timetables, holiday schedules, and institution-wide year calendars in one unified place.</p>
+                    <h1 style={styles.title}>Academic calendar</h1>
+                    <p style={styles.subtitle}>Exams, holidays and term dates for the academic year.</p>
                 </div>
                 <div className="responsive-tab-strip" style={styles.tabStrip}>
                     <button 
@@ -437,7 +437,7 @@ const AcademicCalendarPage: React.FC = () => {
                 </div>
             )}
 
-            {/* Premium Glassmorphic PDF Preview Modal */}
+            {/* PDF preview modal */}
             {previewCal && (
             <div style={{
                     ...styles.previewOverlay,

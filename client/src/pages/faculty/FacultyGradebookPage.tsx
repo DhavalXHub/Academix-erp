@@ -143,7 +143,7 @@ const FacultyGradebookPage: React.FC = () => {
                 maxScore: item.maxMarks || 100,
                 status: 'published',
             });
-            showToast('Assessment score updated!');
+            showToast('Score saved.');
             setEditingCell(null);
             
             // Reload results
@@ -254,8 +254,8 @@ const FacultyGradebookPage: React.FC = () => {
 
             <div style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>Unified Gradebook</h1>
-                    <p style={styles.subtitle}>Inline AJAX scoring sheets, dynamic slider-based weightings, and CSV reporting.</p>
+                    <h1 style={styles.title}>Gradebook</h1>
+                    <p style={styles.subtitle}>Assignment, quiz and attendance scores per student, with adjustable weights and CSV export.</p>
                 </div>
                 {selectedCourse && students.length > 0 && (
                     <div style={styles.actionsBar}>
@@ -333,7 +333,7 @@ const FacultyGradebookPage: React.FC = () => {
             {!selectedCourse ? (
                 <div style={styles.empty}>Please select a course to load the gradebook.</div>
             ) : isFetchingData ? (
-                <div style={styles.empty}>Compiling grades database...</div>
+                <div style={styles.empty}>Loading grades…</div>
             ) : students.length === 0 ? (
                 <div style={styles.empty}>No students enrolled in this course roster.</div>
             ) : (

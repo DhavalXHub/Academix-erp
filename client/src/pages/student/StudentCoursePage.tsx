@@ -79,7 +79,7 @@ const StudentCoursePage: React.FC = () => {
             const res = await submitAssignment(accessToken, submitModal._id, submitUrl);
             setMySubmissions(p => ({ ...p, [submitModal._id]: res.submission }));
             setSubmitModal(null);
-            showToast('Assignment submitted successfully!');
+            showToast('Assignment submitted.');
         } catch (e: any) {
             showToast(e.message || 'Submission failed', false);
         } finally { setIsSaving(false); }
@@ -373,8 +373,8 @@ const s: Record<string, React.CSSProperties> = {
     bannerMeta: { display: 'flex', flexWrap: 'wrap', gap: 10 },
     metaChip: { background: 'rgba(255,255,255,0.15)', padding: '5px 12px', borderRadius: 20, fontSize: 12, fontWeight: 600 },
     tabs: { display: 'flex', gap: 4, borderBottom: '2px solid var(--border-color)', marginBottom: '2rem' },
-    tab: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: '10px 18px', fontSize: 14, fontWeight: 600, color: 'var(--text-muted)', cursor: 'pointer', borderRadius: '8px 8px 0 0' },
-    tabActive: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 'none', padding: '10px 18px', fontSize: 14, fontWeight: 800, color: '#2563eb', cursor: 'pointer', borderBottom: '3px solid #2563eb', marginBottom: -2 },
+    tab: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', borderTop: 'none', borderLeft: 'none', borderRight: 'none', padding: '10px 18px', fontSize: 14, cursor: 'pointer', marginBottom: -2, fontWeight: 600, color: 'var(--text-muted)', borderBottom: '3px solid transparent' },
+    tabActive: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', borderTop: 'none', borderLeft: 'none', borderRight: 'none', padding: '10px 18px', fontSize: 14, cursor: 'pointer', marginBottom: -2, fontWeight: 800, color: '#2563eb', borderBottom: '3px solid #2563eb' },
     content: { minHeight: 400 },
     overviewGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: '1.25rem' },
     card: { background: 'var(--card-bg)', border: '1px solid var(--border-color)', borderRadius: 16, padding: 24, boxShadow: '0 1px 4px rgba(0,0,0,0.04)' },

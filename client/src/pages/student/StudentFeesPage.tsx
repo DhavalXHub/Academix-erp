@@ -50,7 +50,7 @@ const StudentFeesPage: React.FC = () => {
         { label: 'Paid', value: formatMoney(totalPaid, { decimals: true }), color: '#10b981', icon: <CheckCircle2 size={22} /> },
     ];
 
-    if (isLoading) return <div style={{ padding: 40, textAlign: 'center' }}>Loading Fees...</div>;
+    if (isLoading) return <div style={{ padding: 40, textAlign: 'center' }}>Loading fees…</div>;
 
     return (
         <div style={styles.page}>

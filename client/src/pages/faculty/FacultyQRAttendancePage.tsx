@@ -109,7 +109,7 @@ const FacultyQRAttendancePage: React.FC = () => {
                 lateAfterMinutes: lateAfter,
             });
             setSession(r.session);
-            showToast('QR Attendance session started!');
+            showToast('QR session started.');
         } catch (e: any) {
             showToast(e.message || 'Failed to create session.', 'error');
         } finally {
@@ -169,7 +169,7 @@ const FacultyQRAttendancePage: React.FC = () => {
             <div style={s.header}>
                 <div>
                     <h1 style={s.title}>QR Attendance</h1>
-                    <p style={s.subtitle}>Generate secure QR codes for real-time student attendance</p>
+                    <p style={s.subtitle}>Start a timed QR session; students scan it to mark themselves present.</p>
                 </div>
                 {session && (
                     <div style={{ ...s.statusBadge, background: statusColor + '22', border: `1px solid ${statusColor}`, color: statusColor }}>

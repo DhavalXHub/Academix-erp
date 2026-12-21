@@ -118,7 +118,7 @@ const StudentCoursesPage: React.FC = () => {
             {isLoading && (
                 <div style={s.centerState}>
                     <div style={s.spinner} />
-                    <p style={s.stateText}>Loading your semester courses...</p>
+                    <p style={s.stateText}>Loading courses…</p>
                 </div>
             )}
 

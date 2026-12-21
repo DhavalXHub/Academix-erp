@@ -27,10 +27,11 @@ const FacultyQuizPage: React.FC = () => {
     }, [accessToken]);
 
     useEffect(() => {
+        if (!courses.length) return;
         const courseParam = new URLSearchParams(location.search).get('course');
-        if (!courseParam || !courses.length) return;
-        const matched = courses.find(c => c._id === courseParam);
-        if (matched) setSelectedCourse(matched);
+        const matched = courseParam ? courses.find(c => c._id === courseParam) : undefined;
+        // Open the course from the link, else the first one, so quizzes show straight away.
+        setSelectedCourse(prev => matched || prev || courses[0]);
     }, [location.search, courses]);
 
     useEffect(() => {
@@ -107,8 +108,8 @@ const FacultyQuizPage: React.FC = () => {
         <div style={styles.page}>
             <div style={styles.headerRow}>
                 <div>
-                    <h1 style={styles.title}>Quiz Management</h1>
-                    <p style={styles.subtitle}>Create, edit, and evaluate course quizzes</p>
+                    <h1 style={styles.title}>Quizzes</h1>
+                    <p style={styles.subtitle}>Create, publish and review quizzes for your courses.</p>
                 </div>
             </div>
             

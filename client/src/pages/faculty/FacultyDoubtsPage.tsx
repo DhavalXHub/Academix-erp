@@ -75,7 +75,7 @@ const FacultyDoubtsPage: React.FC = () => {
             const res = await replyToDoubt(accessToken, selectedDoubt._id, replyMsg);
             setSelectedDoubt(res.doubt);
             setReplyMsg('');
-            showToast('Reply sent!');
+            showToast('Reply sent.');
             if (selectedCourse) loadDoubts(selectedCourse._id);
         } catch (e: any) {
             showToast(e.message || 'Failed to submit reply.', false);
@@ -111,8 +111,8 @@ const FacultyDoubtsPage: React.FC = () => {
 
             <div style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>Doubt Clearing Hub</h1>
-                    <p style={styles.subtitle}>Solve student doubts, reply in threads, and maintain academic clarity.</p>
+                    <h1 style={styles.title}>Student doubts</h1>
+                    <p style={styles.subtitle}>Questions students have posted about your courses. Reply, then mark them resolved.</p>
                 </div>
             </div>
 

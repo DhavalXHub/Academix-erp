@@ -178,7 +178,7 @@ const FacultyCoursePage: React.FC = () => {
                     { title: mTitle, description: mDesc, category: mCategory, module: mModule },
                     (pct) => setUploadPercent(pct)
                 );
-                showToast('File uploaded successfully!');
+                showToast('File uploaded.');
             } else {
                 if (!mLinkUrl) {
                     showToast('Please enter a valid link URL.', false);
@@ -193,7 +193,7 @@ const FacultyCoursePage: React.FC = () => {
                     category: mCategory,
                     module: mModule
                 });
-                showToast('External resource link added!');
+                showToast('External resource link added.');
             }
 
             // Reset Form states
@@ -222,7 +222,7 @@ const FacultyCoursePage: React.FC = () => {
                 maxMarks: Number(aMaxMarks),
                 attachmentUrl: aUrl
             });
-            showToast('Assignment published successfully!');
+            showToast('Assignment published.');
             setShowAssignmentForm(false);
             setATitle(''); setADesc(''); setADueDate(''); setAUrl('');
             loadTabData();
@@ -245,7 +245,7 @@ const FacultyCoursePage: React.FC = () => {
                 body: annBody,
                 priority: annPriority
             });
-            showToast('Announcement posted to student feeds!');
+            showToast('Announcement posted.');
             setShowAnnForm(false);
             setAnnTitle(''); setAnnBody(''); setAnnPriority('normal');
             loadTabData();
@@ -277,7 +277,7 @@ const FacultyCoursePage: React.FC = () => {
         try {
             await gradeSubmission(accessToken, subId, marks, feedback);
             setSubmissions(prev => prev.map(s => s._id === subId ? { ...s, marksAwarded: marks, feedback } : s));
-            showToast('Submission graded!');
+            showToast('Submission graded.');
         } catch (e) {
             showToast('Failed to save grade.', false);
         }
@@ -335,8 +335,8 @@ const FacultyCoursePage: React.FC = () => {
             {/* Title banner */}
             <div style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>LMS Course Manager</h1>
-                    <p style={styles.subtitle}>Upload resources, publish announcements, manage attendance and grade student submissions</p>
+                    <h1 style={styles.title}>Course</h1>
+                    <p style={styles.subtitle}>Materials, assignments, submissions, announcements and syllabus for this course.</p>
                 </div>
                 <div style={styles.selectorGroup}>
                     <select
@@ -378,7 +378,7 @@ const FacultyCoursePage: React.FC = () => {
                     </div>
 
                     <div style={styles.contentArea}>
-                        {isLoading && <div style={styles.centerLoading}>Loading course workspace...</div>}
+                        {isLoading && <div style={styles.centerLoading}>Loading course…</div>}
 
                         {/* ────────────────── RESOURCES TAB ────────────────── */}
                         {!isLoading && activeTab === 'materials' && (

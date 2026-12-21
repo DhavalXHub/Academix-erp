@@ -88,7 +88,7 @@ const StudentDoubtsPage: React.FC = () => {
                 title,
                 description
             });
-            showToast('Academic doubt posted successfully!');
+            showToast('Question posted.');
             setTitle('');
             setDescription('');
             setSelectedCourseId('');
@@ -155,8 +155,8 @@ const StudentDoubtsPage: React.FC = () => {
 
             <div className="responsive-header" style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>Academic Doubt Solver</h1>
-                    <p style={styles.subtitle}>Clarify concepts, communicate directly with course professors, and keep track of your doubt resolution timeline.</p>
+                    <h1 style={styles.title}>Doubts</h1>
+                    <p style={styles.subtitle}>Ask your course faculty a question and follow the replies.</p>
                 </div>
                 <button style={styles.primaryBtn} onClick={() => setShowNewModal(true)}>
                     <Plus size={16} />
@@ -193,7 +193,7 @@ const StudentDoubtsPage: React.FC = () => {
             {isLoading ? (
                 <div style={styles.loadingBox}>
                     <div style={styles.spinner} />
-                    <p>Loading doubt dashboard...</p>
+                    <p>Loading doubts…</p>
                 </div>
             ) : doubts.length === 0 ? (
                 <div style={styles.emptyBox}>

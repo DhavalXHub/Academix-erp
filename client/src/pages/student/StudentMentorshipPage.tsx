@@ -75,7 +75,7 @@ const StudentMentorshipPage: React.FC = () => {
                 scheduledAt,
                 targetUserId: advisor._id,
             });
-            showToast('Mentorship meeting proposed successfully!');
+            showToast('Meeting requested.');
             setMeetingTitle('');
             setMeetingDesc('');
             setScheduledAt('');
@@ -119,8 +119,8 @@ const StudentMentorshipPage: React.FC = () => {
 
             <div className="responsive-header" style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>My Mentorship & Advising</h1>
-                    <p style={styles.subtitle}>View your advising timeline, track formal feedback, and request mentorship counseling sessions.</p>
+                    <h1 style={styles.title}>Mentorship</h1>
+                    <p style={styles.subtitle}>Your mentor, their notes and your meetings. You can request a meeting here.</p>
                 </div>
                 {advisor && (
                     <button style={styles.primaryBtn} onClick={() => setShowRequestForm(true)}>

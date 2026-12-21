@@ -14,9 +14,9 @@ const getMyProfile = async (userId, role) => {
 
     let profile = null;
     if (role === 'student') {
-        profile = await Student.findOne({ user: userId });
+        profile = await Student.findOne({ user: userId }).populate('department', 'name code');
     } else if (role === 'faculty') {
-        profile = await Faculty.findOne({ user: userId });
+        profile = await Faculty.findOne({ user: userId }).populate('department', 'name code');
     }
 
     return { user, profile };
@@ -24,9 +24,11 @@ const getMyProfile = async (userId, role) => {
 
 /**
  * Update the current user's base profile fields and role-specific details.
- * Students can update: name, phone
- * Faculty can update: name, phone, designation
- * All roles: cannot change email or role through this endpoint.
+ * Students can update: phone, address, bio
+ * Faculty can update: phone, designation, bio, specializations
+ * Nobody can change email, role, department or semester here: those are
+ * academic records that drive mentoring scope and enrollment, so only
+ * administrators change them (through user management).
  */
 const updateMyProfile = async (userId, role, updates) => {
     // Allowed base user fields (non-sensitive)
@@ -42,7 +44,7 @@ const updateMyProfile = async (userId, role, updates) => {
 
     // Update role-specific profile fields
     if (role === 'student') {
-        const STUDENT_ALLOWED = ['department', 'semester', 'phone', 'address', 'bio'];
+        const STUDENT_ALLOWED = ['phone', 'address', 'bio'];
         const studentUpdates = Object.fromEntries(
             Object.entries(updates).filter(([key]) => STUDENT_ALLOWED.includes(key))
         );
@@ -54,7 +56,7 @@ const updateMyProfile = async (userId, role, updates) => {
             );
         }
     } else if (role === 'faculty') {
-        const FACULTY_ALLOWED = ['designation', 'department', 'phone', 'bio', 'specializations'];
+        const FACULTY_ALLOWED = ['designation', 'phone', 'bio', 'specializations'];
         const facultyUpdates = Object.fromEntries(
             Object.entries(updates).filter(([key]) => FACULTY_ALLOWED.includes(key))
         );

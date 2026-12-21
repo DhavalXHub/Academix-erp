@@ -107,7 +107,7 @@ const FacultyAttendancePage: React.FC = () => {
             {/* Header */}
             <div style={pg.header}>
                 <div>
-                    <h1 style={pg.title}>Attendance Management</h1>
+                    <h1 style={pg.title}>Attendance</h1>
                     <p style={pg.sub}>Record and monitor student attendance across your courses</p>
                 </div>
             </div>

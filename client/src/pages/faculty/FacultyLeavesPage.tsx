@@ -69,7 +69,7 @@ const FacultyLeavesPage: React.FC = () => {
         }
     };
 
-    // Calculate dynamic leave stats for premium widgets
+    // Leave counts by status
     const pendingCount = leaves.filter(l => l.status === 'pending').length;
     const approvedCount = leaves.filter(l => l.status === 'approved').length;
     const casualCount = leaves.filter(l => l.leaveType === 'casual' && l.status === 'approved').length;
@@ -89,12 +89,12 @@ const FacultyLeavesPage: React.FC = () => {
 
             <div style={styles.header}>
                 <div>
-                    <h1 style={styles.title}>Faculty Leave Management</h1>
-                    <p style={styles.subtitle}>Apply for dynamic leaves and coordinate class re-arrangements seamlessly.</p>
+                    <h1 style={styles.title}>Leave requests</h1>
+                    <p style={styles.subtitle}>Apply for leave and see the status of past requests.</p>
                 </div>
             </div>
 
-            {/* Premium Leaves Metric Cards */}
+            {/* Leave counts */}
             <div style={styles.metricsGrid}>
                 <div style={{ ...styles.metricCard, borderLeft: '4px solid #f59e0b' }}>
                     <div style={styles.metricIconWrap}><Clock size={20} color="#f59e0b" /></div>
@@ -169,7 +169,7 @@ const FacultyLeavesPage: React.FC = () => {
                 <div style={styles.historyCard}>
                     <h2 style={styles.cardTitle}>Leave History & Status</h2>
                     {isLoading ? (
-                        <div style={styles.emptyState}>Compiling leave history...</div>
+                        <div style={styles.emptyState}>Loading leave history…</div>
                     ) : leaves.length === 0 ? (
                         <div style={styles.emptyState}>
                             <AlertCircle size={28} style={{ color: 'var(--text-muted)', marginBottom: 8 }} />

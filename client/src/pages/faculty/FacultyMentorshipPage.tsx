@@ -103,7 +103,7 @@ const FacultyMentorshipPage: React.FC = () => {
             setMentees(updatedMentees);
             setSelectedMentee(prev => prev ? { ...prev, notes: [newNote, ...prev.notes] } : null);
             setNewNote('');
-            showToast('Advisor log recorded successfully!');
+            showToast('Note saved.');
         } catch (e) {
             showToast('Failed to save log entry.', false);
         } finally {
@@ -135,7 +135,7 @@ const FacultyMentorshipPage: React.FC = () => {
                 scheduledAt,
                 targetUserId: selectedMentee._id,
             });
-            showToast('Mentorship meeting proposed successfully!');
+            showToast('Meeting requested.');
             setMeetingTitle('');
             setMeetingDesc('');
             setScheduledAt('');

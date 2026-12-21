@@ -155,8 +155,8 @@ const StudentQuizPage: React.FC = () => {
         <div style={styles.page}>
             <div style={styles.headerRow}>
                 <div>
-                    <h1 style={styles.title}>My Assessments</h1>
-                    <p style={styles.subtitle}>Take active quizzes and review your past performance</p>
+                    <h1 style={styles.title}>Quizzes</h1>
+                    <p style={styles.subtitle}>Open quizzes to take, and your results from past ones.</p>
                 </div>
             </div>
 
@@ -187,7 +187,7 @@ const StudentQuizPage: React.FC = () => {
                     {!selectedCourse ? (
                         <div style={styles.empty}>Select a course to see its active modules.</div>
                     ) : isLoading ? (
-                        <div style={styles.empty}>Loading active modules...</div>
+                        <div style={styles.empty}>Loading quizzes…</div>
                     ) : quizzes.length === 0 ? (
                         <div style={styles.empty}>No active quizzes exist for this course.</div>
                     ) : (

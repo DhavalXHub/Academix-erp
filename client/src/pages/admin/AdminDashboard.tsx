@@ -21,14 +21,14 @@ const AdminDashboard: React.FC = () => {
         fetchAdminAnalytics(accessToken)
             .then(setAnalytics)
             .catch(err => {
-                const message = showErrorToast(err, 'Failed to load administrative telemetry');
+                const message = showErrorToast(err, 'Could not load the dashboard');
                 setErrorMsg(message);
                 console.error('[AdminDashboard] Analytics fetch error:', err);
             })
             .finally(() => setIsLoading(false));
     }, [accessToken]);
 
-    if (isLoading) return <div style={styles.loader}>Compiling Organization Telemetry...</div>;
+    if (isLoading) return <div style={styles.loader}>Loading dashboard…</div>;
 
     if (errorMsg) return (
         <div style={styles.errorContainer}>

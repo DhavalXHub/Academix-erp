@@ -34,7 +34,7 @@ const StudentAttendancePage: React.FC = () => {
         <div style={styles.page}>
             <div style={styles.header}>
                 <h1 style={styles.title}>My Attendance</h1>
-                <p style={styles.subtitle}>Track your class participation and attendance history</p>
+                <p style={styles.subtitle}>Your attendance in each course.</p>
             </div>
 
             <div style={styles.grid}>

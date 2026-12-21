@@ -67,12 +67,12 @@ const AdminFinancePage: React.FC = () => {
         { label: 'Invoices issued', value: totalInvoices, color: '#3b82f6', icon: <FileText size={22} /> },
     ];
 
-    if (isLoading) return <div style={{ padding: 40, textAlign: 'center' }}>Loading Finance Hub...</div>;
+    if (isLoading) return <div style={{ padding: 40, textAlign: 'center' }}>Loading finance…</div>;
 
     return (
         <div style={styles.page}>
             <div style={styles.header}>
-                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: 'var(--text-main)' }}>Finance Hub</h1>
+                <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, color: 'var(--text-main)' }}>Finance</h1>
                 <button style={styles.createBtn} onClick={() => setIsCreating(true)}>+ New Invoice</button>
             </div>
 

@@ -119,7 +119,7 @@ const StudentAssignmentsPage: React.FC = () => {
         setIsSubmitting(true); setSubmitError('');
         try {
             await submitAssignment(accessToken, activeAssignment._id, fileUrl.trim());
-            showToast('Assignment submitted successfully!');
+            showToast('Assignment submitted.');
             setFileUrl('');
             const [r2, subs] = await Promise.all([
                 fetchMySubmission(accessToken, activeAssignment._id),

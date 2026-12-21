@@ -38,8 +38,8 @@ const NotificationsPanel: React.FC = () => {
         <div style={styles.page}>
             <div style={styles.headerRow}>
                 <div>
-                    <h1 style={styles.title}>Your Notifications</h1>
-                    <p style={styles.subtitle}>Stay updated on course activities, new assignments, and announcements.</p>
+                    <h1 style={styles.title}>Notifications</h1>
+                    <p style={styles.subtitle}>New assignments, grades, quizzes and announcements.</p>
                 </div>
                 <button 
                     onClick={handleMarkAllRead} 
@@ -52,7 +52,7 @@ const NotificationsPanel: React.FC = () => {
 
             <div style={styles.card}>
                 {isLoading ? (
-                    <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading your alerts...</div>
+                    <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading notifications…</div>
                 ) : (
                     <NotificationList 
                         notifications={notifications} 
