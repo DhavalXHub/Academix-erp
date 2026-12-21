@@ -1,3 +1,4 @@
+const { uniqueByStudent } = require('../utils/uniqueBy');
 const Course = require('../models/Course');
 const Enrollment = require('../models/Enrollment');
 const ApiError = require('../utils/ApiError');
@@ -122,7 +123,7 @@ const getCourseRoster = async (courseId) => {
             select: 'name email role',
         })
         .sort({ createdAt: -1 });
-    return enrollments;
+    return uniqueByStudent(enrollments);
 };
 
 module.exports = {

@@ -386,7 +386,7 @@ const persistSessionToAttendance = async (session) => {
 
         // Get all enrolled students
         const enrollments = await Enrollment.find({ course: session.course, status: 'enrolled' }).select('student');
-        const enrolledStudentIds = enrollments.map(e => e.student.toString());
+        const enrolledStudentIds = [...new Set(enrollments.map(e => e.student.toString()))];
 
         // Build records array — scanned = present/late, rest = absent
         const scannedIds = new Set(session.scans.map(s => s.student.toString()));

@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Dev-only: where /api, /uploads and /socket.io are proxied (defaults to the API on :5000).
+const apiTarget = process.env.VITE_API_PROXY || 'http://localhost:5000';
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -23,15 +25,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:5000',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://localhost:5000',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/socket.io': {
-        target: 'http://localhost:5000',
+        target: apiTarget,
         ws: true,
       }
     }

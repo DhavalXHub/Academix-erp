@@ -1,3 +1,4 @@
+const { uniqueByCourse } = require('../utils/uniqueBy');
 const mongoose = require('mongoose');
 const AttendanceRecord = require('../models/AttendanceRecord');
 const Assignment = require('../models/Assignment');
@@ -75,8 +76,8 @@ const getStudentAnalytics = async (userId) => {
     const overallScore = (attendancePercentage * 0.2) + (assignmentAverage * 0.4) + (quizAverage * 0.4);
 
     // 5. Enrolled Courses — Enrollment.student is now User._id
-    const enrollments = await Enrollment.find({ student: userId, status: 'enrolled' })
-        .populate({ path: 'course', select: 'code title', populate: { path: 'department', select: 'name code' } });
+    const enrollments = uniqueByCourse(await Enrollment.find({ student: userId, status: 'enrolled' })
+        .populate({ path: 'course', select: 'code title', populate: { path: 'department', select: 'name code' } }));
 
     const enrolledCourses = enrollments.map((e, index) => {
         const colors = ['var(--primary)', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6'];
@@ -175,7 +176,7 @@ const getFacultyAnalytics = async (userId, courseId) => {
     const assignments = await Assignment.find({ course: cId });
     const assignmentStats = await Promise.all(assignments.map(async (assign) => {
         const subCount = await Submission.countDocuments({ assignment: assign._id });
-        const enrollCount = await Enrollment.countDocuments({ course: cId, status: 'enrolled' });
+        const enrollCount = (await Enrollment.distinct('student', { course: cId, status: 'enrolled' })).length;
         return {
             title: assign.title,
             completionRate: enrollCount > 0 ? (subCount / enrollCount) * 100 : 0

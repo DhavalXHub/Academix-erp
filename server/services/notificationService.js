@@ -1,3 +1,4 @@
+const { uniqueByStudent } = require('../utils/uniqueBy');
 const Notification = require('../models/Notification');
 const Enrollment = require('../models/Enrollment');
 const User = require('../models/User');
@@ -171,7 +172,7 @@ const sendDeadlineReminders = async (hoursAhead) => {
 
     for (const assignment of assignments) {
         const courseId = assignment.course._id || assignment.course;
-        const enrollments = await Enrollment.find({ course: courseId, status: 'enrolled' });
+        const enrollments = uniqueByStudent(await Enrollment.find({ course: courseId, status: 'enrolled' }));
 
         if (!enrollments.length) continue;
 

@@ -4,6 +4,8 @@ const User = require('../models/User');
 const Student = require('../models/Student');
 const ApiError = require('../utils/ApiError');
 
+const { uniqueByCourse } = require('../utils/uniqueBy');
+
 const currentAcademicYear = () => {
     const now = new Date();
     const year = now.getFullYear();
@@ -41,7 +43,9 @@ const enrollStudent = async (userId, courseId) => {
 
     const year = currentAcademicYear();
 
-    // Duplicate enrollment check
+    // Duplicate enrollment check (an active enrollment from an earlier academic year counts too)
+    const activeElsewhere = await Enrollment.exists({ student: userId, course: courseId, status: 'enrolled' });
+    if (activeElsewhere) throw ApiError.conflict('You are already enrolled in this course.');
     const existing = await Enrollment.findOne({ student: userId, course: courseId, academicYear: year });
     if (existing) {
         if (existing.status === 'enrolled') {
@@ -101,6 +105,10 @@ const getMyCourses = async (userId) => {
             });
             const year = currentAcademicYear();
             for (const course of activeCourses) {
+                // Already actively enrolled (in any academic year)? Then nothing to do: creating a
+                // second row for the new year made every course and assignment appear twice.
+                const active = await Enrollment.exists({ student: userId, course: course._id, status: 'enrolled' });
+                if (active) continue;
                 const existing = await Enrollment.findOne({
                     student: userId,
                     course: course._id,
@@ -125,9 +133,11 @@ const getMyCourses = async (userId) => {
         console.error('[AutoEnrollment Error]:', err.message);
     }
 
-    return Enrollment.find({ student: userId, status: 'enrolled' })
+    const enrollments = await Enrollment.find({ student: userId, status: 'enrolled' })
         .populate(COURSE_POPULATE)
         .sort({ createdAt: -1 });
+    // Older data may hold one row per academic year for the same course: list each course once.
+    return uniqueByCourse(enrollments);
 };
 
 /**
@@ -141,11 +151,8 @@ const getMyTaughtCourses = async (userId) => {
     const year = currentAcademicYear();
     const annotated = await Promise.all(
         courses.map(async (c) => {
-            const count = await Enrollment.countDocuments({
-                course: c._id,
-                status: 'enrolled',
-                academicYear: year,
-            });
+            // Distinct students, so a student with rows in two academic years counts once.
+            const count = (await Enrollment.distinct('student', { course: c._id, status: 'enrolled' })).length;
             return { ...c.toObject(), enrolledCount: count };
         })
     );
