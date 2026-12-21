@@ -65,7 +65,7 @@ const LoginPage: React.FC = () => {
     };
 
     return (
-        <div style={styles.page}>
+        <main style={styles.page}>
             {/* Subtle background elements */}
             <div style={styles.bgCircle1} />
             <div style={styles.bgCircle2} />
@@ -77,7 +77,7 @@ const LoginPage: React.FC = () => {
                 {/* Header */}
                 <div style={styles.header}>
                     <div style={styles.logo}>
-                        <img src="/favicon.png?v=2" alt="Academix Logo" style={{ width: 36, height: 36, objectFit: 'contain' }} />
+                        <img src="/logo-96.png" alt="Academix Logo" style={{ width: 36, height: 36, objectFit: 'contain' }} />
                         <span style={styles.logoText}>Academix</span>
                     </div>
                     <h1 style={styles.title}>Welcome back</h1>
@@ -179,7 +179,7 @@ const LoginPage: React.FC = () => {
                     <p style={styles.demoHint}>Click a role above to auto-fill demo credentials</p>
                 </div>
             </div>
-        </div>
+        </main>
     );
 };
 

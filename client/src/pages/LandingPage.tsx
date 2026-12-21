@@ -32,6 +32,7 @@ const LandingPage: React.FC = () => {
     return (
         <div className="lp-root">
             <Navbar />
+            <main>
             <Hero />
 
             {/* ── FACTS BAR ── */}
@@ -132,6 +133,7 @@ const LandingPage: React.FC = () => {
                     </div>
                 </div>
             </section>
+            </main>
 
             <Footer />
         </div>

@@ -47,7 +47,7 @@ const Navbar: React.FC = () => {
             <div className="lp-nav-inner">
                 {/* ── Logo ── */}
                 <Link to="/" className="lp-logo" style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                    <img src="/favicon.png?v=2" alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />
+                    <img src="/logo-96.png" alt="" style={{ width: 32, height: 32, objectFit: 'contain' }} />
                     <span>Academix</span>
                 </Link>
 

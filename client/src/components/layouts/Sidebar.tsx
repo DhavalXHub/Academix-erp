@@ -50,7 +50,7 @@ const Sidebar: React.FC<SidebarProps> = ({ navItems, roleTag, isOpen, onClose, o
             <div style={s.brand}>
                 <div style={s.brandTop}>
                     <Link to="/" style={s.logoLink} onClick={onClose}>
-                        <img src="/favicon.png?v=2" alt="Academix Logo" style={s.logoIcon} />
+                        <img src="/logo-96.png" alt="Academix Logo" style={s.logoIcon} />
                         <h2 style={s.logoText}>Academix</h2>
                     </Link>
                     {/* Close button – only visible on mobile */}

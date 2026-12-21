@@ -7,7 +7,7 @@ const Footer: React.FC = () => {
             <div className="lp-footer-inner">
                 <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                        <img src="/favicon.png?v=2" alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} />
+                        <img src="/logo-96.png" alt="" style={{ width: 28, height: 28, objectFit: 'contain' }} />
                         <span className="lp-footer-brand" style={{ margin: 0 }}>Academix</span>
                     </div>
                     <p className="lp-footer-tagline">

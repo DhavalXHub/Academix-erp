@@ -53,7 +53,7 @@ const AdmissionsApplyPage: React.FC = () => {
         <div style={styles.page}>
             <header style={styles.header}>
                 <Link to="/" style={{ ...styles.logo, display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <img src="/favicon.png?v=2" alt="Academix Logo" style={{ width: 34, height: 34, objectFit: 'contain' }} />
+                    <img src="/logo-96.png" alt="Academix Logo" style={{ width: 34, height: 34, objectFit: 'contain' }} />
                     <span>Academix</span>
                 </Link>
                 <Link to="/login" style={styles.login}>Portal Login</Link>
