@@ -41,7 +41,6 @@ const NotificationToaster: React.FC = () => {
         };
         socket.on('newNotification', onNotif);
         return () => { socket.off('newNotification', onNotif); };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [socket, navigate]);
 
     useEffect(() => () => Object.values(timers.current).forEach((t) => window.clearTimeout(t)), []);

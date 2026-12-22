@@ -141,7 +141,6 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit, onSave
                 
                 <div style={styles.optionsGrid} role="radiogroup" aria-labelledby={`q-text-${currentIdx}`}>
                     {currentQuestion.options.map((opt, oIdx) => {
-                        // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
                         const qId = currentQuestion._id || currentQuestion.questionId!;
                         const isSelected = answers[qId] === oIdx;
                         
@@ -210,7 +209,6 @@ const QuizRunner: React.FC<QuizRunnerProps> = ({ quiz, attempt, onSubmit, onSave
             
             <div style={styles.mapGrid}>
                 {quiz.questions.map((q, idx) => {
-                    // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
                     const qId = q._id || q.questionId!;
                     const isAnswered = answers[qId] !== undefined;
                     return (

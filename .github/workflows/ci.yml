@@ -27,6 +27,10 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Lint client
+        working-directory: client
+        run: npm run lint
+
       - name: Build client
         working-directory: client
         run: npm run build
