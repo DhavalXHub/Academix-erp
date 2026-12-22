@@ -223,14 +223,14 @@ Left in the dev DB from browser checks: "Block D — Transformers (AI)", "Block 
 ## Remaining / next
 
 1. Remaining Lighthouse items: LCP ~5 s on simulated mobile (308 KB main bundle; route-level code splitting already exists); expected 401 console error from the anonymous silent-refresh call; one landing `heading-order` warning (h4 after h2).
-2. ~50 clickable `<div>`s (cards/rows) across pages are mouse-only; converting them is a per-page change best done with each page's owner.
+2. Done 2026-12-22: the 12 remaining mouse-only cards/rows use `pressable()` (`client/src/utils/a11y.ts`): focusable, Enter/Space activate.
 3. Reminders are in-app only (bell, Socket.IO pop-up, browser desktop notification while a tab is open). There is no email/SMS/mobile push: no mailer or push service is configured. A student with no Academix tab open sees the reminder in the bell next time they sign in.
 4. Express CORS list does not include its own origin when it serves the built client (pre-existing; worked around with `CLIENT_ORIGIN`).
 5. Semantic duplicate detection; dense retrieval would be a separate, measured upgrade.
 6. Queue (e.g. Agenda/BullMQ) if Academix runs multiple instances.
 7. Re-run the generation eval once the Groq daily quota resets, to get a final measured delivery rate on all 8 runs.
 8. Owner: work through `docs/ai/eval/MANUAL_REVIEW_after-batching.md` (all 44 delivered questions, with PDF evidence checks; Q29 defective, Q6 misquoted).
-9. Fix the client ESLint setup (ESLint 9 flat config), a pre-existing issue.
+9. Done 2026-12-22: `client/eslint.config.js` (ESLint 9 flat config); `npm run lint` passes with 0 errors and runs in CI.
 
 ### Resume commands
 

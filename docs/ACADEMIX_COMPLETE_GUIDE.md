@@ -201,7 +201,7 @@ Key design decisions:
                MongoDB Atlas          Cloudinary            Render web service "genquiz-academix-api"
                                                             (Python, free, Oregon)
                                                             genquiz-academix-api.onrender.com
-                                                            Groq qwen/qwen3.8-27b · data in /tmp
+                                                            Groq openai/gpt-oss-120b · data in /tmp
 ```
 
 ---
@@ -241,7 +241,7 @@ Key design decisions:
 | Storage | SQLAlchemy 2 (async) with SQLite (aiosqlite) |
 | PDF extraction | PyMuPDF |
 | Retrieval | Lexical **BM25** (own implementation) with **MMR** diversity. This is **not** dense vector RAG. |
-| Cloud models | Groq (`qwen/qwen3.8-27b` on Render), OpenAI optional |
+| Cloud models | Groq (`openai/gpt-oss-120b` on Render; `qwen/qwen3.8-27b` also supported), OpenAI optional |
 | Local model | Qwen2.5-1.5B-Instruct with a LoRA v2 adapter (PEFT, Transformers, bitsandbytes NF4); GPU recommended |
 | Offline | "Demo" provider built from a curated seed CSV |
 
@@ -284,9 +284,10 @@ D:\Academix
 │     ├─ pages/admin|faculty|student|common
 │     └─ utils/                  aiQuestionMeta.ts, receiptPdf.ts, errorHandler.ts
 ├─ tests/                        unit tests (*.test.js), e2e/ live workflows, eval/ AI evaluation
-├─ docs/                         RBAC_Manual.md, INDUSTRIALIZATION_ROADMAP.md, this guide,
+├─ docs/                         this guide, ACADEMIX_PROJECT_DOCUMENTATION.md (reference layout),
+│  │                             RBAC_Manual.md, INDUSTRIALIZATION_ROADMAP.md
 │  └─ ai/                        integration guide, progress log, validation findings, eval data, screenshots
-├─ ACADEMIX_PROJECT_DOCUMENTATION.md   reference documentation (same facts, reference layout)
+├─ archive/                      older reports and one-off scripts, kept for history
 ├─ Dockerfile  docker-compose.yml  .github/workflows/ci.yml  .env.example
 ```
 
@@ -452,8 +453,10 @@ Both live in the Express process, so the API must run as **one instance** (secti
 3. **Sending the PDF:** Express downloads it from Cloudinary with an SSRF-safe fetcher (HTTPS only, allow-listed
    hosts, no redirects, no credentials, streamed size cap, `%PDF` check), uploads it to GenQuiz and records the
    SHA-256 id in `AIMaterialIndex`. If GenQuiz has lost the file after a restart, it is uploaded again automatically.
-4. **Background job:** questions are requested in batches (`AI_GENERATION_BATCH_SIZE`, default 3, sized for Groq's
-   measured 1,000 output tokens per minute) and topped up with GenQuiz's `continue` endpoint. The page polls every
+4. **Background job:** all requested questions are asked for in one call (`AI_GENERATION_BATCH_SIZE`, default 10),
+   and any shortfall is topped up with GenQuiz's `continue` endpoint. On `gpt-oss-120b` a 10-question set usually
+   arrives in one call in about 5–15 s. If GenQuiz reports a `qwen` model (capped at 1,000 output tokens per minute),
+   later rounds shrink to 3 questions. The page polls every
    2.5 s and shows "X of N ready · batch K". Faculty can **Stop generation** at any time. Stale jobs are marked failed.
    Each faculty member may run at most `AI_MAX_CONCURRENT_JOBS` jobs at once.
 5. **Automatic checks on every question:**
@@ -493,7 +496,8 @@ offered after submission, because an explanation can make the answer easy to gue
 
 ### 10.4 Groq free-tier limits and how they are handled
 
-- **Measured limits:** 100 requests/day, 200k tokens/day, 8k tokens/minute, 1k output tokens/minute.
+- **Measured limits:** 100 requests/day and 8k tokens/minute on `gpt-oss-120b`; `qwen/qwen3.8-27b` adds a 1k output
+  tokens/minute cap, which is why it is slow. GenQuiz sends `reasoning_effort=low` for gpt-oss models.
 - **Academix:** a rate-limit error becomes `AI_RATE_LIMITED` (HTTP 429) with **no retry**; questions already made
   are kept.
 - **GenQuiz** (`integration_guard.py`): the SDK's hidden retries are off; a daily limit fails at once and later calls
@@ -605,7 +609,7 @@ All settings are environment variables. Academix reads them in `server/config/en
 | Reminders | `REMINDER_DEFAULT_OFFSETS` (`2880,1440,180,60` minutes), `APP_TIMEZONE` (`Asia/Kolkata`) |
 | AI connection | `GENQUIZ_SERVICE_URL` (`http://127.0.0.1:8001`), `GENQUIZ_SERVICE_TOKEN` (≥ 32 characters; **AI is off without it**) |
 | AI features | `AI_ASSESSMENT_ENABLED` (true), `AI_TUTOR_ENABLED` (**false**), `AI_ALLOW_CLOUD_INFERENCE` (true), `AI_ALLOWED_PROVIDERS` (`groq,local,demo`), `AI_TUTOR_PROVIDER` (`groq`) |
-| AI limits | `AI_ALLOWED_DOWNLOAD_HOSTS` (`res.cloudinary.com`), `AI_MAX_PDF_MB` (20), `AI_MAX_QUESTIONS` (20, hard cap 50), `AI_GENERATION_BATCH_SIZE` (3), `AI_GENERATION_TIMEOUT_MS` (600000), `AI_MAX_CONCURRENT_JOBS` (2), `AI_RATE_LIMIT_PER_MINUTE` (20), `AI_LOCAL_ACCELERATED` (false) |
+| AI limits | `AI_ALLOWED_DOWNLOAD_HOSTS` (`res.cloudinary.com`), `AI_MAX_PDF_MB` (20), `AI_MAX_QUESTIONS` (20, hard cap 50), `AI_GENERATION_BATCH_SIZE` (10; ignored below 10 unless the model is qwen), `AI_GENERATION_TIMEOUT_MS` (600000), `AI_MAX_CONCURRENT_JOBS` (2), `AI_RATE_LIMIT_PER_MINUTE` (20), `AI_LOCAL_ACCELERATED` (false) |
 
 GenQuiz: `GENQUIZ_SERVICE_TOKEN` (same value as Academix), `GROQ_API_KEY`, `DEFAULT_PROVIDER=groq`, `GROQ_MODEL`,
 `QUIZ_VERIFIER`, `MAX_UPLOAD_MB`, `DATA_DIR`, `UPLOADS_DIR`, `DATABASE_URL`, optionally `OPENAI_API_KEY`.
@@ -715,9 +719,10 @@ Results recorded on this project:
 
 | Suite (run from `D:\Academix` unless noted) | Covers | Result |
 |---|---|---|
-| `npm test` | 62 unit tests: auth, AI mapping and validation, duplicates, malformed, evidence, SSRF, consent, review safety, shuffle mapping, quiz lifecycle, result summaries, Word/PDF export | **62/62 pass** (2026-12-17) **(tested)** |
+| `npm test` | 67 unit tests: auth, AI mapping and validation, duplicates, malformed, evidence, SSRF, consent, review safety, shuffle mapping, quiz lifecycle, result summaries, Word/PDF export | **67/67 pass** (2026-12-22) **(tested)** |
 | `cd client; npx tsc -b` | Type check | pass at `bd33c0e` **(tested)** |
-| `cd client; npm run build` | Production build | pass at `bd33c0e` **(tested)** |
+| `cd client; npm run build` | Production build | pass (2026-12-22) **(tested)** |
+| `cd client; npm run lint` | ESLint 9 (flat config) | 0 errors; existing warnings reported, not failing (2026-12-22) **(tested)** |
 | `node tests/e2e/questionBank.e2e.js` | Bank CRUD, 409 duplicates, 403s, quiz from bank, shuffled scoring | 15/15 **(tested)** |
 | `node tests/e2e/learningLoop.e2e.js` | Topic scores, privacy, class view, nudges, Explain rules | 10/10 on a seeded dev database **(tested)** |
 | `node tests/e2e/reminders.e2e.js` | Deadline reminders (own throwaway database) | 19/19 **(tested)** |
@@ -736,7 +741,7 @@ login **(owner action)**.
 End-to-end scripts need `MONGO_URI` pointing at a **dev** database. The AI end-to-end script unpublishes (does not
 delete) the quizzes it creates.
 
-**CI (`.github/workflows/ci.yml`)** runs on every push and pull request: install → `npm test` → client build.
+**CI (`.github/workflows/ci.yml`)** runs on every push and pull request: install → `npm test` → client lint → client build.
 
 **Not covered by automated tests or not hand-tested:** the logged-in production flows (AI Studio connected status,
 student quizzes and results, faculty attempts page, the download), the Docker image after the latest fixes, real
@@ -752,6 +757,11 @@ Measured on 2026-12-17 with Groq and four course PDFs (CCM Units 1–4). Raw dat
 |---|---|---|---|
 | Before batching (one call per quiz) | 23 / 60 (**38%**) | 0 / 8 | 39 s / 56 s |
 | With batching | 44 / 45 (**98%**) | 5 / 6 | 238 s / 612 s |
+
+Those times were on `qwen/qwen3.8-27b`, which Groq caps at 1,000 output tokens per minute. On 2026-12-22 the service
+moved to `openai/gpt-oss-120b`: 10 questions from one PDF came back in **3–4 s** from GenQuiz in one call, and
+**4–18 s** end to end through Academix (the upper figure when the per-minute token window was already busy). All 10
+answer keys in that run were checked against the cited pages by hand. This is a single-run spot check.
 
 PDF audit of the 44 delivered questions: evidence quotes 40 exact, 3 close, 1 not in the PDF; 0 wrong page
 references; 1 malformed question and 1 duplicate pair (both now detected); answer keys 42/44 supported by the cited
@@ -800,7 +810,8 @@ The engineering work prepared these but did not decide them:
 ## 22. Known limits
 
 - Only multiple-choice questions are imported (the quiz schema is MCQ-only), and only text PDFs work (no OCR).
-- On the Groq free tier, a 10-question quiz takes minutes and only a few fit in a day.
+- On the Groq free tier a 10-question quiz takes about 5–15 s, but the key allows about 100 requests a day (shared
+  with the tutor), and two generations in the same minute can wait up to ~30 s for the token window.
 - Duplicate detection is word-based; a paraphrase with different wording and evidence can slip through.
 - The tutor answers one question at a time and uses at most five PDFs per course.
 - Reminders are in-app only (no email or SMS).
@@ -809,11 +820,7 @@ The engineering work prepared these but did not decide them:
 - Payments are recorded, not processed.
 - No self-service data-export or account-deletion feature.
 - Free Render services sleep when idle (20–30 s first request).
-- `npm run lint` fails: ESLint 9 is installed without `eslint.config.js`. Type check and build pass.
-- `client/package.json` contains an accidental self-dependency, `"academix": "file:.."`. It is harmless on Render and
-  handled in the Dockerfile; removing it is a small clean-up.
-- Some old development scripts and reports remain in the repository root (`test_*.js`, `run*.bat`, older
-  `DEPLOYMENT_*.md`); this guide and `ACADEMIX_PROJECT_DOCUMENTATION.md` supersede them.
+- Older development scripts and reports were moved to `archive/` (kept for history); this guide supersedes them.
 
 ---
 
@@ -858,7 +865,6 @@ The engineering work prepared these but did not decide them:
 | API exits at start in production | A required variable is missing (`MONGO_URI`, `JWT_SECRET`, `CLIENT_ORIGIN` or Cloudinary keys) |
 | `ECONNREFUSED 127.0.0.1:27017` locally | The local MongoDB service is not running; start it or point `MONGO_URI` at Atlas |
 | Vite starts on 5174/5175 instead of 5173 | Another dev server already holds 5173; add the new port to `CLIENT_ORIGIN` |
-| `npm run lint` fails | Known: ESLint 9 has no config yet (section 22) |
 | Seeded data vanished | `npm run db:seed` wipes the target database; never run it against production |
 
 ---
