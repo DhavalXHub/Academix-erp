@@ -312,3 +312,10 @@ Rollback point: tag `checkpoint-2026-12-22` (Academix `8955147`, GenQuiz `02eeba
   - autocannon: `/health` ~6.4k req/s (p99 41 ms); `/api/v1/admissions/public/programs` ~2.4k req/s (p99 13 ms), 0 errors. Rate limiting is off in development by design.
   - gitleaks: new commits clean. History has 2 old findings; `.continue/config.json` (a Google API key) is still tracked and pushed, so **the key should be rotated by the owner**.
 - **Known limits:** GenQuiz on Render (`autoDeploy: false`) sleeps on the free tier; the first AI call after idle can take ~1 min. Groq free tier: 100 requests/day, slow generation. `PricingPage` still exists at `/pricing` but is no longer linked.
+
+### Quiz generation speed (2026-12-22)
+- Cause of multi-minute generation: Groq caps `qwen/qwen3.8-27b` on this account at 1,000 output tokens/min; 10 MCQs need ~3,000 (with verification), so rounds after the first wait on 429s. Measured locally: 165 s over 4 rounds.
+- GenQuiz `653f28c`: `openai/gpt-oss-*` requests use `reasoning_effort=low` plus token headroom (qwen path unchanged). Academix `052f90b`: 10 questions per round by default; top-ups drop to 3 when GenQuiz reports qwen.
+- Measured locally with `openai/gpt-oss-120b`: 10 MCQs in 3.2-3.7 s in one round (about 4,000 of the 8,000 tokens/min); a second quiz started within the same minute waits up to ~30 s. Lifecycle e2e 14/14, unit 67/67, GenQuiz backend 107/107.
+- Production still on qwen until GenQuiz on Render gets `GROQ_MODEL=openai/gpt-oss-120b` and a manual deploy of `feature/academix-integration`.
+- Confirm dialog restyled (`f36386d`).
