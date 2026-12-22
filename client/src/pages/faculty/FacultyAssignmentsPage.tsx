@@ -7,6 +7,7 @@ import {
     fetchAssignments, fetchSubmissions, gradeSubmission,
     type Assignment, type Submission, ASSIGNMENT_CATEGORY_LABEL, type AssignmentCategory } from '@/services/lmsService';
 import { confirmDialog } from '@/components/ConfirmDialog';
+import { pressable } from '@/utils/a11y';
 
 type ModalMode = 'create' | 'edit';
 
@@ -209,7 +210,7 @@ const FacultyAssignmentsPage: React.FC = () => {
                                     const active = selectedAssignment?._id === a._id;
                                     return (
                                         <div key={a._id} style={{ ...s.aCard, ...(active ? s.aCardActive : {}), ...(over ? s.aCardOverdue : {}) }}
-                                            onClick={() => loadSubmissions(a)}>
+                                            onClick={() => loadSubmissions(a)} {...pressable(() => loadSubmissions(a))}>
                                             <div style={{ flex: 1, minWidth: 0 }}>
                                                 <div style={s.aTitle}>{a.title}</div>
                                                 {a.description && <div style={s.aMeta}>{a.description}</div>}

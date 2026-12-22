@@ -7,6 +7,7 @@ import type { ScanResult, QRSession } from '@/services/qrAttendanceService';
 import type { StudentAttendanceData } from '@/services/attendanceService';
 import jsQR from 'jsqr';
 import { Camera, Loader2, XCircle } from 'lucide-react';
+import { pressable } from '@/utils/a11y';
 
 type ScanState = 'idle' | 'processing' | 'success' | 'error';
 
@@ -573,7 +574,7 @@ const StudentQRScannerPage: React.FC = () => {
 
                                 {/* UPLOAD MODE */}
                                 {scanMode === 'upload' && (
-                                    <div style={st.uploadArea} onClick={() => fileInputRef.current?.click()}>
+                                    <div style={st.uploadArea} onClick={() => fileInputRef.current?.click()} {...pressable(() => fileInputRef.current?.click())}>
                                         <div style={{ color: 'var(--text-muted)' }}><Camera size={39} strokeWidth={1.5} /></div>
                                         <h3 style={{ color: '#94a3b8', margin: '12px 0 4px' }}>Upload QR Code Image</h3>
                                         <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>

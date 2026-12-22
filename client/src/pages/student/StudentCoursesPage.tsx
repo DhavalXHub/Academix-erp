@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchMyEnrollments } from '@/services/courseService';
 import type { Enrollment, Course } from '@/services/courseService';
 import { BookOpen, Clock, Users, ChevronRight, GraduationCap, AlertCircle, RefreshCw } from 'lucide-react';
+import { pressable } from '@/utils/a11y';
 
 const DEPT_COLORS = [
     { bg: '#eff6ff', accent: '#2563eb', border: '#bfdbfe' },
@@ -168,7 +169,7 @@ const StudentCoursesPage: React.FC = () => {
                                 <div
                                     key={enr._id}
                                     style={{ ...s.courseCard, borderTop: `4px solid ${colors.accent}` }}
-                                    onClick={() => navigate(`/student/courses/${course._id}`)}
+                                    onClick={() => navigate(`/student/courses/${course._id}`)} {...pressable(() => navigate(`/student/courses/${course._id}`))}
                                 >
                                     {/* Card Header */}
                                     <div style={{ ...s.cardBadgeRow, background: colors.bg }}>

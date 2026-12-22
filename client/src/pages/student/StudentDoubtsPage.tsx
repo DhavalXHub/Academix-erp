@@ -4,6 +4,7 @@ import { useSocket } from '@/contexts/SocketContext';
 import { fetchStudentDoubts, createDoubtQuery, replyToDoubt, updateDoubtStatus, type DoubtQuery } from '@/services/facultyAddonsService';
 import { fetchMyEnrollments } from '@/services/courseService';
 import { HelpCircle, MessageSquare, Send, CheckCircle2, Lock, Plus, Search, Filter, AlertCircle, RefreshCw, X } from 'lucide-react';
+import { pressable } from '@/utils/a11y';
 
 const StudentDoubtsPage: React.FC = () => {
     const { accessToken, user } = useAuth();
@@ -223,7 +224,7 @@ const StudentDoubtsPage: React.FC = () => {
                                                 borderColor: isActive ? '#6366f1' : '#e5e7eb',
                                                 background: isActive ? '#f5f3ff' : '#ffffff'
                                             }}
-                                            onClick={() => setSelectedDoubt(d)}
+                                            onClick={() => setSelectedDoubt(d)} {...pressable(() => setSelectedDoubt(d))}
                                         >
                                             <div style={styles.ticketTop}>
                                                 <span style={styles.courseTag}>{d.course.code}</span>

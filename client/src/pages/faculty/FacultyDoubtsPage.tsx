@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { fetchTeachingCourses, Course } from '@/services/courseService';
 import { fetchCourseDoubts, replyToDoubt, updateDoubtStatus, DoubtQuery } from '@/services/facultyAddonsService';
 import { HelpCircle, CheckCircle, MessageSquare, Send, CornerDownRight, Clock, User, AlertCircle } from 'lucide-react';
+import { pressable } from '@/utils/a11y';
 
 const FacultyDoubtsPage: React.FC = () => {
     const { accessToken } = useAuth();
@@ -160,7 +161,7 @@ const FacultyDoubtsPage: React.FC = () => {
                                                 ...styles.doubtItem,
                                                 ...(isActive ? styles.activeDoubt : {})
                                             }}
-                                            onClick={() => setSelectedDoubt(d)}
+                                            onClick={() => setSelectedDoubt(d)} {...pressable(() => setSelectedDoubt(d))}
                                         >
                                             <div style={styles.doubtTop}>
                                                 <h4 style={styles.doubtTitle}>{d.title}</h4>

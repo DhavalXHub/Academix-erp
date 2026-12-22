@@ -4,6 +4,7 @@ import { useSocket, ConversationUpdate, MessageToast } from '@/contexts/SocketCo
 import { getConversationList, ConversationEntry } from '@/services/messageService';
 import ChatWindow from '@/components/ChatWindow';
 import { MessageSquare, PenLine, Search, X } from 'lucide-react';
+import { pressable } from '@/utils/a11y';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ const MessageToastNotification: React.FC<{
                 border: '1px solid rgba(255,255,255,0.08)',
                 animation: 'slideInToast 0.3s cubic-bezier(0.34,1.56,0.64,1)',
             }}
-            onClick={() => { onOpen(toast.senderId); onDismiss(toast.id); }}
+            onClick={() => { onOpen(toast.senderId); onDismiss(toast.id); }} {...pressable(() => { onOpen(toast.senderId); onDismiss(toast.id); })}
         >
             <div style={{
                 width: 42, height: 42, borderRadius: '50%',
@@ -128,7 +129,7 @@ const ContactItem: React.FC<{
     const unread = conv.unreadCount || 0;
     return (
         <div
-            onClick={onClick}
+            onClick={onClick} {...pressable(onClick)}
             style={{
                 display: 'flex', alignItems: 'center', padding: '14px 16px',
                 cursor: 'pointer', gap: 12,
@@ -212,7 +213,7 @@ const UserSearchItem: React.FC<{
     onClick: () => void;
 }> = ({ user, onClick }) => (
     <div
-        onClick={onClick}
+        onClick={onClick} {...pressable(onClick)}
         style={{
             display: 'flex', alignItems: 'center', padding: '12px 16px',
             cursor: 'pointer', gap: 12, borderBottom: '1px solid rgba(0,0,0,0.04)',

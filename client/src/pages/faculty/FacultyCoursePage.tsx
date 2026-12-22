@@ -18,6 +18,7 @@ import {
     Circle, Megaphone, Users, Award, ChevronRight, X, AlertCircle 
 } from 'lucide-react';
 import { confirmDialog } from '@/components/ConfirmDialog';
+import { pressable } from '@/utils/a11y';
 
 type Tab = 'materials' | 'assignments' | 'grading' | 'announcements' | 'syllabus';
 
@@ -438,7 +439,7 @@ const FacultyCoursePage: React.FC = () => {
                                                         onDragOver={handleDrag}
                                                         onDragLeave={handleDrag}
                                                         onDrop={handleDrop}
-                                                        onClick={() => fileInputRef.current?.click()}
+                                                        onClick={() => fileInputRef.current?.click()} {...pressable(() => fileInputRef.current?.click())}
                                                     >
                                                         <Upload size={32} style={{ color: 'var(--text-muted)', marginBottom: 8 }} />
                                                         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-main)', fontWeight: 600 }}>
@@ -794,7 +795,7 @@ const FacultyCoursePage: React.FC = () => {
                                                 borderColor: unit.isCompleted ? '#a7f3d0' : '#e2e8f0',
                                                 background: unit.isCompleted ? '#f0fdf4' : '#fff'
                                             }}
-                                            onClick={() => handleToggleSyllabusUnit(idx)}
+                                            onClick={() => handleToggleSyllabusUnit(idx)} {...pressable(() => handleToggleSyllabusUnit(idx))}
                                         >
                                             {unit.isCompleted ? (
                                                 <CheckCircle size={20} style={{ color: '#10b981', flexShrink: 0 }} />

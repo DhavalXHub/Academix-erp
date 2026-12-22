@@ -10,6 +10,7 @@ import {
 import ReminderSettings from '@/components/ReminderSettings';
 import { fetchMyReminders, timeUntil, type ReminderSettings as ReminderInfo } from '@/services/reminderService';
 import { Upload } from 'lucide-react';
+import { pressable } from '@/utils/a11y';
 
 type StatusFilter = 'all' | 'pending' | 'submitted' | 'graded';
 
@@ -257,7 +258,7 @@ const StudentAssignmentsPage: React.FC = () => {
                             const sub = submissionMap[a._id];
                             const active = activeAssignment?._id === a._id;
                             return (
-                                <div key={a._id} className="responsive-assignment-card" style={{ ...s.aCard, ...(active ? s.aCardActive : {}) }} onClick={() => openAssignment(a)}>
+                                <div key={a._id} className="responsive-assignment-card" style={{ ...s.aCard, ...(active ? s.aCardActive : {}) }} onClick={() => openAssignment(a)} {...pressable(() => openAssignment(a))}>
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                                             <span style={{ ...s.badge, ...statusBadge[status] }}>{statusLabel[status]}</span>

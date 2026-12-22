@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useSocket } from '@/contexts/SocketContext';
 import { Clipboard, AlertTriangle, ShieldAlert, Calendar, Check, X } from 'lucide-react';
 import { fetchMentees, recordMentorshipNote, updateMentorshipMeetingStatus, requestMentorshipMeeting, type MentorshipMeeting } from '@/services/facultyAddonsService';
+import { pressable } from '@/utils/a11y';
 
 interface Mentee {
     _id: string;
@@ -200,7 +201,7 @@ const FacultyMentorshipPage: React.FC = () => {
                                             ...(isActive ? styles.activeMentee : {}),
                                             ...(isCritical && !isActive ? styles.criticalBorder : {})
                                         }}
-                                        onClick={() => setSelectedMentee(m)}
+                                        onClick={() => setSelectedMentee(m)} {...pressable(() => setSelectedMentee(m))}
                                     >
                                         <div style={styles.menteeTop}>
                                             <h4 style={styles.menteeName}>{m.user.name}</h4>
