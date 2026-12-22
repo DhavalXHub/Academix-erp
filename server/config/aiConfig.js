@@ -36,10 +36,13 @@ const getAiConfig = () => {
         downloadHosts: list(process.env.AI_ALLOWED_DOWNLOAD_HOSTS, 'res.cloudinary.com'),
         maxPdfBytes: Number(process.env.AI_MAX_PDF_MB || 20) * 1024 * 1024,
         maxQuestions: Math.min(Number(process.env.AI_MAX_QUESTIONS || 20), 50),
-        // Questions asked per GenQuiz call. Measured 2026-12-17: this Groq account allows 1,000
-        // output tokens per minute (OTPM); an MCQ with explanation and evidence is ~250 tokens,
-        // so 3 per call fit and 4 risk a refused or truncated reply.
-        generationBatchSize: Math.min(Math.max(Number(process.env.AI_GENERATION_BATCH_SIZE || 3), 1), 20),
+        // Questions asked per GenQuiz call. openai/gpt-oss-120b (8,000 tokens/min, no output cap)
+        // returns 10 MCQs in ~4 s, so one call is enough. qwen/qwen3.8-27b on this Groq account is
+        // capped at 1,000 output tokens/min (~250 per MCQ), so its top-ups are limited to 3.
+        generationBatchSize: Math.min(Math.max(Number(process.env.AI_GENERATION_BATCH_SIZE || 10), 1), 20),
+        // Models with that 1000-OTPM cap (qwen on Groq's free tier) get smaller top-up rounds.
+        cappedModelBatchSize: 3,
+        cappedModelPattern: /qwen/i,
         generationTimeoutMs: Number(process.env.AI_GENERATION_TIMEOUT_MS || 10 * 60 * 1000),
         maxConcurrentJobsPerUser: Number(process.env.AI_MAX_CONCURRENT_JOBS || 2),
     };

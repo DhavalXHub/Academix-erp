@@ -276,13 +276,14 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
             draft.genquizDocumentId = documentId;
         }
 
-        // Generate in small batches: round 1 asks for at most `batch` questions, then GenQuiz's
-        // own "continue" adds `batch` more at a time (it keeps existing questions, excludes them
-        // from the prompt and targets uncovered sections). Small batches avoid truncated replies.
+        // Round 1 asks for up to `batch` questions (10 by default: one call on a fast model), then
+        // GenQuiz's own "continue" tops up `batch` at a time (it keeps existing questions, excludes
+        // them from the prompt and targets uncovered sections). If GenQuiz reports a model with a
+        // low output-token cap, top-ups shrink to cfg.cappedModelBatchSize to avoid truncated replies.
         // Stops when the requested count is reached, a round adds nothing twice, or time runs out.
         const requested = draft.params.questionCount;
-        const batch = cfg.generationBatchSize;
-        const maxRounds = Math.min(Math.ceil(requested / batch) + 2, 10);
+        let batch = cfg.generationBatchSize;
+        let maxRounds = Math.min(Math.ceil(requested / batch) + 2, 10);
         const deadline = Date.now() + cfg.generationTimeoutMs;
         const remainingMs = () => Math.max(1000, deadline - Date.now());
         const mapAll = (res) => {
@@ -324,6 +325,10 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
         }
         let pass = mapAll(result);
         let rounds = 1;
+        if (cfg.cappedModelPattern?.test(String(result?.model || '')) && batch > cfg.cappedModelBatchSize) {
+            batch = cfg.cappedModelBatchSize;
+            maxRounds = Math.min(1 + Math.ceil(Math.max(requested - pass.kept.length, 0) / batch) + 2, 10);
+        }
         // Live progress for the AI Studio page (only while still generating).
         const reportProgress = () => AIQuizDraft.updateOne(
             { _id: draft._id, status: 'generating' },
