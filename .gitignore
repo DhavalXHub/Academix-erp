@@ -44,3 +44,6 @@ server/spawn_server.js
 server/verify_login.js
 server_output_new.log
 server_error.log
+
+# Local editor config (holds API keys)
+.continue/
