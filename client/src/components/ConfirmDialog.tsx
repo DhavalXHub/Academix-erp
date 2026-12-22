@@ -6,7 +6,7 @@
  * Mount <ConfirmDialogHost /> once (App.tsx).
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 
 export interface ConfirmOptions {
     title: string;
@@ -26,14 +26,9 @@ export const confirmDialog = (opts: ConfirmOptions | string): Promise<boolean> =
 };
 
 const TONE_BG: Record<string, string> = {
-    danger: 'linear-gradient(135deg,#ef4444,#dc2626)',
-    success: 'linear-gradient(135deg,#10b981,#059669)',
+    danger: '#dc2626',
+    success: 'var(--primary)',
     primary: 'var(--primary)',
-};
-const TONE_ICON: Record<string, React.ReactNode> = {
-    danger: <AlertTriangle size={32} color="#dc2626" />,
-    success: <CheckCircle2 size={32} color="#059669" />,
-    primary: <Info size={32} color="var(--primary)" />,
 };
 
 export const ConfirmDialogHost: React.FC = () => {
@@ -96,9 +91,13 @@ export const ConfirmDialogHost: React.FC = () => {
                 aria-labelledby="confirm-title" aria-describedby={current.message ? 'confirm-msg' : undefined}
                 style={s.modal} onClick={(e) => e.stopPropagation()}
             >
-                <div style={s.icon} aria-hidden>{TONE_ICON[tone]}</div>
-                <h2 id="confirm-title" style={s.title}>{current.title}</h2>
-                {current.message && <p id="confirm-msg" style={s.msg}>{current.message}</p>}
+                <div style={s.body}>
+                    <h2 id="confirm-title" style={s.title}>
+                        {tone === 'danger' && <AlertTriangle size={18} color="#dc2626" aria-hidden style={{ flexShrink: 0, marginTop: 2 }} />}
+                        <span>{current.title}</span>
+                    </h2>
+                    {current.message && <p id="confirm-msg" style={s.msg}>{current.message}</p>}
+                </div>
                 <div style={s.actions}>
                     <button type="button" data-cancel style={s.cancel} onClick={() => close.current(false)}>
                         {current.cancelLabel || 'Cancel'}
@@ -113,14 +112,14 @@ export const ConfirmDialogHost: React.FC = () => {
 };
 
 const s: Record<string, React.CSSProperties> = {
-    overlay: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, padding: 20 },
-    modal: { background: 'var(--card-bg)', borderRadius: 20, padding: '32px 28px', maxWidth: 420, width: '100%', textAlign: 'center', boxShadow: '0 32px 80px rgba(0,0,0,0.25)', border: '1px solid var(--border-color)' },
-    icon: { fontSize: 36, marginBottom: 12, lineHeight: 1 },
-    title: { fontSize: 19, fontWeight: 800, color: 'var(--text-main)', margin: '0 0 10px', lineHeight: 1.35 },
-    msg: { fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.6, margin: '0 0 24px', whiteSpace: 'pre-line' },
-    actions: { display: 'flex', gap: 12, marginTop: 8 },
-    cancel: { flex: 1, padding: '12px 0', borderRadius: 10, border: '1px solid var(--border-color)', background: 'var(--page-bg)', color: 'var(--text-main)', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
-    confirm: { flex: 1, padding: '12px 0', borderRadius: 10, border: 'none', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer' },
+    overlay: { position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, padding: 20 },
+    modal: { background: 'var(--card-bg)', borderRadius: 10, maxWidth: 440, width: '100%', textAlign: 'left', boxShadow: '0 12px 32px rgba(0,0,0,0.18)', border: '1px solid var(--border-color)', overflow: 'hidden' },
+    body: { padding: '20px 22px 18px' },
+    title: { display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 16, fontWeight: 600, color: 'var(--text-main)', margin: 0, lineHeight: 1.4, wordBreak: 'break-word' },
+    msg: { fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.55, margin: '8px 0 0', whiteSpace: 'pre-line' },
+    actions: { display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '12px 22px', borderTop: '1px solid var(--border-color)', background: 'var(--page-bg)' },
+    cancel: { padding: '8px 14px', borderRadius: 6, border: '1px solid var(--border-color)', background: 'var(--card-bg)', color: 'var(--text-main)', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
+    confirm: { padding: '8px 14px', borderRadius: 6, border: 'none', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer' },
 };
 
 export default ConfirmDialogHost;

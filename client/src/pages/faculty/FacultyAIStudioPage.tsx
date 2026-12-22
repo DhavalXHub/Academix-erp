@@ -417,7 +417,7 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
         try {
             const { draft: d } = await getAiDraft(token, draftId);
             apply(d);
-            if (!title) setTitle(`${d.params.topic || d.materialTitle} — AI Quiz`.slice(0, 150));
+            if (!title) setTitle(`${(d.params.topic || d.materialTitle || 'Quiz').replace(/\.(pdf|docx?|pptx?|txt|md)$/i, '').replace(/[_]+/g, ' ').trim()} quiz`.slice(0, 150));
             return d;
         } catch (e: any) {
             setError(e.message || 'Could not load the draft.');
@@ -555,9 +555,9 @@ const DraftReview: React.FC<ReviewProps> = ({ token, draftId, onBack, onChanged,
                 confirmLabel: 'I checked them, continue',
             }))) { return; }
             if (publishNow && !(await confirmDialog({
-                title: `Publish "${title.trim()}" now?`,
-                message: 'Every enrolled student is notified immediately and can attempt it.',
-                confirmLabel: 'Approve & publish', tone: 'success',
+                title: 'Publish this quiz?',
+                message: `${title.trim()} (${questions.length} question${questions.length === 1 ? '' : 's'}) goes live now. Students enrolled in the course get a notification and can start it straight away.`,
+                confirmLabel: 'Publish', tone: 'primary',
             }))) { return; }
             setBusy('approve');
             await approveAiDraft(token, draftId, { title: title.trim(), description, timeLimitMinutes: timeLimit, confirmReviewed: true, publish: publishNow });
