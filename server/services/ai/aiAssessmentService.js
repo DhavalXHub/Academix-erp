@@ -245,6 +245,9 @@ const applyEvidenceCheck = async (documentId, questions) => {
     ];
 };
 
+/** Model GenQuiz reported for the most recent generation (sizes the next run's first round). */
+let lastGenerationModel = null;
+
 /** In-flight generations in this process, so faculty can stop them. draftId → AbortController */
 const runningJobs = new Map();
 
@@ -282,7 +285,11 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
         // low output-token cap, top-ups shrink to cfg.cappedModelBatchSize to avoid truncated replies.
         // Stops when the requested count is reached, a round adds nothing twice, or time runs out.
         const requested = draft.params.questionCount;
-        let batch = cfg.generationBatchSize;
+        // Small rounds only help a model with a low output-token cap. Unless the last model GenQuiz
+        // reported was such a model, ask for every question in one call, whatever
+        // AI_GENERATION_BATCH_SIZE says (an old deployment may still set it to 3).
+        const cappedLast = cfg.cappedModelPattern?.test(lastGenerationModel || '');
+        let batch = cappedLast ? Math.min(cfg.generationBatchSize, cfg.cappedModelBatchSize) : Math.max(cfg.generationBatchSize, requested);
         let maxRounds = Math.min(Math.ceil(requested / batch) + 2, 10);
         const deadline = Date.now() + cfg.generationTimeoutMs;
         const remainingMs = () => Math.max(1000, deadline - Date.now());
@@ -325,6 +332,7 @@ const runGeneration = async (draftId, pdfBuffer, filename) => {
         }
         let pass = mapAll(result);
         let rounds = 1;
+        if (result?.model) lastGenerationModel = String(result.model);
         if (cfg.cappedModelPattern?.test(String(result?.model || '')) && batch > cfg.cappedModelBatchSize) {
             batch = cfg.cappedModelBatchSize;
             maxRounds = Math.min(1 + Math.ceil(Math.max(requested - pass.kept.length, 0) / batch) + 2, 10);
